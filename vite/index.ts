@@ -8,12 +8,16 @@
  * for the `browser` condition (or `default` where there is no `browser`). Imports resolved for
  * the server environment (SSR, prerendering) are left alone.
  *
+ * Syntax that svelte-lite does not support is an error, see `syntax.ts`.
+ *
  *   plugins: [svelteLite(), sveltekit()]
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import type { Plugin } from 'vite';
+import { UNSUPPORTED, syntax_check } from './syntax.ts';
 
 /** The checkout of svelte-lite that this file is in */
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -32,7 +36,12 @@ const LEFT_OUT: Record<string, string> = {
 
 type Conditions = string | { [condition: string]: string };
 
-export function svelteLite(): Plugin {
+export function svelteLite(): Plugin[] {
+	return [runtime(), syntax_check()];
+}
+
+/** Sends the browser to svelte-lite */
+function runtime(): Plugin {
 	const { exports }: { exports: Record<string, Conditions> } = JSON.parse(
 		fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')
 	);
@@ -63,19 +72,23 @@ export function svelteLite(): Plugin {
 					optimizeDeps: { exclude: ['svelte'] },
 					// A cache of pre-bundled dependencies of its own (per checkout), so that a dev
 					// server on one runtime does not pick up what the optimizer did for another
-					cacheDir: `node_modules/.vite-svelte-lite-${createHash('sha1').update(ROOT).digest('hex').slice(0, 8)}`,
-					// svelte-lite's sources sit outside the app, and the dev server has to be allowed
-					// to serve them (`/@fs/...`). SvelteKit sets an explicit list
-					server: { fs: { allow: [SRC] } }
+					cacheDir: `node_modules/.vite-svelte-lite-${createHash('sha1').update(ROOT).digest('hex').slice(0, 8)}`
 				};
 			}
 		},
 
 		configResolved(config) {
 			app_root = config.root;
+
+			// svelte-lite's sources sit outside the app, and the dev server has to be allowed to serve
+			// them (`/@fs/...`). In the `config` hook this would take the place of Vite's default,
+			// which allows the app itself
+			config.server.fs.allow.push(SRC);
 		},
 
 		async resolveId(id, importer, options) {
+			if (id.startsWith(UNSUPPORTED)) this.error(decodeURIComponent(id.slice(UNSUPPORTED.length)));
+
 			if (this.environment.config.consumer !== 'client') return;
 
 			if (id === 'svelte' || id.startsWith('svelte/')) {
@@ -110,6 +123,21 @@ export function svelteLite(): Plugin {
 
 			if (/[\\/]node_modules[\\/]svelte[\\/]/.test(id)) {
 				this.error(`Svelte's own runtime reached the browser: ${id}`);
+			}
+		},
+
+		// A second net under the syntax check, in builds. A helper that is missing from a named
+		// import is an error already, but compiled components use `import * as $`, for which the
+		// bundler only warns
+		onLog(_level, { code, message, id }) {
+			if (code !== 'IMPORT_IS_UNDEFINED') return;
+
+			// the module is only named in the text, relative to the working directory
+			const text = stripVTControlCharacters(message).split('\n')[0];
+			const module = /'(.+)'/.exec(text)?.[1];
+
+			if (module && path.resolve(module) === path.join(SRC, 'internal/client/index.ts')) {
+				this.error(`svelte-lite's runtime lacks something that ${id ?? 'the app'} needs: ${text}`);
 			}
 		}
 	};

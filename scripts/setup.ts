@@ -15,5 +15,8 @@ await $`git submodule update --init --depth 1`;
 
 await $`bun install --frozen-lockfile`;
 
+// the app that the Vite plugin is tested in, which has a newer Vite than Svelte's suite
+await $`bun install --frozen-lockfile`.cwd(path.join(root, 'vite/app'));
+
 // the runtime-browser suite runs in headless Chromium
 await $`bunx playwright install chromium --only-shell`;

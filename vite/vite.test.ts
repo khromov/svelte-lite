@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { build, createServer, type Rollup, type ViteDevServer } from 'vite';
 import { ROOT } from '../harness/paths.ts';
+import { VERSION } from '../src/version.ts';
 import { svelteLite } from './index.ts';
 
 const own = (file: string) => path.join(ROOT, file);
@@ -24,7 +25,7 @@ beforeAll(() => {
 			console.log(mount, $.from_html);`,
 		'legacy.js': `import 'svelte/internal/flags/legacy';`,
 		'second-runtime.js': `import './node_modules/svelte/index.js';`,
-		'node_modules/svelte/package.json': '{ "type": "module", "exports": { ".": "./index.js" } }',
+		'node_modules/svelte/package.json': `{ "version": "${VERSION}", "type": "module", "exports": { ".": "./index.js", "./package.json": "./package.json" } }`,
 		'node_modules/svelte/index.js': `export const mount = 'the mount of Svelte';`,
 		'node_modules/esm-env/package.json':
 			'{ "type": "module", "exports": { ".": "./index.js", "./*": "./index.js" } }',

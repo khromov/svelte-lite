@@ -138,7 +138,8 @@ many tests each feature accounts for.
   `class:`, `{@const}` and `{@debug}`.
 
 Using one of these fails with an error that says so: when compiling through svelte-lite's
-compiler entry point, and otherwise when bundling or with [the syntax check](#the-syntax-check).
+compiler entry point or in an app with the Vite plugin, and otherwise when bundling or with
+[the syntax check](#the-syntax-check).
 
 ### The syntax check
 
@@ -149,9 +150,22 @@ is and what to write instead:
 svelte-lite does not support `on:click`, an `on:` directive (src/App.svelte:3:9): use the `onclick` attribute
 ```
 
-A build that calls Svelte's compiler directly, as SvelteKit does through vite-plugin-svelte,
-does not go through it. The same check runs on its own before such a build, and exits with 1
-if it finds anything:
+An app that calls Svelte's compiler directly, as SvelteKit does through vite-plugin-svelte,
+does not go through it. There the Vite plugin in `vite/index.ts`, which puts svelte-lite under
+the app, runs the same check, in `vite dev` and in `vite build`:
+
+```js
+plugins: [svelteLite(), sveltekit()]     // in this order
+```
+
+- It checks the components of the app and of the libraries it uses, after preprocessing and
+  with the compiler options of the app. A library fails when it is loaded in dev, and fails the
+  build, also if the component with the problem is only next to the ones that the app uses.
+- It needs `@sveltejs/vite-plugin-svelte` 7, which is for Vite 8, and exactly the version of
+  Svelte that svelte-lite is for. Anything else is an error.
+- In a build, a helper that the runtime lacks is an error too, and not only a warning.
+
+The check also runs on its own, for any other setup, and exits with 1 if it finds anything:
 
 ```sh
 bun run check:syntax src                 # in this repo, or
@@ -160,8 +174,8 @@ bun <svelte-lite>/check/cli.ts src       # from a SvelteKit app, on its own comp
 
 It takes files and directories (searched for `.svelte` files, skipping `node_modules`), and
 `--custom-element` for components compiled with `customElement: true`. It works from the AST
-of Svelte's own parser, and is a function too (`check(source, options)` of `check/index.ts`),
-for a build plugin to call. Its rules are one table, `RULES` in `check/index.ts`.
+of Svelte's own parser, and is a function too (`check(source, { parse })` of `check/index.ts`),
+for another build plugin to call. Its rules are one table, `RULES` in `check/index.ts`.
 
 `bun check/cross-check.ts` holds it against Svelte's compiler over the 5,412 components in the
 suite's samples that parse: the check finds something exactly where the compiler, in runes mode without

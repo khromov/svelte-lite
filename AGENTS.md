@@ -86,8 +86,16 @@ test svelte-lite is import resolution, all of it in `harness/resolve.ts`:
 
 `harness/reporter.ts` compares each run with `scope.json` and the upstream baseline. API that is
 removed on purpose is listed in `harness/removed.ts`, which the harness tests and the type tests
-read. Syntax that is rejected is one table, `RULES` in `check/index.ts`, used by both
-`src/compiler/index.ts` and `bun run check:syntax`.
+read. Syntax that is rejected is one table, `RULES` in `check/index.ts`, used by
+`src/compiler/index.ts`, the Vite plugin and `bun run check:syntax`.
+
+### The Vite plugin
+
+`vite/index.ts` puts the runtime under an app that keeps Svelte's compiler and server runtime,
+and `vite/syntax.ts` runs the syntax check there. The plugin is loaded by the app's Vite, so it
+only imports types from `vite`, and Svelte's parser from the app and not from `vendor/`.
+`vite/syntax.test.ts` runs it in the app in `vite/app`, which has its own `package.json`: this
+repo is on the older Vite of Svelte's suite.
 
 ## Writing a module
 

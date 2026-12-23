@@ -7,6 +7,7 @@ what they don't.
 ## Where things stand
 
 The client runtime is finished and works. The compiler and the server runtime are Svelte's.
+`vite/index.ts` puts it under an app, and rejects syntax that it does not support.
 All 3,726 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
 build. It can't be installed as a package yet. It is pinned to the release of Svelte 5.63.0, and
 an app has to pin `svelte` to exactly that version: the runtime only fits the compiler it was
@@ -25,37 +26,7 @@ A run fails if tests are missing from it, for example because the browser isn't 
 
 ## Steps, in the order I would do them
 
-### 1. Have the Vite plugin run the syntax check
-
-`vite/index.ts` is the plugin that puts svelte-lite under an app. For the browser only, it sends
-`svelte` and `svelte/*` to our entry points, and fails on the flags of features that are left out
-and on a second runtime. `vite/vite.test.ts` covers that.
-
-Under SvelteKit the app calls Svelte's compiler directly, so nothing rejects unsupported syntax:
-
-- `on:x|preventDefault` and other removed helpers get a bundler warning, then throw in the browser.
-- `let:` passes `undefined`, and `on:` on a component is never called. Neither says anything.
-- `on:click`, `<slot>` and `<svelte:component>` happen to work. The owner decided that they are
-  errors as well, like when compiling through `src/compiler/index.ts`.
-
-To do, none of it tried unless it says so:
-
-- `check/index.ts` parses with the compiler in `vendor/`. In an app it should use the app's, so
-  let the caller pass the parser. The plugin should also refuse a Svelte that isn't the pinned one.
-- Components have to be checked after preprocessing (mdsvex, SCSS). vite-plugin-svelte does that
-  in a plugin with `enforce: 'pre'` and compiles in one without, so a second plugin of ours
-  without `enforce`, listed before `sveltekit()`, should see the result.
-- In dev, libraries from `node_modules` are pre-bundled and never reach `transform`. The check
-  has to be added to `optimizeDeps.rolldownOptions.plugins`, as vite-plugin-svelte does.
-- As a second net for builds, turn the warning about a helper that `svelte/internal/client` lacks
-  into an error. Compiled components use `import * as $`, for which Vite 8 has the code
-  `IMPORT_IS_UNDEFINED` (tried). `MISSING_EXPORT` is what a named import gets.
-
-The browser scenarios for the demo app are in `playground/sveltekit/e2e` (`sh e2e/run-all.sh`).
-**`playground/` is not in git**, so they only exist on the owner's machine. They pass on 5.63.0 in
-dev and as a build, apart from the differences that README.md lists.
-
-### 2. Keep up with Svelte
+### 1. Keep up with Svelte
 
 5.63.0 is done. For the next update, what `bun run upstream:update` does not tell you:
 
@@ -64,6 +35,8 @@ dev and as a build, apart from the differences that README.md lists.
   that the pinned version is one that an app can install.
 - It stops halfway: `bun test` fails until `src/version.ts`, the entry points in `package.json` and
   what the server runtime imports from `src/internal/shared` are updated. Run its steps by hand.
+- `vite/app/package.json` has to get the same version of Svelte (a test says so), and
+  `vite/syntax.ts` relies on what vite-plugin-svelte 7 exposes of itself: `api` and plugin names.
 - The errors and warnings in `src/internal/shared` take an object with the values of the message,
   because Svelte's server runtime calls them. Those in `src/internal/client` take the values.
 - Go through the commits that touched the client runtime, also the ones no failing test points
@@ -74,7 +47,7 @@ dev and as a build, apart from the differences that README.md lists.
 `proxy_selection` for each, for the case that it is `multiple`, and that needs the state proxy.
 `ASYNC_REDUCTIONS.md` is about 5.59.1 and says so. It can stay as it is.
 
-### 3. Make it installable
+### 2. Make it installable
 
 - `package.json` is `private`, has version `0.0.0` and no `dependencies`. The runtime needs
   `esm-env`, which is a dev dependency now.
@@ -87,7 +60,7 @@ dev and as a build, apart from the differences that README.md lists.
 - If the runtime is built too, measure the result. The small sizes depend on module-level flags
   and `/* @__PURE__ */` comments that a build step can destroy.
 
-### 4. Finish the docs
+### 3. Finish the docs
 
 - A README section on SvelteKit: the plugin, `compilerOptions.runes: true`, the pinned version.
 - Events: handlers run before native listeners added further up, and `stopPropagation` stops
@@ -110,6 +83,9 @@ about them. `check/cross-check.ts` lists them in `STILL_SUPPORTED`.
 
 ## Not tested
 
+A library whose components need preprocessing, in dev. The optimizer hands them to the syntax
+check as they are published. What does not parse is skipped there, and a build does check it.
+
 Browsers other than Chromium, pages with a strict CSP or Trusted Types, SvelteKit's remote
 `query()` and `command()`, its service worker, shallow routing and streamed data.
 
@@ -118,6 +94,9 @@ Browsers other than Chromium, pages with a strict CSP or Trusted Types, SvelteKi
 - Work has gone straight to `main` so far, at the owner's request. There are no pull requests.
   Ask whether that still holds.
 - `scope.json` is the owner's call (see `AGENTS.md`). Propose entries, with the reason.
+- The browser scenarios for the SvelteKit demo app are in `playground/sveltekit/e2e`
+  (`sh e2e/run-all.sh`), and compare it with Svelte in dev and as a build. They pass on 5.63.0,
+  apart from the differences that README.md lists.
 - Only on the owner's machine: `playground/`, the size study in `../svelte/LOC_REPORT.md`, and
   three unmerged branches that can be ignored. `lite/scheduler-strip-down` is the scheduler we
   didn't pick, `lite/each` is outdated, and `lite/transitions-flag-branches` saves 20 bytes but
