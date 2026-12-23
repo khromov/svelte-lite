@@ -1,32 +1,35 @@
 # Next steps
 
-A handover, written 22 December 2026 at `5b81d99`. Read `README.md` (what svelte-lite is, what
+A handover, written 22 December 2026 and updated the day after, for the move to Svelte 5.63.0. Read `README.md` (what svelte-lite is, what
 it leaves out, how the harness works) and `AGENTS.md` (the rules) first. This file only has
 what they don't.
 
 ## Where things stand
 
 The client runtime is finished and works. The compiler and the server runtime are Svelte's.
-All 3,067 tests in scope pass, and a SvelteKit demo app runs on it. It can't be installed as a
-package yet, and it is pinned to Svelte 5.59.1, which is no longer the current version.
+All 3,710 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
+build. It can't be installed as a package yet. It is pinned to the release of Svelte 5.63.0, and
+an app has to pin `svelte` to exactly that version: the runtime only fits the compiler it was
+written for.
 
 Before you start:
 
 ```sh
 bun run setup            # also installs the browser for the browser tests, see step 1
-bun run test:upstream    # on a fresh clone: records the baseline, 7,183 pass
-bun run test             # client 1,633, compiler 906, server 528
-bun run test:prod        # 534 pass
+bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
+bun run test             # client 2,016, compiler 1,099, server 595
+bun run test:prod        # 612 pass
 ```
 
-If the client count is lower than 1,633, tests are missing even though the run says it passed.
+If the client count is lower than 2,016, tests are missing even though the run says it passed.
 
 ## Steps, in the order I would do them
 
 ### 1. Make the scoreboard fail when tests don't run
 
-`bun run test` exits 0 when a suite's setup fails. With Playwright's browser missing, all 107
-tests of `runtime-browser` were skipped, the client total dropped to 1,582, and the run passed.
+`bun run test` exits 0 when a suite's setup fails. With Playwright's browser missing, all
+tests of `runtime-browser` are skipped, the client total drops, and the run passes. That happened
+again right before the move to 5.63.0, whose Playwright needs another build of Chromium.
 
 `onTestRunEnd` in `harness/reporter.ts` counts a test that upstream passes as failing if it is
 absent from the run. It should do the same if it is there but `skipped`, unless it is out of
@@ -48,7 +51,7 @@ it does this, for the client environment only:
 - resolves `svelte` and `svelte/*` to the `browser` (or `default`) entry in our `package.json`
 - fails on `svelte/internal/flags/{legacy,async,custom-renderer}`, naming the importer
 - fails if a file from `node_modules/svelte` is loaded, which would be a second runtime
-- resolves `esm-env` and `clsx` from the app
+- resolves `esm-env` from the app (and `clsx`, which the runtime no longer uses)
 - sets `optimizeDeps.exclude: ['svelte']` before vite-plugin-svelte's `config` hook reads it, a
   `cacheDir` of its own, and `server.fs.allow` for our `src/`
 
@@ -62,50 +65,32 @@ Things I expect to need thought, none of them tried:
 - `check/index.ts` parses with the compiler in `vendor/`. In an app it should use the app's.
 
 The browser scenarios for the demo app are in `playground/sveltekit/e2e` (`sh e2e/run-all.sh`).
-Run them in dev too: dev mode has not been tested since the deprecated API was removed.
+They pass on 5.63.0 in dev and as a build, apart from the differences that README.md lists. The
+app itself still has `"svelte": "5.59.1"` in its `package.json`, which has to become `5.63.0`.
 
-### 3. Update to the current Svelte
+### 3. Keep up with Svelte
 
-Two reasons not to put this off. Svelte 5.63 got smaller itself, by dropping async code from
-apps that don't use it, so our published comparison flatters us:
+5.63.0 is done. For the next update, what `bun run upstream:update` does not tell you:
 
-| Gzip | svelte-lite | Svelte 5.59.1 | Svelte 5.63.0 |
-| --- | ---: | ---: | ---: |
-| Static page | 1,896 | 12,037 (−84%) | 8,924 (−79%) |
-| Counter | 3,004 | 12,931 (−77%) | 9,967 (−70%) |
-| TodoMVC-style app | 8,237 | 18,196 (−55%) | 16,858 (−51%) |
+- It moves to the tip of Svelte's `main`, which is ahead of the last release. Check out the tag
+  of a release instead (`git -C vendor/svelte fetch --depth 1 origin tag svelte@<version>`), so
+  that the pinned version is one that an app can install.
+- It stops halfway: `bun test` fails until `src/version.ts`, the entry points in `package.json` and
+  what the server runtime imports from `src/internal/shared` are updated. Run its steps by hand.
+- The errors and warnings in `src/internal/shared` take an object with the values of the message,
+  because Svelte's server runtime calls them. Those in `src/internal/client` take the values.
+- Go through the commits that touched the client runtime, also the ones no failing test points
+  to. Two of 5.63's were security fixes with nothing but "Merge commit from fork" as a title.
+- `bun check/cross-check.ts` shows syntax that Svelte deprecated since, and gaps in the check.
 
-And the runtime only fits the compiler it was written for. Svelte 5.63 has eight helpers for
-compiled components that we don't have: `bind_body_focused`, `bind_document_focused`, `bind_window_focused`,
-`for_await`, `proxy_selection`, `save_context`, `set_multiple`, `to_property_key`. Until this is
-done, an app has to pin `svelte` to exactly `5.59.1`.
-
-I tried the update in a throwaway worktree (`25b9f81`, 5.63.0) to see how big it is:
-
-- Svelte passes 7,993 of its own tests there. svelte-lite passes 3,495 of the 3,871 in scope.
-- The 376 failures: client 304, compiler 59, server 13. The largest groups are `runtime-runes`
-  (122), `signals` (102 with its new files) and `validator` (51).
-- They are a mix. Some tests need scope entries (new samples that use legacy mode or `fork`),
-  some import internals we don't have, and some are behaviour to port. I did not sort them.
-- `bun run upstream:update` stops halfway. `bun test` fails on five checks that are supposed to
-  fail until the update is done (version, entry points, server exports, two esbuild bundles).
-  Run its steps by hand.
-- `web-features` has to be added to `devDependencies` for a new test file.
-- `vitest.config.js` changed only in its reporter, which we don't use. Update `MIRRORED_CONFIG`.
-
-Go through Svelte's changelog from 5.59.2 on for fixes in code we ported. One I checked: when
-an update removes keyed items of which some have an out-transition and some don't, all of them
-stay in the DOM. It happens in svelte-lite and in 5.59.1, and not in 5.63 (it looks like
-[#19042](https://github.com/sveltejs/svelte/pull/19042)). See `pause_effects` in
-`src/internal/client/dom/blocks/each.ts`.
-
-Afterwards, update the size tables in `README.md`. `ASYNC_REDUCTIONS.md` is about 5.59.1 and
-says so. It can stay as it is.
+`bind:value` on a `<select>` costs 1.1 kB more than it did: the compiler now emits a call of
+`proxy_selection` for each, for the case that it is `multiple`, and that needs the state proxy.
+`ASYNC_REDUCTIONS.md` is about 5.59.1 and says so. It can stay as it is.
 
 ### 4. Make it installable
 
 - `package.json` is `private`, has version `0.0.0` and no `dependencies`. The runtime needs
-  `esm-env` and `clsx`, which are dev dependencies now.
+  `esm-env`, which is a dev dependency now.
 - Eight files import from `vendor/`: `src/compiler/index.ts`, `check/cross-check.ts`, and the
   server entries (`src/index-server.ts`, `src/server`, `src/internal/server`, and the
   `index-server.ts` of `reactivity`, `renderer` and `store`). A package that only replaces the
@@ -134,8 +119,10 @@ Don't settle these yourself.
    whole suite passes, and `event-attribute-after-binding` is back in scope. I'd take it.
 2. **Event delegation.** Matching Svelte's event order fully means bringing it back, at 500 to
    700 bytes in every app. `a4f3f17` removed it.
-3. **`use:` and `class:`.** Svelte deprecated both in 5.62, along with legacy mode as a whole.
-   So far everything deprecated was removed, but these two are in wide use.
+3. **`use:`, `class:`, `{@const}` and `{@debug}`.** Svelte deprecated them in 5.62 and 5.63, along
+   with legacy mode as a whole. So far everything deprecated was removed, but these are in wide
+   use, so they still work and the syntax check says nothing about them. `check/cross-check.ts`
+   lists them in `STILL_SUPPORTED`.
 
 ## Not tested
 

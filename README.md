@@ -58,17 +58,17 @@ with `SVELTE_IMPL=upstream` once to measure Svelte itself; after that, measuring
 shows the difference per app. `--all` covers about 140 apps that each add one feature to a
 counter, which shows what that feature costs when it is used.
 
-Gzipped, against Svelte 5.59.1:
+Gzipped, against Svelte 5.63.0:
 
 | App | svelte-lite | Svelte | |
 | --- | ---: | ---: | ---: |
-| A static page | 1,896 B | 12,037 B | −84% |
-| A counter | 3,004 B | 12,931 B | −77% |
-| The same, hydrated | 3,487 B | 13,653 B | −74% |
-| A keyed list | 5,469 B | 14,754 B | −63% |
-| An element with spread attributes | 6,045 B | 16,547 B | −63% |
-| A TodoMVC-style app, three components | 8,237 B | 18,196 B | −55% |
-| The same with a transition and an animation | 10,571 B | 20,050 B | −47% |
+| A static page | 1,857 B | 8,850 B | −79% |
+| A counter | 2,991 B | 9,896 B | −70% |
+| The same, hydrated | 3,484 B | 10,468 B | −67% |
+| A keyed list | 5,552 B | 12,886 B | −57% |
+| An element with spread attributes | 6,367 B | 14,812 B | −57% |
+| A TodoMVC-style app, three components | 8,370 B | 16,715 B | −50% |
+| The same with a transition and an animation | 10,756 B | 18,583 B | −42% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
@@ -130,11 +130,12 @@ many tests each feature accounts for.
   | `<script context="module">` | `<script module>` |
   | `accessors` and `immutable` in `<svelte:options>` | Nothing: they have no effect in runes mode |
   | `export let`, `$:`, `$$props`, `$$restProps`, `runes={false}`, `attr={a, b}` (legacy mode) | `$props()`, `$derived` or `$effect`, `$props()`, a rest element in `$props()`, nothing, `attr={(a, b)}` |
-  | `await` in markup or at the top level of a component (`experimental.async`) | `{#await}`, or an `$effect` |
+  | `await` in markup or `$derived(...)`, `await` and `for await` at the top level of a component (`experimental.async`) | `{#await}`, or an `$effect` |
   | `customRenderer` in `<svelte:options>` | Nothing: svelte-lite renders to the DOM |
 
   `<slot>` and `$$slots` stay in a custom element, which renders its light DOM children
-  through them.
+  through them. Svelte has since deprecated more that svelte-lite still supports: `use:`,
+  `class:`, `{@const}` and `{@debug}`.
 
 Using one of these fails with an error that says so: when compiling through svelte-lite's
 compiler entry point, and otherwise when bundling or with [the syntax check](#the-syntax-check).
@@ -162,8 +163,8 @@ It takes files and directories (searched for `.svelte` files, skipping `node_mod
 of Svelte's own parser, and is a function too (`check(source, options)` of `check/index.ts`),
 for a build plugin to call. Its rules are one table, `RULES` in `check/index.ts`.
 
-`bun check/cross-check.ts` holds it against Svelte's compiler over the 5,189 components in the
-suite's samples: the check finds something exactly where the compiler, in runes mode without
+`bun check/cross-check.ts` holds it against Svelte's compiler over the 5,412 components in the
+suite's samples that parse: the check finds something exactly where the compiler, in runes mode without
 `experimental.async`, warns about deprecated syntax or fails on legacy or `await` syntax, at the
 same position. Besides that it finds the deprecated syntax that the compiler does not warn
 about: `on:` on a component, forwarding from one, `let:`, `slot="x"`, `<svelte:fragment>` and
@@ -189,7 +190,11 @@ that any one of them can be reverted.
   of the flush, so effects later in the same flush still see the old DOM.
 - An effect that writes to state and only afterwards reads it for the first time does not run
   again because of that write. Reading and then writing re-runs it, as in Svelte.
-- `$state.eager(x)` is `x`, `$effect.pending()` is always `0`, and `settled()` is `tick()`.
+- `$state.eager(x)` is `x`, except in a teardown, where it is the value from after the change.
+  `$effect.pending()` is always `0`, and `settled()` is `tick()`.
+- `flushSync` inside `$effect.pre` or an expression in the template can leave changes to the
+  flush that is running already, which applies them a moment later. (Svelte warns that it will
+  stop flushing there altogether, and so does svelte-lite in dev.)
 - If the expression of a `bind:this` throws while the binding is reset during teardown, the
   error is swallowed.
 
@@ -235,7 +240,8 @@ no special treatment there. Elements without a spread are not affected by any of
 - Errors are thrown as `https://svelte.dev/e/<number>`. The table at the top of
   `src/internal/client/errors.ts` gives the name for each number. Dev builds have the full
   messages.
-- Misuse (`state_unsafe_mutation`, `effect_orphan` and the like) is only reported in dev.
+- Misuse (`state_unsafe_mutation`, `effect_orphan` and the like) is only reported in dev. So is
+  a bundler that dropped the import which initializes the runtime (`invalid_bundler_config`).
 - There is no Trusted Types policy. A page whose CSP has `require-trusted-types-for 'script'`
   needs a `default` policy of its own.
 - `hydratable()` and `fork()` fail with svelte-lite's own error instead of Svelte's. Both need
