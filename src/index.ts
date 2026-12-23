@@ -39,9 +39,8 @@ type Properties<Props, Slots> = Props &
 		: {});
 
 /**
- * This was the base class for Svelte components in Svelte 4. Svelte 5+ components
- * are completely different under the hood. For typing, use `Component` instead.
- * To instantiate components, use `mount` instead.
+ * @deprecated This was the base class for Svelte components in Svelte 4. Use `Component` for typing
+ * and `mount` or `hydrate` to instantiate components.
  * See [migration guide](https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes) for more info.
  */
 export declare class SvelteComponent<
@@ -121,29 +120,34 @@ export type ComponentInternals = Branded<{}, 'ComponentInternals'>;
 /**
  * Can be used to create strongly typed Svelte components.
  *
- * #### Example:
+ * ### Example:
  *
- * You have component library on npm called `component-library`, from which
+ * You have a component library on npm called `component-library`, from which
  * you export a component called `MyComponent`. For Svelte+TypeScript users,
  * you want to provide typings. Therefore you create a `index.d.ts`:
+ *
  * ```ts
  * import type { Component } from 'svelte';
  * export declare const MyComponent: Component<{ foo: string }> {}
  * ```
+ *
  * Typing this makes it possible for IDEs like VS Code with the Svelte extension
  * to provide intellisense and to use the component like this in a Svelte file
  * with TypeScript:
+ *
  * ```svelte
  * <script lang="ts">
  * 	import { MyComponent } from "component-library";
  * </script>
+ *
  * <MyComponent foo={'bar'} />
  * ```
  */
 export interface Component<
 	Props extends Record<string, any> = {},
 	Exports extends Record<string, any> = {},
-	Bindings extends keyof Props | '' = string
+	// Deliberately not keyof Props because it could produce giant unions and then TS throws, see https://github.com/sveltejs/language-tools/pull/3267 for more info
+	Bindings extends PropertyKey = string
 > {
 	/**
 	 * @param internal An internal object used by Svelte. Do not use or modify.

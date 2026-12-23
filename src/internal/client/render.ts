@@ -11,7 +11,7 @@ import {
 	set_hydrate_node,
 	set_hydrating
 } from './dom/hydration.ts';
-import { create_text, get_first_child, get_next_sibling } from './dom/operations.ts';
+import { clear_text_content, create_text, get_first_child, get_next_sibling } from './dom/operations.ts';
 import { assign_nodes } from './dom/template.ts';
 import * as e from './errors.ts';
 import { branch, component_root, destroy_effect, pause_effect } from './reactivity/effects.ts';
@@ -147,7 +147,7 @@ export function hydrate<
 			e.hydration_failed();
 		}
 
-		target.textContent = '';
+		clear_text_content(target);
 
 		set_hydrating(false);
 		return _mount<Exports>(component, options as Options);

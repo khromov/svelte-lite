@@ -1,7 +1,6 @@
 // General flags
 export const DERIVED = 1 << 1;
 export const EFFECT = 1 << 2;
-export const RENDER_EFFECT = 1 << 3;
 /**
  * An effect that does not destroy its child effects when it reruns.
  * Runs as part of render effects, i.e. not eagerly as part of tree traversal or effect flushing.
@@ -46,9 +45,7 @@ export const DESTROYING = 1 << 25;
  */
 export const EFFECT_TRANSPARENT = 1 << 16;
 export const EAGER_EFFECT = 1 << 17;
-export const HEAD_EFFECT = 1 << 18;
 export const EFFECT_PRESERVED = 1 << 19;
-export const USER_EFFECT = 1 << 20;
 /**
  * An item of an each block that was created by a later run, until it is moved into place.
  * (Svelte gives this the bit of `DESTROYING`. One is free here)
@@ -74,7 +71,6 @@ export const COMPONENT_SYMBOL = Symbol('component');
  * despite its name: in Svelte, it is also for legacy mode, which svelte-lite leaves out
  */
 export const LEGACY_PROPS = Symbol('legacy props');
-export const LOADING_ATTR_SYMBOL = Symbol('');
 export const PROXY_PATH_SYMBOL = Symbol('proxy path');
 export const ATTRIBUTES_CACHE = Symbol('attributes');
 export const CLASS_CACHE = Symbol('class');

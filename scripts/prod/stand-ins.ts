@@ -15,5 +15,17 @@ export function ok(value: unknown): asserts value {
 
 export { ok as assert_ok };
 
+export function create_deferred() {
+	let resolve = (value?: any) => {};
+	let reject = (reason?: any) => {};
+
+	const promise = new Promise<any>((f, r) => {
+		resolve = f;
+		reject = r;
+	});
+
+	return { promise, resolve, reject };
+}
+
 /** The suite runs with `SVELTE_NO_ASYNC`, see vitest.config.ts */
 export const async_mode = false;

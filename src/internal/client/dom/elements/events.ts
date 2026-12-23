@@ -1,6 +1,5 @@
 import { teardown } from '../../reactivity/effects.ts';
 import { hydrating } from '../hydration.ts';
-import { queue_micro_task } from '../task.ts';
 import { FILENAME } from '../../../../constants.ts';
 import * as w from '../../warnings.ts';
 import { without_reactive_context } from './bindings/shared.ts';
@@ -8,13 +7,6 @@ import { without_reactive_context } from './bindings/shared.ts';
 // svelte-lite does not delegate events. Every handler is a listener on the element it was
 // written on, so the order in which handlers run, `currentTarget` and `stopPropagation()`
 // are the browser's own.
-
-/** The listener that `create_event` attaches, wrapping the handler it was given */
-export interface TargetHandler {
-	(this: EventTarget, event: Event): unknown;
-	/** Set when the handler is removed before its deferred listener was attached */
-	__removed?: boolean;
-}
 
 /**
  * SSR adds onload and onerror attributes to catch those events before the hydration.
@@ -44,8 +36,8 @@ export function create_event(
 	dom: EventTarget,
 	handler?: EventListener,
 	options: AddEventListenerOptions = {}
-): TargetHandler {
-	var target_handler: TargetHandler = function (event) {
+): EventListener {
+	var target_handler = function (this: EventTarget, event: Event) {
 		// an event handler does not run in the context of whichever reaction or effect
 		// happened to cause the event (removing a focused element fires `blur` synchronously)
 		return without_reactive_context(() => {
@@ -53,24 +45,7 @@ export function create_event(
 		});
 	};
 
-	// Chrome has a bug where pointer events don't work when attached to a DOM element that has been cloned
-	// with cloneNode() and the DOM element is disconnected from the document. To ensure the event works, we
-	// defer the attachment till after it's been appended to the document. TODO: remove this once Chrome fixes
-	// this bug. The same applies to wheel events and touch events.
-	if (
-		event_name.startsWith('pointer') ||
-		event_name.startsWith('touch') ||
-		event_name === 'wheel'
-	) {
-		target_handler.__removed = false;
-		queue_micro_task(() => {
-			if (!target_handler.__removed) {
-				dom.addEventListener(event_name, target_handler, options);
-			}
-		});
-	} else {
-		dom.addEventListener(event_name, target_handler, options);
-	}
+	dom.addEventListener(event_name, target_handler, options);
 
 	return target_handler;
 }
@@ -134,7 +109,6 @@ export function on(
 	var target_handler = create_event(type, element, handler, options);
 
 	return () => {
-		target_handler.__removed = true;
 		element.removeEventListener(type, target_handler, options);
 	};
 }
@@ -157,7 +131,6 @@ export function event(
 		dom instanceof HTMLMediaElement
 	) {
 		teardown(() => {
-			target_handler.__removed = true;
 			dom.removeEventListener(event_name, target_handler, options);
 		});
 	}

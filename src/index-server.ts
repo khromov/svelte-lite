@@ -4,6 +4,7 @@
 export {
 	onDestroy,
 	onMount,
+	onAnimationFrame,
 	flushSync,
 	untrack,
 	mount,

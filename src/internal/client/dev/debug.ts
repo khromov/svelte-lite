@@ -10,12 +10,12 @@ import {
 	CONNECTED,
 	DERIVED,
 	DIRTY,
+	EAGER_EFFECT,
 	EFFECT,
 	ASYNC,
 	DESTROYED,
 	INERT,
 	MAYBE_DIRTY,
-	RENDER_EFFECT,
 	ROOT_EFFECT,
 	MANAGED_EFFECT
 } from '../constants.ts';
@@ -33,7 +33,7 @@ export function root(effect: Effect): Effect {
 function effect_label(effect: Effect, append_effect: boolean = false): string {
 	const flags = effect.f;
 
-	let label = `(unknown ${append_effect ? 'effect' : ''})`;
+	let label = 'render effect';
 
 	if ((flags & ROOT_EFFECT) !== 0) {
 		label = 'root';
@@ -47,8 +47,8 @@ function effect_label(effect: Effect, append_effect: boolean = false): string {
 		label = 'async';
 	} else if ((flags & BRANCH_EFFECT) !== 0) {
 		label = 'branch';
-	} else if ((flags & RENDER_EFFECT) !== 0) {
-		label = 'render effect';
+	} else if ((flags & EAGER_EFFECT) !== 0) {
+		label = 'eager';
 	} else if ((flags & EFFECT) !== 0) {
 		label = 'effect';
 	}

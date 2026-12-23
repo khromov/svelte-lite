@@ -90,8 +90,15 @@ export interface AnimationManager {
 	measure: () => void;
 	/** Called during keyed each block reconciliation, after updates — this triggers the animation */
 	apply: () => void;
-	/** Fix the element position, so that siblings can move to the correct destination */
-	fix: () => void;
+	/**
+	 * Take note of the size and the styles that the element has before it leaves the flow. Only
+	 * reads, and has to run for all of the items before `set_position` runs for any of them
+	 */
+	capture_size: () => void;
+	/** Take the element out of the flow with the size it had, so that siblings can move. Only writes */
+	set_position: () => void;
+	/** Move the element back to where it was when it was measured, now that it has left the flow */
+	set_transform: () => void;
 	/** Unfix the element position if the outro is aborted */
 	unfix: () => void;
 }

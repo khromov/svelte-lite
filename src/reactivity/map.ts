@@ -1,7 +1,15 @@
 import type { Source } from '../internal/client/types.ts';
 import { DEV } from 'esm-env';
 import { label, tag } from '../internal/client/dev/tracing.ts';
-import { increment, set, source, state } from '../internal/client/reactivity/sources.ts';
+import {
+	check_mutation,
+	defer_eager_effects,
+	flush_deferred_eager_effects,
+	source,
+	state,
+	unchecked_increment,
+	unchecked_set
+} from '../internal/client/reactivity/sources.ts';
 import { get, update_version } from '../internal/client/runtime.ts';
 
 /**
@@ -47,7 +55,7 @@ import { get, update_version } from '../internal/client/runtime.ts';
  * ```
  */
 export class SvelteMap<K, V> extends Map<K, V> {
-	/** One per key that was read or set. It changes when the key gets another value or is deleted */
+	/** One per key that was read. It changes when the key gets another value or is deleted */
 	#sources = new Map<K, Source<number>>();
 	#version = state(0);
 	#size = state(0);
@@ -114,7 +122,7 @@ export class SvelteMap<K, V> extends Map<K, V> {
 	}
 
 	forEach(callbackfn: (value: V, key: K, map: Map<K, V>) => void, this_arg?: any) {
-		this.#read_all();
+		get(this.#version);
 		super.forEach(callbackfn, this_arg);
 	}
 
@@ -129,33 +137,41 @@ export class SvelteMap<K, V> extends Map<K, V> {
 		return this.get(key) as V;
 	}
 
-	getOrInsertComputed(key: K, callbackFn: (key: K) => V) {
-		if (!super.has(key)) {
-			this.set(key, callbackFn(key));
+	getOrInsertComputed(key: K, callback: (key: K) => V) {
+		if (typeof callback !== 'function') {
+			throw new TypeError('callback must be a function');
 		}
+
+		if (!super.has(key)) {
+			if (DEV) check_mutation(this.#version);
+			this.set(key, callback(key));
+		}
+
 		return this.get(key) as V;
 	}
 
 	set(key: K, value: V) {
 		var s = this.#sources.get(key);
 		var prev_res = super.get(key);
+		var existed = super.has(key);
+
+		if (DEV) check_mutation(this.#version);
+
 		var res = super.set(key, value);
-		var version = this.#version;
 
-		if (s === undefined) {
-			this.#source(key);
-			set(this.#size, super.size);
-			increment(version);
-		} else if (prev_res !== value) {
-			increment(s);
+		if (!existed || prev_res !== value) {
+			// `$inspect` must observe all of the map's sources changing together
+			if (DEV) defer_eager_effects();
 
-			// if not every reaction of s is a reaction of version we need to also include version
-			var v_reactions = version.reactions === null ? null : new Set(version.reactions);
-			var needs_version_increase =
-				v_reactions === null || !s.reactions?.every((r) => v_reactions!.has(r));
-			if (needs_version_increase) {
-				increment(version);
+			if (!existed) {
+				unchecked_set(this.#size, super.size);
+			} else if (s !== undefined) {
+				unchecked_increment(s);
 			}
+
+			unchecked_increment(this.#version);
+
+			if (DEV) flush_deferred_eager_effects();
 		}
 
 		return res;
@@ -164,65 +180,62 @@ export class SvelteMap<K, V> extends Map<K, V> {
 	delete(key: K) {
 		var sources = this.#sources;
 		var s = sources.get(key);
+
+		if (DEV) check_mutation(this.#version);
+
 		var res = super.delete(key);
 
-		if (s !== undefined) {
-			sources.delete(key);
-			set(s, -1);
-		}
-
 		if (res) {
-			set(this.#size, super.size);
-			increment(this.#version);
+			if (DEV) defer_eager_effects();
+
+			if (s !== undefined) {
+				sources.delete(key);
+				unchecked_set(s, -1);
+			}
+
+			unchecked_set(this.#size, super.size);
+			unchecked_increment(this.#version);
+
+			if (DEV) flush_deferred_eager_effects();
 		}
 
 		return res;
 	}
 
 	clear() {
+		if (DEV) check_mutation(this.#version);
+
 		if (super.size === 0) {
 			return;
 		}
 		// Clear first, so we get nice console.log outputs with $inspect
 		super.clear();
 		var sources = this.#sources;
-		set(this.#size, 0);
+
+		if (DEV) defer_eager_effects();
+
+		unchecked_set(this.#size, 0);
 		for (var s of sources.values()) {
-			set(s, -1);
+			unchecked_set(s, -1);
 		}
-		increment(this.#version);
 		sources.clear();
-	}
+		unchecked_increment(this.#version);
 
-	#read_all() {
-		get(this.#version);
-
-		var sources = this.#sources;
-		if (this.#size.v !== sources.size) {
-			for (var key of super.keys()) {
-				if (!sources.has(key)) {
-					this.#source(key);
-				}
-			}
-		}
-
-		for (var s of sources.values()) {
-			get(s);
-		}
+		if (DEV) flush_deferred_eager_effects();
 	}
 
 	keys() {
-		get(this.#version);
+		get(this.#size);
 		return super.keys();
 	}
 
 	values() {
-		this.#read_all();
+		get(this.#version);
 		return super.values();
 	}
 
 	entries() {
-		this.#read_all();
+		get(this.#version);
 		return super.entries();
 	}
 

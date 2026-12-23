@@ -59,8 +59,11 @@ export function flip(
 }
 
 function get_zoom(element: Element): number {
-	if ('currentCSSZoom' in element) {
-		return element.currentCSSZoom as number;
+	// (not every browser that svelte-lite runs in has it)
+	var current_zoom = (element as { currentCSSZoom?: number }).currentCSSZoom;
+
+	if (current_zoom !== undefined) {
+		return current_zoom;
 	}
 
 	var current: Element | null = element;

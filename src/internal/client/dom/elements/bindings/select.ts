@@ -1,5 +1,5 @@
 import { effect, teardown } from '../../../reactivity/effects.ts';
-import { listen_to_event_and_reset_event } from './shared.ts';
+import { is_selected, listen_to_event_and_reset_event } from './shared.ts';
 import { is } from '../../../proxy.ts';
 import { is_array } from '../../../../shared/utils.ts';
 import * as w from '../../../warnings.ts';
@@ -61,7 +61,7 @@ function apply_default_select_value(select: Select, preserve: boolean): void {
 		var option_value = get_option_value(option);
 		set_selected(
 			option,
-			multiple ? (values as any[]).includes(option_value) : is(option_value, value)
+			multiple ? is_selected(values as any[], option_value) : is(option_value, value)
 		);
 	}
 
@@ -98,7 +98,7 @@ export function select_option<V>(
 
 		// Otherwise, update the selection
 		for (var option of select.options) {
-			option.selected = value.includes(get_option_value(option));
+			option.selected = is_selected(value, get_option_value(option));
 		}
 
 		return;
@@ -107,7 +107,13 @@ export function select_option<V>(
 	for (option of select.options) {
 		var option_value = get_option_value(option);
 		if (is(option_value, value)) {
-			option.selected = true;
+			// In Firefox, arrow keys otherwise continue from the previous selection.
+			// Reassigning the same index would scroll it back into view.
+			if (select.size > 1 && !option.selected) {
+				select.selectedIndex = option.index;
+			} else {
+				option.selected = true;
+			}
 			return;
 		}
 	}

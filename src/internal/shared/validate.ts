@@ -8,7 +8,7 @@ export { invalid_default_snippet } from './errors.ts';
 export function validate_void_dynamic_element(tag_fn: () => string): void {
 	const tag = tag_fn();
 	if (tag && is_void(tag)) {
-		w.dynamic_void_element_content(tag);
+		w.dynamic_void_element_content({ tag });
 	}
 }
 
@@ -22,8 +22,25 @@ export function validate_dynamic_element_tag(tag_fn: () => unknown) {
 
 export function validate_store(store: any, name: string) {
 	if (store != null && typeof store.subscribe !== 'function') {
-		e.store_invalid_shape(name);
+		e.store_invalid_shape({ name });
 	}
+}
+
+export function validate_snippet<T>(snippet: T, optional = false): T {
+	if (snippet == null) {
+		if (!optional) {
+			e.invalid_snippet_nullish();
+		}
+	} else if (
+		typeof snippet !== 'function' ||
+		snippet === Function.prototype.call ||
+		snippet === Function.prototype.apply ||
+		snippet === Function.prototype.bind
+	) {
+		e.invalid_snippet();
+	}
+
+	return snippet;
 }
 
 export function prevent_snippet_stringification<T extends (...args: any[]) => unknown>(fn: T) {

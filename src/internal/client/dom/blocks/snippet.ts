@@ -2,15 +2,14 @@ import type { Snippet } from '../../../../index.ts';
 import type { Getters } from '../../../shared/types.ts';
 import type { TemplateNode } from '../../types.ts';
 import { DEV } from 'esm-env';
-import { prevent_snippet_stringification } from '../../../shared/validate.ts';
+import { prevent_snippet_stringification, validate_snippet } from '../../../shared/validate.ts';
 import { EFFECT_TRANSPARENT, ELEMENT_NODE } from '../../constants.ts';
 import {
-	component_context,
 	dev_current_component_function,
 	dev_stack,
 	set_dev_current_component_function
 } from '../../context.ts';
-import * as e from '../../errors.ts';
+import { set_dev_metadata } from '../../dev/elements.ts';
 import { block, teardown } from '../../reactivity/effects.ts';
 import * as w from '../../warnings.ts';
 import { hydrate_next, hydrate_node, hydrating } from '../hydration.ts';
@@ -29,8 +28,8 @@ export function snippet<SnippetFn extends (node: TemplateNode, ...args: any[]) =
 	block(() => {
 		const snippet = get_snippet() ?? null;
 
-		if (DEV && snippet == null) {
-			e.invalid_snippet();
+		if (DEV) {
+			validate_snippet(snippet);
 		}
 
 		branches.ensure(snippet, snippet && ((anchor) => snippet(anchor, ...args)));
@@ -91,12 +90,11 @@ export function createRawSnippet<Params extends unknown[]>(
 		if (DEV && dev_stack !== null) {
 			// Raw snippets have no template locations, so use the render callsite.
 			// This also keeps the surrounding template from claiming their root.
-			// @ts-expect-error
-			element.__svelte_meta = {
-				parent: dev_stack,
-				loc: { file: dev_stack.file, line: dev_stack.line, column: dev_stack.column },
-				component: component_context
-			};
+			set_dev_metadata(element, {
+				file: dev_stack.file,
+				line: dev_stack.line,
+				column: dev_stack.column
+			});
 		}
 
 		const result = snippet.setup?.(element);

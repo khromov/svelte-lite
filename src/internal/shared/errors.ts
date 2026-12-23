@@ -5,7 +5,8 @@
 //
 // A production build for the browser throws a number in place of the name, to save bytes:
 // `https://svelte.dev/e/40` is `lifecycle_outside_component`. The table of numbers is at the
-// top of `../client/errors.ts`. The server runtime is Svelte's and keeps the names.
+// top of `../client/errors.ts`. The server runtime is Svelte's and keeps the names. It calls
+// these too, so what they take is fixed by Svelte: an object with the values of the message.
 
 import { BROWSER, DEV } from 'esm-env';
 
@@ -38,9 +39,9 @@ If you're using a bundler, add \`svelte-custom-renderer\` to its list of resolve
 /**
  * Cannot use `%name%(...)` unless the `experimental.async` compiler option is `true`
  */
-export function experimental_async_required(name: string): never {
+export function experimental_async_required(values: { name: string }): never {
 	if (DEV) {
-		const error = new Error(`experimental_async_required\nCannot use \`${name}(...)\` unless the \`experimental.async\` compiler option is \`true\`\nhttps://svelte.dev/e/experimental_async_required`);
+		const error = new Error(`experimental_async_required\nCannot use \`${values.name}(...)\` unless the \`experimental.async\` compiler option is \`true\`\nhttps://svelte.dev/e/experimental_async_required`);
 
 		error.name = 'Svelte error';
 
@@ -70,6 +71,23 @@ export function invalid_default_snippet(): never {
 }
 
 /**
+ * Could not `{@render}` a non-snippet value
+ */
+export function invalid_snippet(): never {
+	if (DEV) {
+		const error = new Error(`invalid_snippet\nCould not \`{@render}\` a non-snippet value\nhttps://svelte.dev/e/invalid_snippet`);
+
+		error.name = 'Svelte error';
+
+		throw error;
+	} else if (BROWSER) {
+		production_error(23);
+	} else {
+		throw new Error(`https://svelte.dev/e/invalid_snippet`);
+	}
+}
+
+/**
  * A snippet function was passed invalid arguments. Snippets should only be instantiated via `{@render ...}`
  */
 export function invalid_snippet_arguments(): never {
@@ -87,11 +105,28 @@ export function invalid_snippet_arguments(): never {
 }
 
 /**
+ * Could not `{@render}` snippet due to the expression being `null` or `undefined`. Consider using optional chaining `{@render snippet?.()}`
+ */
+export function invalid_snippet_nullish(): never {
+	if (DEV) {
+		const error = new Error(`invalid_snippet_nullish\nCould not \`{@render}\` snippet due to the expression being \`null\` or \`undefined\`. Consider using optional chaining \`{@render snippet?.()}\`\nhttps://svelte.dev/e/invalid_snippet_nullish`);
+
+		error.name = 'Svelte error';
+
+		throw error;
+	} else if (BROWSER) {
+		production_error(46);
+	} else {
+		throw new Error(`https://svelte.dev/e/invalid_snippet_nullish`);
+	}
+}
+
+/**
  * An invariant violation occurred, meaning Svelte's internal assumptions were flawed. This is a bug in Svelte, not your app — please open an issue at https://github.com/sveltejs/svelte, citing the following message: "%message%"
  */
-export function invariant_violation(message: string): never {
+export function invariant_violation(values: { message: string }): never {
 	if (DEV) {
-		const error = new Error(`invariant_violation\nAn invariant violation occurred, meaning Svelte's internal assumptions were flawed. This is a bug in Svelte, not your app — please open an issue at https://github.com/sveltejs/svelte, citing the following message: "${message}"\nhttps://svelte.dev/e/invariant_violation`);
+		const error = new Error(`invariant_violation\nAn invariant violation occurred, meaning Svelte's internal assumptions were flawed. This is a bug in Svelte, not your app — please open an issue at https://github.com/sveltejs/svelte, citing the following message: "${values.message}"\nhttps://svelte.dev/e/invariant_violation`);
 
 		error.name = 'Svelte error';
 
@@ -106,9 +141,9 @@ export function invariant_violation(message: string): never {
 /**
  * `%name%(...)` can only be used during component initialisation
  */
-export function lifecycle_outside_component(name: string): never {
+export function lifecycle_outside_component(values: { name: string }): never {
 	if (DEV) {
-		const error = new Error(`lifecycle_outside_component\n\`${name}(...)\` can only be used during component initialisation\nhttps://svelte.dev/e/lifecycle_outside_component`);
+		const error = new Error(`lifecycle_outside_component\n\`${values.name}(...)\` can only be used during component initialisation\nhttps://svelte.dev/e/lifecycle_outside_component`);
 
 		error.name = 'Svelte error';
 
@@ -174,9 +209,9 @@ export function snippet_without_render_tag(): never {
 /**
  * `%name%` is not a store with a `subscribe` method
  */
-export function store_invalid_shape(name: string): never {
+export function store_invalid_shape(values: { name: string }): never {
 	if (DEV) {
-		const error = new Error(`store_invalid_shape\n\`${name}\` is not a store with a \`subscribe\` method\nhttps://svelte.dev/e/store_invalid_shape`);
+		const error = new Error(`store_invalid_shape\n\`${values.name}\` is not a store with a \`subscribe\` method\nhttps://svelte.dev/e/store_invalid_shape`);
 
 		error.name = 'Svelte error';
 

@@ -13,6 +13,7 @@ import { DEV } from 'esm-env';
 function get_interpolator<T>(a: T, b: T): (t: number) => T;
 function get_interpolator(a: any, b: any): (t: number) => any {
 	if (a === b || a !== a) return () => a;
+	if (a == null) return () => b;
 
 	const type = typeof a;
 	if (type !== typeof b || Array.isArray(a) !== Array.isArray(b)) {
@@ -28,7 +29,7 @@ function get_interpolator(a: any, b: any): (t: number) => any {
 	}
 
 	if (type === 'object') {
-		if (!a || !b) {
+		if (b == null) {
 			throw new Error('Object cannot be null');
 		}
 
@@ -87,7 +88,7 @@ export class Tween<T> {
 
 	#defaults: TweenOptions<T>;
 
-	#task: Task | null = null;
+	#tasks = new Set<Task>();
 
 	constructor(value: T, options: TweenOptions<T> = {}) {
 		this.#current = state(value);
@@ -124,6 +125,15 @@ export class Tween<T> {
 		return tween;
 	}
 
+	#abort_previous(task?: Task): void {
+		// Several tweens can be pending if set is called again before the next frame.
+		for (const previous of this.#tasks) {
+			if (previous === task) break;
+			previous.abort();
+			this.#tasks.delete(previous);
+		}
+	}
+
 	/**
 	 * Sets `tween.target` to `value` and returns a `Promise` that resolves if and when `tween.current` catches up to it.
 	 *
@@ -139,8 +149,8 @@ export class Tween<T> {
 			interpolate = get_interpolator
 		} = { ...this.#defaults, ...options };
 
-		if (duration === 0) {
-			this.#task?.abort();
+		if (duration === 0 || (this.#current.v == null && interpolate === get_interpolator)) {
+			this.#abort_previous();
 			set(this.#current, value);
 			return Promise.resolve();
 		}
@@ -149,15 +159,15 @@ export class Tween<T> {
 
 		let fn: (t: number) => T;
 		let started = false;
-		let previous_task = this.#task;
 
-		this.#task = loop((now) => {
+		const task = loop((now) => {
 			if (now < start) {
 				return true;
 			}
 
 			if (!started) {
 				started = true;
+				this.#abort_previous(task);
 
 				const prev = this.#current.v;
 
@@ -166,14 +176,12 @@ export class Tween<T> {
 				if (typeof duration === 'function') {
 					duration = duration(prev, value);
 				}
-
-				previous_task?.abort();
-				previous_task = null;
 			}
 
 			const elapsed = now - start;
 
 			if (elapsed > (duration as number)) {
+				this.#tasks.delete(task);
 				set(this.#current, value);
 				return false;
 			}
@@ -182,7 +190,8 @@ export class Tween<T> {
 			return true;
 		});
 
-		return this.#task.promise;
+		this.#tasks.add(task);
+		return task.promise;
 	}
 
 	get current(): T {

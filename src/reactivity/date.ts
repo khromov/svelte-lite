@@ -2,7 +2,7 @@ import type { Derived } from '../internal/client/types.ts';
 import { DEV } from 'esm-env';
 import { tag } from '../internal/client/dev/tracing.ts';
 import { derived } from '../internal/client/index.ts';
-import { set, state } from '../internal/client/reactivity/sources.ts';
+import { check_mutation, state, unchecked_set } from '../internal/client/reactivity/sources.ts';
 import { active_reaction, get, set_active_reaction } from '../internal/client/runtime.ts';
 
 var inited = false;
@@ -103,8 +103,9 @@ export class SvelteDate extends Date {
 
 			if (method.startsWith('set')) {
 				proto[method] = function (this: SvelteDate, ...args: any[]) {
+					if (DEV) check_mutation(this.#time);
 					var result = date_proto[method].apply(this, args);
-					set(this.#time, date_proto.getTime.call(this));
+					unchecked_set(this.#time, date_proto.getTime.call(this));
 					return result;
 				};
 			}

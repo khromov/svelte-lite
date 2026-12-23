@@ -1,7 +1,13 @@
 import type { Source } from '../internal/client/types.ts';
 import { DEV } from 'esm-env';
 import { label, tag } from '../internal/client/dev/tracing.ts';
-import { increment, set, source, state } from '../internal/client/reactivity/sources.ts';
+import {
+	check_mutation,
+	source,
+	state,
+	unchecked_increment,
+	unchecked_set
+} from '../internal/client/reactivity/sources.ts';
 import { get, update_version } from '../internal/client/runtime.ts';
 
 var read_methods = ['forEach', 'isDisjointFrom', 'isSubsetOf', 'isSupersetOf'];
@@ -122,34 +128,41 @@ export class SvelteSet<T> extends Set<T> {
 	}
 
 	add(value: T) {
+		if (DEV) check_mutation(this.#version);
+
 		if (!super.has(value)) {
 			super.add(value);
-			set(this.#size, super.size);
-			increment(this.#version);
+			unchecked_set(this.#size, super.size);
+			unchecked_increment(this.#version);
 		}
 
 		return this;
 	}
 
 	delete(value: T) {
-		var deleted = super.delete(value);
 		var sources = this.#sources;
 		var s = sources.get(value);
 
+		if (DEV) check_mutation(this.#version);
+
+		var deleted = super.delete(value);
+
 		if (s !== undefined) {
 			sources.delete(value);
-			set(s, false);
+			unchecked_set(s, false);
 		}
 
 		if (deleted) {
-			set(this.#size, super.size);
-			increment(this.#version);
+			unchecked_set(this.#size, super.size);
+			unchecked_increment(this.#version);
 		}
 
 		return deleted;
 	}
 
 	clear() {
+		if (DEV) check_mutation(this.#version);
+
 		if (super.size === 0) {
 			return;
 		}
@@ -158,12 +171,12 @@ export class SvelteSet<T> extends Set<T> {
 		var sources = this.#sources;
 
 		for (var s of sources.values()) {
-			set(s, false);
+			unchecked_set(s, false);
 		}
 
 		sources.clear();
-		set(this.#size, 0);
-		increment(this.#version);
+		unchecked_set(this.#size, 0);
+		unchecked_increment(this.#version);
 	}
 
 	keys() {

@@ -43,10 +43,21 @@ export function set_eager_effects(v: Set<any>): void {
 	eager_effects = v;
 }
 
-export let eager_effects_deferred = false;
+/** How many of the mutations that `$inspect` has to see as one are in progress, see below */
+let eager_effects_deferred = 0;
 
-export function set_eager_effects_deferred(): void {
-	eager_effects_deferred = true;
+/**
+ * Hold the effects of `$inspect` back until the matching `flush_deferred_eager_effects`, so that
+ * they don't see a mutation that takes several writes halfway through. Only called in dev mode
+ */
+export function defer_eager_effects(): void {
+	eager_effects_deferred++;
+}
+
+export function flush_deferred_eager_effects(): void {
+	if (--eager_effects_deferred === 0 && eager_effects.size > 0) {
+		flush_eager_effects();
+	}
 }
 
 // TODO rename this to `state` throughout the codebase
@@ -80,13 +91,13 @@ export function state<V>(v: V, stack?: Error | null): Source<V> {
 }
 
 /**
- * @param should_proxy whether `value` is to be made deeply reactive. This has no default value on
- * purpose: where every call leaves the argument out, a bundler can tell that `proxy` is not needed
- * and drops it, which a default value keeps it from seeing
+ * Throws if `source` cannot be written to in the current reaction. Called by `set`, and by
+ * objects like `SvelteMap` that must check before changing data of their own: those then
+ * write the rest of their sources with `unchecked_set`, so that they either change
+ * entirely or not at all. Only called in dev mode
  */
-export function set<V>(source: Value<V>, value: V, should_proxy?: boolean): V {
+export function check_mutation(source: Value): void {
 	if (
-		DEV &&
 		active_reaction !== null &&
 		// since we are untracking the function inside `$inspect.with` we need to add this check
 		// to ensure we error if state is set inside an inspect effect
@@ -96,6 +107,17 @@ export function set<V>(source: Value<V>, value: V, should_proxy?: boolean): V {
 	) {
 		e.state_unsafe_mutation();
 	}
+}
+
+/**
+ * @param should_proxy whether `value` is to be made deeply reactive. This has no default value on
+ * purpose: where every call leaves the argument out, a bundler can tell that `proxy` is not needed
+ * and drops it, which a default value keeps it from seeing
+ */
+export function set<V>(source: Value<V>, value: V, should_proxy?: boolean): V {
+	if (DEV) {
+		check_mutation(source);
+	}
 
 	let new_value = should_proxy ? proxy(value) : value;
 
@@ -104,6 +126,18 @@ export function set<V>(source: Value<V>, value: V, should_proxy?: boolean): V {
 	}
 
 	return internal_set(source, new_value);
+}
+
+/**
+ * Like `set`, but without `check_mutation`. Only use this after checking a source that
+ * belongs to the same object (such as its version)
+ */
+export function unchecked_set<V>(source: Value<V>, value: V): V {
+	if (DEV) {
+		tag_proxy(value, source.label as string);
+	}
+
+	return internal_set(source, value);
 }
 
 export function internal_set<V>(source: Value<V>, value: V): V {
@@ -180,9 +214,7 @@ export function internal_set<V>(source: Value<V>, value: V): V {
 /**
  * Runs the effects of `$inspect` that a write reached. Only called in dev mode
  */
-export function flush_eager_effects(): void {
-	eager_effects_deferred = false;
-
+function flush_eager_effects(): void {
 	for (const effect of eager_effects) {
 		// Mark clean inspect-effects as maybe dirty and then check their dirtiness
 		// instead of just updating the effects - this way we avoid overfiring.
@@ -230,6 +262,13 @@ export function update_pre<T extends number | bigint>(source: Source<T>, d: 1 | 
  */
 export function increment(source: Source<number>): void {
 	set(source, source.v + 1);
+}
+
+/**
+ * Like `increment`, but without `check_mutation`, see `unchecked_set`
+ */
+export function unchecked_increment(source: Source<number>): void {
+	internal_set(source, source.v + 1);
 }
 
 /**

@@ -4,7 +4,6 @@ import {
 	NAMESPACE_MATHML,
 	NAMESPACE_SVG,
 	TEMPLATE_FRAGMENT,
-	TEMPLATE_USE_IMPORT_NODE,
 	TEMPLATE_USE_MATHML,
 	TEMPLATE_USE_SVG
 } from '../../../constants.ts';
@@ -17,7 +16,6 @@ import {
 	create_fragment,
 	create_text,
 	get_first_child,
-	is_firefox,
 	merge_text_nodes,
 	set_attribute
 } from './operations.ts';
@@ -36,7 +34,6 @@ export function assign_nodes(start: TemplateNode, end: TemplateNode | null): voi
 /*#__NO_SIDE_EFFECTS__*/
 export function from_html(content: string, flags: number): () => Node | Node[] {
 	var is_fragment = (flags & TEMPLATE_FRAGMENT) !== 0;
-	var use_import_node = (flags & TEMPLATE_USE_IMPORT_NODE) !== 0;
 
 	var node: Node | undefined;
 
@@ -57,9 +54,9 @@ export function from_html(content: string, flags: number): () => Node | Node[] {
 			if (!is_fragment) node = get_first_child(node) as TemplateNode;
 		}
 
-		var clone = (
-			use_import_node || is_firefox ? document.importNode(node, true) : node.cloneNode(true)
-		) as TemplateNode;
+		// Keep clones in the page document to avoid repeated cross-document adoption
+		// when templates are assembled with page-document fragments.
+		var clone = document.importNode(node, true) as TemplateNode;
 
 		if (is_fragment) {
 			var start = get_first_child(clone) as TemplateNode;
@@ -111,7 +108,7 @@ function from_namespace(
 			}
 		}
 
-		var clone = node.cloneNode(true) as TemplateNode;
+		var clone = document.importNode(node, true) as TemplateNode;
 
 		if (is_fragment) {
 			var start = get_first_child(clone) as TemplateNode;
@@ -182,7 +179,6 @@ function fragment_from_tree(
 /*#__NO_SIDE_EFFECTS__*/
 export function from_tree(structure: TemplateStructure[], flags: number): () => Node | Node[] {
 	var is_fragment = (flags & TEMPLATE_FRAGMENT) !== 0;
-	var use_import_node = (flags & TEMPLATE_USE_IMPORT_NODE) !== 0;
 
 	const ns =
 		(flags & TEMPLATE_USE_SVG) !== 0
@@ -205,9 +201,9 @@ export function from_tree(structure: TemplateStructure[], flags: number): () => 
 			if (!is_fragment) node = get_first_child(node) as TemplateNode;
 		}
 
-		var clone = (
-			use_import_node || is_firefox ? document.importNode(node, true) : node.cloneNode(true)
-		) as TemplateNode;
+		// Keep clones in the page document to avoid repeated cross-document adoption
+		// when templates are assembled with page-document fragments.
+		var clone = document.importNode(node, true) as TemplateNode;
 
 		if (is_fragment) {
 			var start = get_first_child(clone) as TemplateNode;

@@ -47,18 +47,19 @@ if (impl === 'lite') {
 
 	for (const [key, entry] of Object.entries(read_package(ROOT).exports)) {
 		if (typeof entry === 'string') continue;
-		paths[`svelte${key.slice(1)}`] = [entry.types ?? entry.browser ?? entry.default];
+		paths[`svelte${key.slice(1)}`] = [
+			path.join(ROOT, entry.types ?? entry.browser ?? entry.default)
+		];
 	}
 
 	// An entry point that svelte-lite removed has nothing to resolve to. Without a mapping,
 	// TypeScript would find Svelte's own through the package the tests live in
 	for (const { module, names } of REMOVED_EXPORTS) {
-		if (names === '*') paths[module] = ['harness/removed-entry-point.d.ts'];
+		if (names === '*') paths[module] = [path.join(ROOT, 'harness/removed-entry-point.d.ts')];
 	}
 
 	// upstream maps `svelte` to its own sources here, this maps it to ours
 	config.options.paths = paths;
-	config.options.baseUrl = ROOT;
 	config.options.rootDir = ROOT;
 	config.options.allowImportingTsExtensions = true;
 

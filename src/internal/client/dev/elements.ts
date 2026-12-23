@@ -1,9 +1,24 @@
-import type { SourceLocation } from '../types.ts';
+import type { DevStackEntry, SourceLocation } from '../types.ts';
 import { COMMENT_NODE, DOCUMENT_FRAGMENT_NODE, ELEMENT_NODE } from '../constants.ts';
 import { HYDRATION_END, HYDRATION_START } from '../../../constants.ts';
 import { hydrating } from '../dom/hydration.ts';
 import { component_context, dev_stack } from '../context.ts';
 import { get_first_child, get_next_sibling } from '../dom/operations.ts';
+import { define_property } from '../../shared/utils.ts';
+
+export function set_dev_metadata(
+	element: Element,
+	loc: { file: string; line: number; column: number },
+	parent: DevStackEntry | null = dev_stack
+): void {
+	// Keep structural comparisons of elements from traversing the component graph.
+	define_property(element, '__svelte_meta', {
+		value: { parent, loc, component: component_context },
+		enumerable: false,
+		writable: true,
+		configurable: true
+	});
+}
 
 /** A template function as `add_locations` returns it, which is what compiled output calls in dev mode */
 type LocatedTemplate = {
@@ -44,12 +59,7 @@ export function add_locations(
 }
 
 function assign_location(element: Element, filename: string, location: SourceLocation): void {
-	// @ts-expect-error
-	element.__svelte_meta = {
-		parent: dev_stack,
-		loc: { file: filename, line: location[0], column: location[1] },
-		component: component_context
-	};
+	set_dev_metadata(element, { file: filename, line: location[0], column: location[1] });
 
 	if (location[2]) {
 		assign_locations(get_first_child(element), filename, location[2]);

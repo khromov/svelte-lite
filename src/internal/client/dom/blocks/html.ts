@@ -9,7 +9,8 @@ import {
 } from '../../../../constants.ts';
 import { hash, sanitize_location } from '../../../../utils.ts';
 import { COMMENT_NODE, ELEMENT_NODE } from '../../constants.ts';
-import { component_context, dev_current_component_function, dev_stack } from '../../context.ts';
+import { dev_current_component_function, dev_stack } from '../../context.ts';
+import { set_dev_metadata } from '../../dev/elements.ts';
 import { remove_effect_dom, template_effect } from '../../reactivity/effects.ts';
 import { active_effect } from '../../runtime.ts';
 import * as w from '../../warnings.ts';
@@ -49,12 +50,7 @@ function assign_locations(effect: Effect, parent: DevStackEntry | null, loc: Loc
 
 	while (node !== null) {
 		if (node.nodeType === ELEMENT_NODE) {
-			// @ts-expect-error
-			node.__svelte_meta = {
-				parent,
-				loc: { file: loc[0], line: loc[1], column: loc[2] },
-				component: component_context
-			};
+			set_dev_metadata(node as Element, { file: loc[0], line: loc[1], column: loc[2] }, parent);
 		}
 
 		if (node === effect.nodes.end) break;

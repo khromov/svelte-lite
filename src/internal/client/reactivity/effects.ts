@@ -23,7 +23,6 @@ import {
 import {
 	DIRTY,
 	BRANCH_EFFECT,
-	RENDER_EFFECT,
 	EFFECT,
 	DESTROYED,
 	INERT,
@@ -33,9 +32,7 @@ import {
 	DERIVED,
 	CLEAN,
 	EAGER_EFFECT,
-	HEAD_EFFECT,
 	EFFECT_PRESERVED,
-	USER_EFFECT,
 	CONNECTED,
 	MANAGED_EFFECT,
 	DESTROYING,
@@ -47,7 +44,7 @@ import { DEV } from 'esm-env';
 import { define_property } from '../../shared/utils.ts';
 import { get_next_sibling } from '../dom/operations.ts';
 import { component_context, dev_current_component_function, dev_stack } from '../context.ts';
-import { collected_effects, schedule_effect } from './batch.ts';
+import { collected_effects, queue_detached_root, schedule_effect } from './batch.ts';
 import { derived, has_deriveds } from './deriveds.ts';
 import { set_signal_status } from './status.ts';
 
@@ -197,7 +194,7 @@ export function effect_tracking(): boolean {
 }
 
 export function teardown(fn: () => void): Effect {
-	const effect = create_effect(RENDER_EFFECT, null);
+	const effect = create_effect(0, null);
 	set_signal_status(effect, CLEAN);
 	effect.teardown = fn;
 	return effect;
@@ -237,7 +234,7 @@ export function user_effect(fn: () => void | (() => void)): void | Effect {
 }
 
 export function create_user_effect(fn: () => void | (() => void)): Effect {
-	return create_effect(EFFECT | USER_EFFECT, fn);
+	return create_effect(EFFECT, fn);
 }
 
 /**
@@ -252,7 +249,7 @@ export function user_pre_effect(fn: () => void | (() => void)): Effect {
 		});
 	}
 
-	return create_effect(RENDER_EFFECT | USER_EFFECT, fn);
+	return create_effect(0, fn);
 }
 
 /**
@@ -289,7 +286,7 @@ export function effect(fn: () => void | (() => void)): Effect {
 }
 
 export function render_effect(fn: () => void | (() => void), flags = 0): Effect {
-	return create_effect(RENDER_EFFECT | flags, fn);
+	return create_effect(flags, fn);
 }
 
 /**
@@ -301,7 +298,7 @@ export function template_effect(
 	fn: (...expressions: any) => void | (() => void),
 	sync?: Array<() => any>
 ): void {
-	create_effect(RENDER_EFFECT, sync ? with_expressions(fn, sync) : fn);
+	create_effect(0, sync ? with_expressions(fn, sync) : fn);
 }
 
 /**
@@ -370,6 +367,9 @@ export function branch(fn: () => void): Effect {
 export function execute_effect_teardown(effect: Effect): void {
 	var teardown = effect.teardown;
 	if (teardown !== null) {
+		// Destroying the effect from its own teardown must not call it again.
+		effect.teardown = null;
+
 		const previously_destroying_effect = is_destroying_effect;
 		const previous_teardown_version = teardown_version;
 		const previous_reaction = active_reaction;
@@ -399,8 +399,7 @@ export function destroy_effect_children(signal: Effect, remove_dom = false): voi
 		var next = effect.next;
 
 		if ((effect.f & ROOT_EFFECT) !== 0) {
-			// this is now an independent root
-			effect.parent = null;
+			detach_root_effect(effect);
 		} else {
 			destroy_effect(effect, remove_dom);
 		}
@@ -414,11 +413,26 @@ export function destroy_block_effect_children(signal: Effect): void {
 
 	while (effect !== null) {
 		var next = effect.next;
-		if ((effect.f & BRANCH_EFFECT) === 0) {
+
+		if ((effect.f & ROOT_EFFECT) !== 0) {
+			// the block keeps its branches, so take the root out of the list
+			unlink_effect(effect);
+			detach_root_effect(effect);
+		} else if ((effect.f & BRANCH_EFFECT) === 0) {
 			destroy_effect(effect);
 		}
+
 		effect = next;
 	}
+}
+
+/**
+ * Turns a child root effect into an independent root, when the effect it was
+ * created in is destroyed or runs again
+ */
+function detach_root_effect(effect: Effect): void {
+	effect.parent = effect.prev = effect.next = null;
+	queue_detached_root(effect);
 }
 
 export function destroy_effect(effect: Effect, remove_dom = true): void {
@@ -428,11 +442,7 @@ export function destroy_effect(effect: Effect, remove_dom = true): void {
 		abort_signal(effect);
 	}
 
-	if (
-		(remove_dom || (effect.f & HEAD_EFFECT) !== 0) &&
-		effect.nodes !== null &&
-		effect.nodes.end !== null
-	) {
+	if (remove_dom && effect.nodes !== null && effect.nodes.end !== null) {
 		remove_effect_dom(effect.nodes.start, effect.nodes.end);
 		removed = true;
 	}

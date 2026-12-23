@@ -160,9 +160,8 @@ export function each<V>(
 
 		var group: EachOutroGroup | undefined;
 
-		// Without transitions, an effect is paused by the time `pause_effect` returns: there is
-		// nothing to count down, and never a group of effects to wait for
-		var remaining = has_transitions ? length : 0;
+		/** The effects whose outros finished right away. (Without transitions, that is all of them) */
+		var done: Effect[] = [];
 
 		for (var i = 0; i < length; i++) {
 			let effect = to_destroy[i];
@@ -186,7 +185,7 @@ export function each<V>(
 									}
 								}
 							} else {
-								remaining -= 1;
+								done.push(effect);
 							}
 						}
 					: undefined,
@@ -194,9 +193,9 @@ export function each<V>(
 			);
 		}
 
-		if (remaining === 0) {
+		if (!has_transitions || done.length === length) {
 			// If we're in a controlled each block (i.e. the block is the only child of an
-			// element), and we are removing all items, _and_ there are no out transitions,
+			// element), and we are removing all items, _and_ all outros finished synchronously,
 			// we can use the fast path — emptying the element and replacing the anchor
 			if (controlled_anchor !== null) {
 				var parent_node = controlled_anchor.parentNode as Element;
@@ -211,8 +210,13 @@ export function each<V>(
 		} else {
 			group = {
 				pending: new Set(to_destroy),
-				done: new Set()
+				done: new Set(done)
 			};
+
+			// These finished before the group existed
+			for (const effect of done) {
+				group.pending.delete(effect);
+			}
 
 			(outrogroups ??= new Set()).add(group);
 		}
@@ -333,13 +337,16 @@ export function each<V>(
 			var controlled_anchor = (flags & EACH_IS_CONTROLLED) !== 0 && length === 0 ? anchor : null;
 
 			if (is_animated) {
+				// Doing all the reads _then_ all the writes minimises layout flushes, and the sizes
+				// have to be read before any sibling leaves the flow
 				for (i = 0; i < destroy_length; i += 1) {
-					to_destroy[i].nodes?.a?.measure();
+					var a = to_destroy[i].nodes?.a;
+					a?.measure();
+					a?.capture_size();
 				}
 
-				for (i = 0; i < destroy_length; i += 1) {
-					to_destroy[i].nodes?.a?.fix();
-				}
+				for (i = 0; i < destroy_length; i += 1) to_destroy[i].nodes?.a?.set_position();
+				for (i = 0; i < destroy_length; i += 1) to_destroy[i].nodes?.a?.set_transform();
 			}
 
 			pause_effects(to_destroy, controlled_anchor);

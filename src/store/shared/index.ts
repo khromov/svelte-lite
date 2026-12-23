@@ -69,8 +69,10 @@ export function writable<T>(value?: T, start: StartStopNotifier<T> = noop): Writ
 		return () => {
 			subscribers.delete(subscriber);
 			if (subscribers.size === 0 && stop) {
-				stop();
+				// Cleanup can start a new subscription with its own stop function.
+				const cleanup = stop;
 				stop = null;
+				cleanup();
 			}
 		};
 	}

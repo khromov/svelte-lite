@@ -7,7 +7,7 @@
 // A production build throws a number in place of the name, to save bytes: the names do not
 // compress well. `https://svelte.dev/e/15` is `effect_update_depth_exceeded`, which Svelte
 // documents at https://svelte.dev/e/effect_update_depth_exceeded. This is the table to look a
-// number up in, for the errors here (1 to 34) and those in `../shared/errors.ts` (35 to 45).
+// number up in, for the errors here and those in `../shared/errors.ts`.
 // A number is never given to another error: a new error takes the next free one, in whichever
 // of the two files it is.
 //
@@ -56,6 +56,8 @@
 // 43  snippet_without_render_tag
 // 44  store_invalid_shape
 // 45  svelte_element_invalid_this_value
+// 46  invalid_snippet_nullish
+// 47  invalid_bundler_config
 
 import { DEV } from 'esm-env';
 import { production_error } from '../shared/errors.ts';
@@ -138,11 +140,11 @@ export function component_api_changed(method: string, component: string): never 
 }
 
 /**
- * Attempted to instantiate %component% with `new %name%`, which is no longer valid in Svelte 5. If this component is not under your control, set the `compatibility.componentApi` compiler option to `4` to keep it working.
+ * Attempted to instantiate %component% with `new %name%`, which is no longer valid in Svelte 5. Use `mount` or `hydrate` (imported from `svelte`) instead.
  */
 export function component_api_invalid_new(component: string, name: string): never {
 	if (DEV) {
-		const error = new Error(`component_api_invalid_new\nAttempted to instantiate ${component} with \`new ${name}\`, which is no longer valid in Svelte 5. If this component is not under your control, set the \`compatibility.componentApi\` compiler option to \`4\` to keep it working.\nhttps://svelte.dev/e/component_api_invalid_new`);
+		const error = new Error(`component_api_invalid_new\nAttempted to instantiate ${component} with \`new ${name}\`, which is no longer valid in Svelte 5. Use \`mount\` or \`hydrate\` (imported from \`svelte\`) instead.\nhttps://svelte.dev/e/component_api_invalid_new`);
 
 		error.name = 'Svelte error';
 
@@ -187,7 +189,7 @@ export function derived_references_self(): never {
  */
 export function each_key_duplicate(a: string, b: string, value?: string | null): never {
 	if (DEV) {
-		const error = new Error(`each_key_duplicate\n${value
+		const error = new Error(`each_key_duplicate\n${value != null
 			? `Keyed each block has duplicate key \`${value}\` at indexes ${a} and ${b}`
 			: `Keyed each block has duplicate key at indexes ${a} and ${b}`}\nhttps://svelte.dev/e/each_key_duplicate`);
 
@@ -320,11 +322,11 @@ export function fork_discarded(): never {
 }
 
 /**
- * Cannot create a fork inside an effect or when state changes are pending
+ * Cannot create or commit a fork inside an effect or when state changes are pending
  */
 export function fork_timing(): never {
 	if (DEV) {
-		const error = new Error(`fork_timing\nCannot create a fork inside an effect or when state changes are pending\nhttps://svelte.dev/e/fork_timing`);
+		const error = new Error(`fork_timing\nCannot create or commit a fork inside an effect or when state changes are pending\nhttps://svelte.dev/e/fork_timing`);
 
 		error.name = 'Svelte error';
 
@@ -395,17 +397,17 @@ export function hydration_failed(): never {
 }
 
 /**
- * Could not `{@render}` snippet due to the expression being `null` or `undefined`. Consider using optional chaining `{@render snippet?.()}`
+ * Svelte's DOM operations have not been initialized. This can happen if a bundler incorrectly removes side-effect-only imports. Check the `sideEffects` setting in your package.json
  */
-export function invalid_snippet(): never {
+export function invalid_bundler_config(): never {
 	if (DEV) {
-		const error = new Error(`invalid_snippet\nCould not \`{@render}\` snippet due to the expression being \`null\` or \`undefined\`. Consider using optional chaining \`{@render snippet?.()}\`\nhttps://svelte.dev/e/invalid_snippet`);
+		const error = new Error(`invalid_bundler_config\nSvelte's DOM operations have not been initialized. This can happen if a bundler incorrectly removes side-effect-only imports. Check the \`sideEffects\` setting in your package.json\nhttps://svelte.dev/e/invalid_bundler_config`);
 
 		error.name = 'Svelte error';
 
 		throw error;
 	} else {
-		production_error(23);
+		production_error(47);
 	}
 }
 

@@ -60,3 +60,69 @@ export function bind_window_size(
 ): void {
 	listen(window, ['resize'], () => without_reactive_context(() => set(window[type])));
 }
+
+export function listen_to_window_focus(
+	events: string[],
+	get: () => boolean,
+	set: (focused: boolean) => void,
+	init?: boolean
+): () => void {
+	var value: boolean | undefined;
+
+	function update() {
+		var focused = get();
+		if (focused !== value) set((value = focused));
+	}
+
+	listen(
+		window,
+		events,
+		(event) => {
+			if (!event) return update();
+
+			// After iframe.focus(), the window can regain focus before the iframe loses it.
+			if (event.type === 'focusout' && !(event.target instanceof HTMLIFrameElement)) return;
+
+			// Removing a focused iframe can fire `focusout` and synchronously restore
+			// window focus (e.g. via a focus trap) while an effect is running.
+			without_reactive_context(update);
+		},
+		init
+	);
+
+	// Focus can move directly between an iframe and another window without an
+	// event in this window. Firefox can also fire blur before focus settles.
+	var frame: number | undefined;
+
+	function start() {
+		if (frame === undefined && window.length) {
+			frame = requestAnimationFrame(check);
+		}
+	}
+
+	function check() {
+		frame = undefined;
+		start();
+		update();
+	}
+
+	// Capture load for iframes added after the binding was initialized.
+	start();
+	document.addEventListener('load', start, true);
+	listen(document, ['visibilitychange'], update, false);
+
+	teardown(() => {
+		document.removeEventListener('load', start, true);
+		if (frame !== undefined) cancelAnimationFrame(frame);
+	});
+
+	return update;
+}
+
+export function bind_window_focused(set: (focused: boolean) => void): void {
+	listen_to_window_focus(
+		['focus', 'blur', 'focusout'],
+		() => document.hasFocus() && document.activeElement?.nodeName !== 'IFRAME',
+		set
+	);
+}

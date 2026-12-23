@@ -7,8 +7,7 @@ import { get_descriptors, get_prototype_of } from '../../../shared/utils.ts';
 import {
 	ATTRIBUTES_CACHE,
 	FORM_RESET_HANDLER,
-	IS_XHTML,
-	LOADING_ATTR_SYMBOL
+	IS_XHTML
 } from '../../constants.ts';
 import {
 	branch,
@@ -64,7 +63,6 @@ let style_key: symbol | undefined;
 export const STYLE = /* @__PURE__ */ (() => (style_key = Symbol('style')))();
 
 const LINK_TAG = IS_XHTML ? 'link' : 'LINK';
-const PROGRESS_TAG = IS_XHTML ? 'progress' : 'PROGRESS';
 
 /**
  * The value/checked attribute in the template actually corresponds to the defaultValue property, so we need
@@ -110,8 +108,11 @@ export function set_value(element: Element, value: any): void {
 			(attributes.value =
 				// treat null and undefined the same for the initial value
 				value ?? undefined) ||
-		// `progress` elements always need their value set when it's `0`
-		((element as any).value === value && (value !== 0 || element.nodeName !== PROGRESS_TAG))
+		// Only skip when `value` is a string (e.g. `<input>` / `<textarea>`): numeric
+		// getters like `progress.value` and `meter.value` return a clamped number (or `0`
+		// when unset), so `element.value === value` can match even when the underlying
+		// attribute is stale or missing.
+		(typeof value === 'string' && (element as any).value === value)
 	) {
 		return;
 	}
@@ -132,6 +133,29 @@ export function set_checked(element: Element, checked: boolean): void {
 	}
 
 	(element as any).checked = checked;
+}
+
+export function set_multiple(select: HTMLSelectElement, value: any): void {
+	var multiple = typeof value === 'string' || !!value;
+	var attributes = get_attributes(select);
+	if (attributes.multiple === multiple) return;
+
+	var initial = !hydrating && attributes.multiple === undefined;
+	attributes.multiple = multiple;
+
+	if (select.multiple === multiple) return;
+
+	// Removing `multiple` can keep the first selection, whereas parsing a
+	// single select keeps the last. Only reconcile this on initial creation.
+	var options = initial && !multiple ? select.selectedOptions : null;
+	var last = options && options.length > 1 ? options[options.length - 1] : null;
+	select.multiple = multiple;
+
+	if (last && !last.selected) {
+		// Don't dirty the option — a subsequent defaultValue must still win.
+		last.defaultSelected = false;
+		last.defaultSelected = true;
+	}
 }
 
 /**
@@ -185,10 +209,6 @@ export function set_attribute(
 
 	var previous = attributes[attribute];
 	if (previous === (attributes[attribute] = value)) return;
-
-	if (attribute === 'loading') {
-		(element as any)[LOADING_ATTR_SYMBOL] = value;
-	}
 
 	if (value == null) {
 		element.removeAttribute(attribute);
@@ -310,6 +330,7 @@ function set_attributes(
 
 	var setters = get_setters(element);
 	var is_option = is_html && element.localName === 'option';
+	var multiple: unknown;
 
 	// since key is captured we use const
 	for (const key in next) {
@@ -324,6 +345,11 @@ function set_attributes(
 			// option without a spread gets '' for those, and so does this one
 			(element as any).__value = (element as HTMLOptionElement).value = '';
 			current[key] = value;
+			continue;
+		}
+
+		if (is_select && key.toLowerCase() === 'multiple') {
+			multiple = value;
 			continue;
 		}
 
@@ -359,6 +385,9 @@ function set_attributes(
 
 		var prefix = key[0] + key[1]; // this is faster than key.slice(0, 2)
 		if (prefix === '$$') continue;
+
+		// omit event handler attributes regardless of casing, matching SSR
+		if (prefix !== 'on' && key.length > 2 && prefix.toLowerCase() === 'on') continue;
 
 		if (prefix === 'on') {
 			const opts: { capture?: true } = {};
@@ -428,6 +457,11 @@ function set_attributes(
 				set_attribute(element, name, value, skip_warning);
 			}
 		}
+	}
+
+	if (is_select) {
+		// The template includes `multiple` even when the spread omits it.
+		set_multiple(element as unknown as HTMLSelectElement, multiple);
 	}
 
 	return current;
@@ -528,7 +562,17 @@ function get_setters(element: Element): Set<string> {
 	var cache_key = element.getAttribute('is') || element.nodeName;
 	var setters = setters_cache.get(cache_key);
 	if (setters) return setters;
-	setters_cache.set(cache_key, (setters = new Set()));
+	setters = new Set();
+
+	// an unregistered custom element can gain setters when it upgrades
+	if (
+		!cache_key.includes('-') ||
+		// customElements may not be available in browser extension contexts
+		!customElements ||
+		customElements.get(cache_key.toLowerCase())
+	) {
+		setters_cache.set(cache_key, setters);
+	}
 
 	var descriptors;
 	var proto = element; // In the case of custom elements there might be setters on the instance

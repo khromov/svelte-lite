@@ -1,5 +1,5 @@
 import { render_effect, teardown } from '../../../reactivity/effects.ts';
-import { listen } from './shared.ts';
+import { is_focused, listen } from './shared.ts';
 
 export function bind_content_editable(
 	property: 'innerHTML' | 'textContent' | 'innerText',
@@ -60,6 +60,6 @@ export function bind_property(
 
 export function bind_focused(element: HTMLElement, set: (value: unknown) => void): void {
 	listen(element, ['focus', 'blur'], () => {
-		set(element === document.activeElement);
+		set(is_focused(element));
 	});
 }

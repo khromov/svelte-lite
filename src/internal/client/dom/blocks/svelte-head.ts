@@ -1,6 +1,6 @@
 import type { TemplateNode } from '../../types.ts';
-import { COMMENT_NODE, HEAD_EFFECT } from '../../constants.ts';
-import { block, branch } from '../../reactivity/effects.ts';
+import { COMMENT_NODE } from '../../constants.ts';
+import { block, branch, remove_effect_dom, teardown } from '../../reactivity/effects.ts';
 import { hydrate_node, hydrating, set_hydrate_node, set_hydrating } from '../hydration.ts';
 import { create_text, get_first_child, get_next_sibling } from '../operations.ts';
 
@@ -44,8 +44,19 @@ export function head(hash: string, render_fn: (anchor: Node) => void): void {
 
 	try {
 		block(() => {
-			var e = branch(() => render_fn(anchor));
-			e.f |= HEAD_EFFECT;
+			var e = branch(() => {
+				// If an ancestor already removed the body DOM, the branch skips DOM removal.
+				// Register this first so the head is still detached before attachment cleanups.
+				teardown(() => {
+					var nodes = e?.nodes;
+
+					if (nodes?.end && nodes.start.parentNode) {
+						remove_effect_dom(nodes.start, nodes.end);
+					}
+				});
+
+				render_fn(anchor);
+			});
 
 			if (!hydrating) {
 				if (e.nodes === null) {

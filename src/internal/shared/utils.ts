@@ -76,11 +76,17 @@ export function to_array<T>(value: ArrayLike<T> | Iterable<T>, n?: number): Arra
 		return value;
 	}
 
-	// if value is not iterable, or `n` is unspecified (indicates a rest
-	// element, which means we're not concerned about unbounded iterables)
-	// convert to an array with `Array.from`
-	if (n === undefined || !(Symbol.iterator in value)) {
+	// if `n` is unspecified (indicates a rest element, which means
+	// we're not concerned about unbounded iterables) convert to an
+	// array with `Array.from`
+	if (n === undefined) {
 		return Array.from(value);
+	}
+
+	// if value is array-like but not iterable, copy at most `n` values
+	if (!(Symbol.iterator in Object(value))) {
+		const length = Math.min(n, (value as ArrayLike<T>).length);
+		return Array.from({ length }, (_, i) => (value as ArrayLike<T>)[i]);
 	}
 
 	// otherwise, populate an array with `n` values
@@ -102,7 +108,7 @@ export function exclude_from_object(
 	var result: Record<string | symbol, unknown> = {};
 
 	for (var key in obj) {
-		if (!keys.includes(key)) {
+		if (!keys.includes(key) && has_own_property.call(obj, key)) {
 			result[key] = obj[key];
 		}
 	}
@@ -114,4 +120,11 @@ export function exclude_from_object(
 	}
 
 	return result;
+}
+
+/** The key of a computed class field, which has to be evaluated once and is used several times */
+export function to_property_key(value: any): any {
+	return typeof value === 'object' || typeof value === 'function'
+		? Reflect.ownKeys({ [value]: 0 })[0]
+		: value;
 }

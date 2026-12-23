@@ -1,7 +1,7 @@
 import type { Snapshot } from './types.ts';
 import { DEV } from 'esm-env';
 import * as w from './warnings.ts';
-import { get_prototype_of, is_array, object_prototype } from './utils.ts';
+import { define_property, get_prototype_of, is_array, object_prototype } from './utils.ts';
 
 /**
  * In dev, we keep track of which properties could not be cloned. In prod
@@ -26,7 +26,7 @@ export function snapshot<T>(value: T, skip_warning = false, no_tojson = false): 
 			let uncloned = slice.map((path) => `- <value>${path}`).join('\n');
 			if (excess > 0) uncloned += `\n- ...and ${excess} more`;
 
-			w.state_snapshot_uncloneable(uncloned);
+			w.state_snapshot_uncloneable({ properties: uncloned });
 		}
 
 		return copy;
@@ -81,14 +81,20 @@ function clone<T>(
 			}
 
 			for (var key of Object.keys(value)) {
-				copy[key] = clone(
-					(value as Record<string, unknown>)[key],
-					cloned,
-					DEV ? `${path}.${key}` : path,
-					paths,
-					null,
-					no_tojson
-				);
+				// Define an own data property so `__proto__` cannot invoke an inherited setter.
+				define_property(copy, key, {
+					value: clone(
+						(value as Record<string, unknown>)[key],
+						cloned,
+						DEV ? `${path}.${key}` : path,
+						paths,
+						null,
+						no_tojson
+					),
+					writable: true,
+					enumerable: true,
+					configurable: true
+				});
 			}
 
 			return copy;

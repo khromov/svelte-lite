@@ -4,6 +4,7 @@ import { HYDRATION_START_ELSE, UNINITIALIZED } from '../../../../constants.ts';
 import { is_promise } from '../../../shared/utils.ts';
 import { ASYNC, DESTROYED, EFFECT_PRESERVED } from '../../constants.ts';
 import { component_context, dev_stack, set_component_context, set_dev_stack } from '../../context.ts';
+import { invoke_error_boundary } from '../../error-handling.ts';
 import { flushSync, is_flushing_sync } from '../../reactivity/batch.ts';
 import { block } from '../../reactivity/effects.ts';
 import { internal_set, source } from '../../reactivity/sources.ts';
@@ -69,6 +70,7 @@ export function await_block<V>(
 		if (is_promise(input)) {
 			var context = component_context;
 			var resolved = false;
+			var sync = true;
 
 			if (DEV) {
 				var stack = dev_stack;
@@ -78,7 +80,25 @@ export function await_block<V>(
 			const resolve = (fn: () => void) => {
 				if ((effect.f & DESTROYED) !== 0 || run !== current) return;
 
+				if (sync && hydrating) {
+					// Wait until hydration is complete before switching from the server's pending branch.
+					queueMicrotask(() => resolve(fn));
+					return;
+				}
+
 				resolved = true;
+
+				// A synchronous thenable settles inside the running block, not in a continuation.
+				// Keep its context intact for the rest of the branch being created
+				if (sync) {
+					try {
+						fn();
+					} catch (error) {
+						invoke_error_boundary(error, effect);
+					}
+
+					return;
+				}
 
 				set_active_effect(effect);
 				set_active_reaction(effect);
@@ -90,6 +110,8 @@ export function await_block<V>(
 
 				try {
 					fn();
+				} catch (error) {
+					invoke_error_boundary(error, effect);
 				} finally {
 					set_active_effect(null);
 					set_active_reaction(null);
@@ -124,6 +146,8 @@ export function await_block<V>(
 					});
 				}
 			);
+
+			sync = false;
 
 			if (hydrating) {
 				branches.ensure(PENDING, pending_fn);

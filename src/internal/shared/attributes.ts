@@ -1,6 +1,5 @@
-import { clsx as _clsx } from 'clsx';
 import { escape_html } from '../../escaping.ts';
-import { has_own_property } from './utils.ts';
+import { has_own_property, is_array } from './utils.ts';
 
 type Styles = Record<string, any>;
 
@@ -30,18 +29,57 @@ export function attr<V>(name: string, value: V, is_boolean = false): string {
 }
 
 /**
- * Small wrapper around clsx to preserve Svelte's (weird) handling of falsy values.
- * TODO Svelte 6 revisit this, and likely turn all falsy values into the empty string (what clsx also does)
+ * Preserve Svelte's historical handling of falsy values at the top level.
+ * TODO Svelte 6 revisit this, and likely turn all falsy values into the empty string
  */
 export function clsx(value: any): any {
-	if (typeof value === 'object') {
-		return _clsx(value);
-	} else {
-		return value ?? '';
-	}
+	return typeof value === 'object' ? merge_classes('', value) : (value ?? '');
 }
 
-const whitespace = [...' \t\n\r\f \u000b﻿'];
+const whitespace = /[ \t\n\r\f\v\u00a0\ufeff]+/;
+
+/** Like the clsx package, but `false` can remove classes added earlier, even across nested arrays */
+function merge_classes(classname: string, value: any): string {
+	if (value) {
+		if (typeof value === 'string' || typeof value === 'number') {
+			classname = classname ? classname + ' ' + value : '' + value;
+		} else if (is_array(value)) {
+			for (var item of value) {
+				classname = merge_classes(classname, item);
+			}
+		} else if (typeof value === 'object') {
+			for (var key in value) {
+				if (value[key]) {
+					classname = merge_classes(classname, key);
+				} else if (value[key] === false) {
+					classname = remove_classes(classname, key);
+				}
+			}
+		}
+	}
+
+	return classname;
+}
+
+/**
+ * Removes every class in `names` from `classname`, each with the separator that
+ * follows it, or with the preceding one for the last class
+ */
+function remove_classes(classname: string, names: string): string {
+	var removed = new Set(names.split(whitespace));
+	var is_last = false;
+
+	classname = classname.replace(
+		/([^ \t\n\r\f\v\u00a0\ufeff]+)([ \t\n\r\f\v\u00a0\ufeff]|$)/g,
+		(match, name, separator) => {
+			if (!removed.has(name)) return match;
+			is_last = !separator;
+			return '';
+		}
+	);
+
+	return is_last ? classname.slice(0, -1) : classname;
+}
 
 export function to_class(
 	value: any,
@@ -58,22 +96,8 @@ export function to_class(
 		for (var key of Object.keys(directives)) {
 			if (directives[key]) {
 				classname = classname ? classname + ' ' + key : key;
-			} else if (classname.length) {
-				var len = key.length;
-				var a = 0;
-
-				while ((a = classname.indexOf(key, a)) >= 0) {
-					var b = a + len;
-
-					if (
-						(a === 0 || whitespace.includes(classname[a - 1])) &&
-						(b === classname.length || whitespace.includes(classname[b]))
-					) {
-						classname = (a === 0 ? '' : classname.substring(0, a)) + classname.substring(b + 1);
-					} else {
-						a = b;
-					}
-				}
+			} else if (classname.includes(key)) {
+				classname = remove_classes(classname, key);
 			}
 		}
 	}
@@ -117,14 +141,10 @@ export function to_style(value: any, styles?: Styles | [Styles, Styles]): string
 		}
 
 		if (value) {
-			// strip comments; surrounding whitespace is handled by the trims below (which is much faster than doing it through regex)
-			value = String(value)
-				.replaceAll(/\/\*.*?\*\//g, '')
-				.trim();
+			value = String(value).trim();
 
 			var in_str: boolean | '"' | "'" = false;
 			var in_apo = 0;
-			var in_comment = false;
 
 			var reserved_names: string[] = [];
 
@@ -136,49 +156,43 @@ export function to_style(value: any, styles?: Styles | [Styles, Styles]): string
 			}
 
 			var start_index = 0;
-			var name_index = -1;
+			var property = '';
+			var name: string | null = null;
 
 			const len = value.length;
-			for (var i = 0; i < len; i++) {
+			for (var i = 0; i <= len; i++) {
 				var c = value[i];
 
-				if (in_comment) {
-					if (c === '/' && value[i - 1] === '*') {
-						in_comment = false;
-					}
-				} else if (in_str) {
+				if (in_str) {
 					if (in_str === c) {
 						in_str = false;
 					}
 				} else if (c === '/' && value[i + 1] === '*') {
-					in_comment = true;
+					// Omit comments from both the property name and the emitted declaration.
+					var end = value.indexOf('*/', i + 2);
+					if (end === -1) break;
+
+					property += value.slice(start_index, i);
+					i = end + 1;
+					start_index = i + 1;
 				} else if (c === '"' || c === "'") {
 					in_str = c;
 				} else if (c === '(') {
 					in_apo++;
 				} else if (c === ')') {
 					in_apo--;
-				}
-
-				if (!in_comment && in_str === false && in_apo === 0) {
-					if (c === ':' && name_index === -1) {
-						name_index = i;
-					} else if (c === ';' || i === len - 1) {
-						if (name_index !== -1) {
-							var name = to_css_name(value.substring(start_index, name_index).trim());
-
-							if (!reserved_names.includes(name)) {
-								if (c !== ';') {
-									i++;
-								}
-
-								var property = value.substring(start_index, i).trim();
-								new_style += ' ' + property + ';';
-							}
+				} else if (in_apo === 0) {
+					if (c === ':' && name === null) {
+						name = to_css_name((property + value.slice(start_index, i)).trim());
+					} else if (c === ';' || i === len) {
+						if (name !== null && !reserved_names.includes(name)) {
+							property += value.slice(start_index, i);
+							new_style += ' ' + property.trim() + ';';
 						}
 
 						start_index = i + 1;
-						name_index = -1;
+						property = '';
+						name = null;
 					}
 				}
 			}

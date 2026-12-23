@@ -41,7 +41,7 @@ import {
 	set_dev_stack
 } from './context.ts';
 import { flushSync } from './reactivity/batch.ts';
-import { handle_error } from './error-handling.ts';
+import { handle_error, has_boundaries } from './error-handling.ts';
 import { UNINITIALIZED } from '../../constants.ts';
 import { set_signal_status, update_derived_status } from './reactivity/status.ts';
 import { without_reactive_context } from './dom/elements/bindings/shared.ts';
@@ -80,6 +80,12 @@ export function set_is_destroying_effect(value: boolean): void {
 }
 
 export let active_reaction: Reaction | null = null;
+
+/**
+ * The reaction whose dependencies are being collected. Unlike `active_reaction`, this
+ * stays set when tracking is temporarily disabled (for example, during a teardown)
+ */
+let updating_reaction: Reaction | null = null;
 
 export let untracking = false;
 
@@ -186,9 +192,15 @@ export function is_dirty(reaction: Reaction): boolean {
 	}
 
 	if ((flags & MAYBE_DIRTY) !== 0) {
+		var version = write_version;
+		// (nothing was written since a derived was found to be up to date, see below)
+		var checked = has_deriveds && (reaction as Derived).mv === -version;
 		var deps = reaction.deps;
 
-		if (deps !== null) {
+		if (deps !== null && !checked) {
+			// (the flag comes first: only then does a bundler drop the check with it)
+			var owner = has_boundaries && has_deriveds ? get_live_owner(reaction) : null;
+
 			for (var i = 0; i < deps.length; i++) {
 				var dep = deps[i];
 
@@ -197,25 +209,46 @@ export function is_dirty(reaction: Reaction): boolean {
 					update_derived(dep as Derived);
 				}
 
+				// A dependency can throw into a boundary that destroys the owner. Nobody needs
+				// to know anymore, so don't evaluate the rest of the graph
+				if (has_boundaries && owner !== null && (owner.f & DESTROYED) !== 0) {
+					return false;
+				}
+
 				if (dep.wv > reaction.wv) {
 					return true;
 				}
 			}
 		}
 
-		// a derived that nothing listens to is not told about changes, so it is checked on every read
+		// A derived that nothing listens to is not told about changes, so it is checked on every read.
+		// Once per write is enough: there can be any number of ways to it through other deriveds,
+		// and checking it once for each of them would take exponentially longer with every layer
 		if ((flags & CONNECTED) !== 0) {
 			set_signal_status(reaction, CLEAN);
+		} else if (has_deriveds) {
+			(reaction as Derived).mv = -version;
 		}
 	}
 
 	return false;
 }
 
+/**
+ * The effect that a reaction belongs to, unless it is destroyed already: a derived that
+ * outlived its effect is still checked, so that reading it can warn about that
+ */
+function get_live_owner(reaction: Reaction): Effect | null {
+	var effect = (reaction.f & DERIVED) !== 0 ? (reaction as Derived).parent : (reaction as Effect);
+
+	return effect !== null && (effect.f & DESTROYED) === 0 ? effect : null;
+}
+
 export function update_reaction(reaction: Reaction): any {
 	var previous_deps = new_deps;
 	var previous_skipped_deps = skipped_deps;
 	var previous_reaction = active_reaction;
+	var previous_updating_reaction = updating_reaction;
 	var previous_sources = current_sources;
 	var previous_component_context = component_context;
 	var previous_untracking = untracking;
@@ -225,6 +258,7 @@ export function update_reaction(reaction: Reaction): any {
 	new_deps = null as Value[] | null;
 	skipped_deps = 0;
 	active_reaction = (reaction.f & (BRANCH_EFFECT | ROOT_EFFECT)) === 0 ? reaction : null;
+	updating_reaction = reaction;
 	current_sources = null;
 	set_component_context(reaction.ctx);
 	untracking = false;
@@ -241,28 +275,6 @@ export function update_reaction(reaction: Reaction): any {
 		var result = fn();
 		reaction.f = (reaction.f | REACTION_RAN) & ~ERROR_VALUE;
 		update_dependencies(reaction);
-
-		// If we are returning to an previous reaction then
-		// we need to increment the read version to ensure that
-		// any dependencies in this reaction aren't marked with
-		// the same version
-		if (previous_reaction !== null && previous_reaction !== reaction) {
-			read_version++;
-
-			// update the `rv` of the previous reaction's deps — both existing and new —
-			// so that they are not added again
-			if (previous_reaction.deps !== null) {
-				for (var i = 0; i < previous_skipped_deps; i += 1) {
-					previous_reaction.deps[i].rv = read_version;
-				}
-			}
-
-			if (previous_deps !== null) {
-				for (var dep of previous_deps) {
-					dep.rv = read_version;
-				}
-			}
-		}
 
 		return result;
 	} catch (error) {
@@ -282,7 +294,30 @@ export function update_reaction(reaction: Reaction): any {
 
 		return value;
 	} finally {
+		// If we are returning to a previous reaction then
+		// we need to increment the read version to ensure that
+		// any dependencies in this reaction aren't marked with
+		// the same version, also if this run failed
+		if (previous_updating_reaction !== null && previous_updating_reaction !== reaction) {
+			read_version++;
+
+			// update the `rv` of the previous reaction's deps — both existing and new —
+			// so that they are not added again
+			if (previous_updating_reaction.deps !== null) {
+				for (var i = 0; i < previous_skipped_deps; i += 1) {
+					previous_updating_reaction.deps[i].rv = read_version;
+				}
+			}
+
+			if (previous_deps !== null) {
+				for (var dep of previous_deps) {
+					dep.rv = read_version;
+				}
+			}
+		}
+
 		reaction.f ^= REACTION_IS_UPDATING;
+		updating_reaction = previous_updating_reaction;
 		new_deps = previous_deps;
 		skipped_deps = previous_skipped_deps;
 		active_reaction = previous_reaction;
@@ -369,6 +404,8 @@ function remove_reaction(signal: Reaction, dependency: Value): void {
 		// time it is read, instead of returning what may be the rejected promise of an aborted fetch
 		if (has_abort_signals && abort_signal(derived)) {
 			set_signal_status(derived, DIRTY);
+			// what depends on it may have been found to be up to date before this
+			increment_write_version();
 		}
 
 		// freeze any effects inside this derived
@@ -417,6 +454,10 @@ export function update_effect(effect: Effect): void {
 		}
 
 		execute_effect_teardown(effect);
+
+		// A teardown may have destroyed this effect or one of its ancestors.
+		if ((effect.f & DESTROYED) !== 0) return;
+
 		var teardown = update_reaction(effect);
 		effect.teardown = typeof teardown === 'function' ? teardown : null;
 		effect.wv = write_version;
@@ -462,20 +503,23 @@ export function settled(): Promise<void> {
 }
 
 export function get<V>(signal: Value<V>): V {
-	// Register the dependency on the current reaction signal.
-	if (
-		active_reaction !== null &&
+	var reaction = active_reaction;
+
+	// Whether the read is recorded as a dependency. (Not one of what the reaction itself created)
+	var is_tracked =
+		reaction !== null &&
 		!untracking &&
-		(active_reaction.f & REACTION_IS_UPDATING) !== 0 &&
-		(current_sources === null || !current_sources.has(signal)) &&
-		signal.rv < read_version
-	) {
+		(reaction.f & REACTION_IS_UPDATING) !== 0 &&
+		(current_sources === null || !current_sources.has(signal));
+
+	// Register the dependency on the current reaction signal.
+	if (is_tracked && signal.rv < read_version) {
 		signal.rv = read_version;
 
 		// If the signal is accessing the same dependencies in the same
 		// order as it did last time, increment `skipped_deps`
 		// rather than updating `new_deps`, which creates GC cost
-		if (new_deps === null && active_reaction.deps?.[skipped_deps] === signal) {
+		if (new_deps === null && reaction!.deps?.[skipped_deps] === signal) {
 			skipped_deps++;
 		} else {
 			(new_deps ??= []).push(signal);
@@ -485,8 +529,8 @@ export function get<V>(signal: Value<V>): V {
 			// what it read in its previous run does. An effect that reads state and then writes it
 			// runs again (`$effect(() => count++)`).
 			// (a derived that nothing listens to does not listen either, see `remove_reaction`)
-			if ((active_reaction.f & CONNECTED) !== 0) {
-				(signal.reactions ??= []).push(active_reaction);
+			if ((reaction!.f & CONNECTED) !== 0) {
+				(signal.reactions ??= []).push(reaction!);
 			}
 		}
 	}
@@ -549,12 +593,9 @@ export function get<V>(signal: Value<V>): V {
 	if (has_deriveds && (signal.f & DERIVED) !== 0) {
 		var derived = signal as Derived<V>;
 
-		// connect disconnected deriveds when reading them inside a connected reaction
+		// connect disconnected deriveds when a connected reaction depends on them
 		var should_connect =
-			(derived.f & CONNECTED) === 0 &&
-			!untracking &&
-			active_reaction !== null &&
-			(active_reaction.f & CONNECTED) !== 0;
+			is_tracked && (derived.f & CONNECTED) === 0 && (reaction!.f & CONNECTED) !== 0;
 
 		var is_new = (derived.f & REACTION_RAN) === 0;
 

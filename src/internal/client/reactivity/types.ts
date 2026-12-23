@@ -59,7 +59,10 @@ export interface Derived<V = unknown> extends Value<V>, Reaction {
 	fn: () => V;
 	/** Effects created inside this signal. Used to destroy those effects when the derived reruns or is cleaned up */
 	effects: null | Effect[];
-	/** The write version of the last write that the derived was marked for (see `mark_reactions`) */
+	/**
+	 * The write version of the last write that the derived was marked for (see `mark_reactions`),
+	 * or its negative if the derived was found to be up to date at that version (see `is_dirty`)
+	 */
 	mv: number;
 	/** Parent effect */
 	parent: Effect | null;

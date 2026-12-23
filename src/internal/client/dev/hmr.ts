@@ -18,8 +18,6 @@ type Wrapped<T = Function> = T & {
 };
 
 export function hmr<Component extends (anchor: Comment, props: any) => any>(fn: Component) {
-	const current = source(fn);
-
 	function wrapper(initial_anchor: TemplateNode, props: any) {
 		let component: any = {};
 		let instance: Record<string, any> = {};
@@ -30,7 +28,10 @@ export function hmr<Component extends (anchor: Comment, props: any) => any>(fn: 
 		let anchor = initial_anchor;
 
 		block(() => {
-			if (component === (component = get(current))) {
+			// After a hot update, every version of this component shares the first
+			// version's source. So, `wrapped[HMR]` must be used directly to avoid
+			// referencing the source that no longer receives updates
+			if (component === (component = get(wrapped[HMR].current))) {
 				return;
 			}
 
@@ -88,7 +89,7 @@ export function hmr<Component extends (anchor: Comment, props: any) => any>(fn: 
 
 	wrapped[HMR] = {
 		fn,
-		current,
+		current: source<any>(fn),
 		update: (incoming) => {
 			// This logic ensures that the first version of the component is the one
 			// whose update function and therefore block effect is preserved across updates.

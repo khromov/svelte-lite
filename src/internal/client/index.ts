@@ -8,8 +8,8 @@
 // - legacy mode: `init`, `bind_prop`, `mutable_source`, `mutate`, `legacy_pre_effect`,
 //   `legacy_pre_effect_reset`, `legacy_rest_props`, `reactive_import`, `invalidate_inner_signals`,
 //   `deep_read`, `deep_read_state`
-// - `experimental.async`: `async`, `async_derived`, `run`, `run_after_blockers`, `save`, `unsave`,
-//   `wait`, `for_await_track_reactivity_loss`
+// - `experimental.async`: `async`, `async_derived`, `run`, `run_after_blockers`, `save`,
+//   `save_context`, `unsave`, `wait`, `for_await`, `for_await_track_reactivity_loss`
 // - custom renderers: `renderer_snippet`, `validate_snippet_renderer`, `push_renderer`,
 //   `pop_renderer`, `cross`, `is_crossing`
 // - the deprecated `compatibility.componentApi: 4` option: `add_legacy_event_listener`,
@@ -62,6 +62,7 @@ export { attach } from './dom/elements/attachments.ts';
 export {
 	remove_input_defaults,
 	set_attribute,
+	set_multiple,
 	attribute_effect,
 	set_custom_element_data,
 	set_xlink_attribute,
@@ -78,7 +79,11 @@ export { autofocus, remove_textarea_child } from './dom/elements/misc.ts';
 export { customizable_select, selectedcontent } from './dom/elements/customizable-select.ts';
 export { set_style } from './dom/elements/style.ts';
 export { animation, transition } from './dom/elements/transitions.ts';
-export { bind_active_element } from './dom/elements/bindings/document.ts';
+export {
+	bind_active_element,
+	bind_body_focused,
+	bind_document_focused
+} from './dom/elements/bindings/document.ts';
 export { bind_checked, bind_files, bind_group, bind_value } from './dom/elements/bindings/input.ts';
 export {
 	bind_buffered,
@@ -101,6 +106,7 @@ export {
 	set_selected,
 	set_default_select_value
 } from './dom/elements/bindings/select.ts';
+export { proxy_selection } from './dom/elements/bindings/shared.ts';
 export { bind_element_size, bind_resize_observer } from './dom/elements/bindings/size.ts';
 export { bind_this } from './dom/elements/bindings/this.ts';
 export {
@@ -108,7 +114,11 @@ export {
 	bind_property,
 	bind_focused
 } from './dom/elements/bindings/universal.ts';
-export { bind_window_scroll, bind_window_size } from './dom/elements/bindings/window.ts';
+export {
+	bind_window_focused,
+	bind_window_scroll,
+	bind_window_size
+} from './dom/elements/bindings/window.ts';
 export { hydrate_template, next, reset } from './dom/hydration.ts';
 export {
 	append,
@@ -171,7 +181,7 @@ export {
 } from './dom/operations.ts';
 export { attr, clsx } from '../shared/attributes.ts';
 export { snapshot } from '../shared/clone.ts';
-export { noop, fallback, to_array, exclude_from_object } from '../shared/utils.ts';
+export { noop, fallback, to_array, exclude_from_object, to_property_key } from '../shared/utils.ts';
 export {
 	validate_dynamic_element_tag,
 	validate_store,

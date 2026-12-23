@@ -81,5 +81,5 @@ export function invariant(condition: boolean, message: string) {
 		throw new Error('invariant(...) was not guarded by if (DEV)');
 	}
 
-	if (!condition) e.invariant_violation(message);
+	if (!condition) e.invariant_violation({ message });
 }

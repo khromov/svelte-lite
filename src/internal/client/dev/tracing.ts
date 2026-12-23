@@ -127,7 +127,16 @@ export function tag<T extends Value>(source: T, label: string): T {
 }
 
 export function tag_proxy(value: unknown, label: string): unknown {
-	(value as any)?.[PROXY_PATH_SYMBOL]?.(label);
+	var update_path: ((label: string) => void) | undefined;
+
+	try {
+		update_path = (value as any)?.[PROXY_PATH_SYMBOL];
+	} catch {
+		// Opaque values such as revoked Proxies cannot be labelled.
+		return value;
+	}
+
+	update_path?.call(value, label);
 	return value;
 }
 

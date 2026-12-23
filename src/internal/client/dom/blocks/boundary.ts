@@ -86,12 +86,16 @@ export function boundary(
 	}
 
 	function render(): void {
+		var was_hydrating = hydrating;
+
 		try {
 			main_effect = branch(() => {
 				own();
 				children(anchor);
 			});
 		} catch (error) {
+			// a block with a hydration mismatch may have turned hydration off before throwing
+			if (was_hydrating) set_hydrating(true);
 			fail(error);
 		}
 	}

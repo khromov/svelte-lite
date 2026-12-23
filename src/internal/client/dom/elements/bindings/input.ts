@@ -1,6 +1,6 @@
 import { DEV } from 'esm-env';
 import { render_effect, teardown } from '../../../reactivity/effects.ts';
-import { listen_to_event_and_reset_event } from './shared.ts';
+import { is_selected, listen_to_event_and_reset_event } from './shared.ts';
 import * as e from '../../../errors.ts';
 import { is } from '../../../proxy.ts';
 import { queue_micro_task } from '../../task.ts';
@@ -84,7 +84,7 @@ export function bind_group(
 	get: () => unknown,
 	set: (value: unknown) => void = get
 ): void {
-	var is_checkbox = input.getAttribute('type') === 'checkbox';
+	var is_checkbox = input.type === 'checkbox';
 	var binding_group: Input[] = inputs;
 
 	// needs to be let or related code isn't treeshaken out if it's always false
@@ -124,7 +124,7 @@ export function bind_group(
 
 		if (is_checkbox) {
 			value = value || [];
-			input.checked = (value as unknown[]).includes(input.__value);
+			input.checked = is_selected(value as unknown[], input.__value);
 		} else {
 			input.checked = is(input.__value, value);
 		}

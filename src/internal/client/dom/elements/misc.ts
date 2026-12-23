@@ -34,11 +34,23 @@ export function add_form_reset_listener(): void {
 		document.addEventListener(
 			'reset',
 			(evt) => {
+				const form = evt.target;
+
+				if (!(form instanceof HTMLFormElement)) return;
+
 				// Needs to happen one tick later or else the dom properties of the form
 				// elements have not updated to their reset values yet
-				Promise.resolve().then(() => {
+				Promise.resolve().then(function callback() {
+					// Native events can run microtasks between listeners, before a later
+					// listener cancels the reset. Wait until dispatch has finished.
+					if (evt.eventPhase !== Event.NONE) {
+						setTimeout(callback);
+						return;
+					}
+
 					if (!evt.defaultPrevented) {
-						for (const e of (evt.target as HTMLFormElement).elements) {
+						// A control named `elements` can shadow the form's collection.
+						for (const e of Reflect.get(HTMLFormElement.prototype, 'elements', form)) {
 							(e as any)[FORM_RESET_HANDLER]?.();
 						}
 					}

@@ -76,7 +76,7 @@ export function onMount<T>(
 	fn: () => NotFunction<T> | Promise<NotFunction<T>> | (() => any)
 ): void {
 	if (component_context === null) {
-		e.lifecycle_outside_component('onMount');
+		e.lifecycle_outside_component({ name: 'onMount' });
 	}
 
 	user_effect(() => {
@@ -93,10 +93,34 @@ export function onMount<T>(
  */
 export function onDestroy(fn: () => any): void {
 	if (component_context === null) {
-		e.lifecycle_outside_component('onDestroy');
+		e.lifecycle_outside_component({ name: 'onDestroy' });
 	}
 
 	onMount(() => () => untrack(fn));
+}
+
+/**
+ * `onAnimationFrame` calls `fn` with the timestamp of each animation frame until the enclosing effect
+ * re-runs or is destroyed. It must be called inside an effect (e.g. during component initialisation).
+ *
+ * The callback does not run during [server-side rendering](https://svelte.dev/docs/svelte/svelte-server#render)
+ * or in environments without `requestAnimationFrame` and `cancelAnimationFrame`.
+ */
+export function onAnimationFrame(fn: (t: number) => void): void {
+	user_effect(() => {
+		if (typeof requestAnimationFrame !== 'function' || typeof cancelAnimationFrame !== 'function') {
+			return;
+		}
+
+		let frame = requestAnimationFrame(function next(t) {
+			frame = requestAnimationFrame(next);
+			fn(t);
+		});
+
+		return () => {
+			cancelAnimationFrame(frame);
+		};
+	});
 }
 
 // `fork` is part of `experimental.async`, which svelte-lite leaves out. It fails when called

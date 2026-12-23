@@ -11,9 +11,9 @@ var normal = 'font-weight: normal';
 /**
  * `<svelte:element this="%tag%">` is a void element — it cannot have content
  */
-export function dynamic_void_element_content(tag: string) {
+export function dynamic_void_element_content(values: { tag: string }) {
 	if (DEV) {
-		console.warn(`%c[svelte] dynamic_void_element_content\n%c\`<svelte:element this="${tag}">\` is a void element — it cannot have content\nhttps://svelte.dev/e/dynamic_void_element_content`, bold, normal);
+		console.warn(`%c[svelte] dynamic_void_element_content\n%c\`<svelte:element this="${values.tag}">\` is a void element — it cannot have content\nhttps://svelte.dev/e/dynamic_void_element_content`, bold, normal);
 	} else {
 		console.warn(`https://svelte.dev/e/dynamic_void_element_content`);
 	}
@@ -24,13 +24,13 @@ export function dynamic_void_element_content(tag: string) {
  *
  * %properties%
  */
-export function state_snapshot_uncloneable(properties?: string | null) {
+export function state_snapshot_uncloneable(values?: { properties: string }) {
 	if (DEV) {
 		console.warn(
-			`%c[svelte] state_snapshot_uncloneable\n%c${properties
+			`%c[svelte] state_snapshot_uncloneable\n%c${values
 				? `The following properties cannot be cloned with \`$state.snapshot\` — the return value contains the originals:
 
-${properties}`
+${values.properties}`
 				: 'Value cannot be cloned with `$state.snapshot` — the original value was returned'}\nhttps://svelte.dev/e/state_snapshot_uncloneable`,
 			bold,
 			normal

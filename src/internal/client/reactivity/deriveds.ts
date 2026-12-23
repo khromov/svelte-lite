@@ -18,6 +18,7 @@ import {
 	update_effect,
 	remove_reactions,
 	increment_write_version,
+	write_version,
 	has_abort_signals,
 	abort_signal
 } from '../runtime.ts';
@@ -151,6 +152,7 @@ export function execute_derived<T>(derived: Derived<T>): T {
 
 export function update_derived(derived: Derived): void {
 	var flags = derived.f;
+	var version = write_version;
 	var failed = false;
 
 	try {
@@ -161,6 +163,8 @@ export function update_derived(derived: Derived): void {
 		value = error;
 		failed = true;
 	}
+
+	derived.mv = -version; // it is up to date, unless something was written meanwhile (see `is_dirty`)
 
 	// (an error and a value that are the same thing still differ)
 	if (!derived.equals(value) || ((derived.f ^ flags) & ERROR_VALUE) !== 0) {

@@ -4,23 +4,29 @@ import {
 	active_effect,
 	active_reaction,
 	get,
+	is_destroying_effect,
+	old_values,
 	set_active_reaction,
 	set_update_version,
+	teardown_version,
 	update_version
 } from './runtime.ts';
 import {
 	array_prototype,
 	get_descriptor,
 	get_prototype_of,
+	has_own_property,
 	is_array,
+	is_extensible,
 	object_prototype
 } from '../shared/utils.ts';
 import {
-	flush_eager_effects,
-	increment,
-	set,
-	set_eager_effects_deferred,
-	state as source
+	check_mutation,
+	defer_eager_effects,
+	flush_deferred_eager_effects,
+	state as source,
+	unchecked_increment,
+	unchecked_set
 } from './reactivity/sources.ts';
 import { COMPONENT_SYMBOL, PROXY_PATH_SYMBOL, STATE_SYMBOL } from './constants.ts';
 import { UNINITIALIZED } from '../../constants.ts';
@@ -31,6 +37,16 @@ import { tracing_mode_flag } from '../flags/index.ts';
 
 // TODO move all regexes into shared module?
 const regex_is_valid_identifier = /^[a-zA-Z_$][a-zA-Z_$0-9]*$/;
+
+/**
+ * Whether a property exists as far as `get(source)` can tell, without tracking it: a teardown
+ * sees the value from before the change
+ */
+function is_present(source: Source<any>): boolean {
+	var held = is_destroying_effect ? old_values.get(source) : undefined;
+
+	return (held !== undefined && held.wv > teardown_version ? held : source).v !== UNINITIALIZED;
+}
 
 export function proxy<T>(value: T): T {
 	// if non-proxyable, a component instance, or already a proxy, return `value`
@@ -80,12 +96,14 @@ export function proxy<T>(value: T): T {
 		return result;
 	};
 
+	var target: any = value;
+
 	if (is_proxied_array) {
 		// We need to create the length source eagerly to ensure that
 		// mutations to the array are properly synced with our proxy
 		sources.set('length', source((value as any[]).length, stack));
 		if (DEV) {
-			value = inspectable_array(value as any[]) as T & object;
+			target = inspectable_array(target);
 		}
 	}
 
@@ -107,7 +125,33 @@ export function proxy<T>(value: T): T {
 		updating = false;
 	}
 
-	return new Proxy(value as any, {
+	/**
+	 * Create the source of a property, with the value that the property has in the original (so
+	 * that a teardown can still see it once it has been written to), or `UNINITIALIZED`
+	 */
+	var create_source = (prop: string | symbol, descriptor: PropertyDescriptor | undefined) => {
+		var s = with_parent(() => {
+			var value = descriptor?.writable ? descriptor.value : UNINITIALIZED;
+			var s = source(value, stack);
+
+			try {
+				s.v = proxy(value);
+			} catch {
+				// An opaque value (e.g. a revoked Proxy) must not prevent replacing or deleting it.
+			}
+
+			if (DEV) {
+				tag(s, get_label(path, prop));
+			}
+
+			return s;
+		});
+
+		sources.set(prop, s);
+		return s;
+	};
+
+	return new Proxy(target, {
 		defineProperty(_, prop, descriptor) {
 			if (
 				!('value' in descriptor) ||
@@ -121,6 +165,9 @@ export function proxy<T>(value: T): T {
 				// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/getOwnPropertyDescriptor#invariants
 				e.state_descriptors_fixed();
 			}
+
+			if (DEV) check_mutation(version);
+
 			var s = sources.get(prop);
 			if (s === undefined) {
 				with_parent(() => {
@@ -132,29 +179,28 @@ export function proxy<T>(value: T): T {
 					return s;
 				});
 			} else {
-				set(s, descriptor.value, true);
+				unchecked_set(s, proxy(descriptor.value));
 			}
 
 			return true;
 		},
 
 		deleteProperty(target, prop) {
+			if (DEV) check_mutation(version);
+
 			var s = sources.get(prop);
 
 			if (s === undefined) {
-				if (prop in target) {
-					const s = with_parent(() => source(UNINITIALIZED, stack));
-					sources.set(prop, s);
-					increment(version);
+				var descriptor = get_descriptor(target, prop);
+				if (descriptor === undefined) return true;
 
-					if (DEV) {
-						tag(s, get_label(path, prop));
-					}
-				}
-			} else {
-				set(s, UNINITIALIZED);
-				increment(version);
+				s = create_source(prop, descriptor);
+			} else if (s.v === UNINITIALIZED) {
+				return true;
 			}
+
+			unchecked_set(s, UNINITIALIZED);
+			unchecked_increment(version);
 
 			return true;
 		},
@@ -169,27 +215,28 @@ export function proxy<T>(value: T): T {
 			}
 
 			var s = sources.get(prop);
-			var exists = prop in target;
 
-			// create a source, but only if it's an own property and not a prototype property
-			if (s === undefined && (!exists || get_descriptor(target, prop)?.writable)) {
-				s = with_parent(() => {
-					var p = proxy(exists ? target[prop] : UNINITIALIZED);
-					var s = source(p, stack);
+			if (s === undefined) {
+				var descriptor = get_descriptor(target, prop);
 
-					if (DEV) {
-						tag(s, get_label(path, prop));
-					}
-
-					return s;
-				});
-
-				sources.set(prop, s);
+				// Track inherited reads only in reactions, where a later assignment can shadow them
+				if (
+					descriptor ? descriptor.writable : active_reaction !== null || !(prop in target)
+				) {
+					s = create_source(prop, descriptor);
+				}
 			}
 
 			if (s !== undefined) {
 				var v = get(s);
-				return v === UNINITIALIZED ? undefined : v;
+				if (v !== UNINITIALIZED) return v;
+
+				// A deleted own property may reveal an inherited one
+				return Reflect.get(
+					DEV && is_proxied_array ? inspectable_prototype : prototype,
+					prop,
+					receiver
+				);
 			}
 
 			return Reflect.get(target, prop, receiver);
@@ -200,6 +247,11 @@ export function proxy<T>(value: T): T {
 
 			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
 			var s = sources.get(prop);
+
+			// `has` doesn't track inherited keys, but Object.hasOwn must react to shadowing
+			if (s === undefined && descriptor === undefined && active_reaction !== null) {
+				s = create_source(prop, descriptor);
+			}
 
 			if (s !== undefined) {
 				var value = get(s);
@@ -229,57 +281,49 @@ export function proxy<T>(value: T): T {
 			}
 
 			var s = sources.get(prop);
-			var has = (s !== undefined && s.v !== UNINITIALIZED) || Reflect.has(target, prop);
+			var has = s === undefined && Reflect.has(target, prop);
 
-			if (
-				s !== undefined ||
-				((active_effect !== null || active_reaction !== null) &&
-					(!has || get_descriptor(target, prop)?.writable))
-			) {
-				if (s === undefined) {
-					s = with_parent(() => {
-						var p = has ? proxy(target[prop]) : UNINITIALIZED;
-						var s = source(p, stack);
+			if (s === undefined && (active_effect !== null || active_reaction !== null)) {
+				var descriptor = get_descriptor(target, prop);
 
-						if (DEV) {
-							tag(s, get_label(path, prop));
-						}
-
-						return s;
-					});
-
-					sources.set(prop, s);
+				if (!has || descriptor?.writable) {
+					s = create_source(prop, descriptor);
 				}
+			}
 
-				var value = get(s);
-				if (value === UNINITIALIZED) {
-					return false;
-				}
+			if (s !== undefined) {
+				return get(s) !== UNINITIALIZED || prop in (prototype as object);
 			}
 
 			return has;
 		},
 
 		set(target, prop, value, receiver) {
+			if (DEV) check_mutation(version);
+
 			var s = sources.get(prop);
-			var has = prop in target;
+			var descriptor = get_descriptor(target, prop);
+			var has = s === undefined ? descriptor !== undefined : s.v !== UNINITIALIZED;
+
+			if (!has && descriptor === undefined && prop in target) {
+				// Only writable data properties can be shadowed by assignment
+				var inherited = get_descriptor(prototype, prop) ?? get_descriptor(object_prototype, prop);
+				if (!inherited?.writable || !is_extensible(target)) return true;
+			}
 
 			// variable.length = value -> clear all signals with index >= value
 			if (is_proxied_array && prop === 'length') {
 				for (var i = value; i < (s as Source<number>).v; i += 1) {
 					var other_s = sources.get(i + '');
-					if (other_s !== undefined) {
-						set(other_s, UNINITIALIZED);
-					} else if (i in target) {
-						// If the item exists in the original, we need to create an uninitialized source,
-						// else a later read of the property would result in a source being created with
-						// the value of the original item at that index.
-						other_s = with_parent(() => source(UNINITIALIZED, stack));
-						sources.set(i + '', other_s);
 
-						if (DEV) {
-							tag(other_s, get_label(path, i + ''));
-						}
+					if (other_s === undefined && i in target) {
+						// If the item exists in the original, we need to create a source, else a later
+						// read would result in one being created with the value of the original item
+						other_s = create_source(i + '', get_descriptor(target, i));
+					}
+
+					if (other_s !== undefined) {
+						unchecked_set(other_s, UNINITIALIZED);
 					}
 				}
 			}
@@ -288,25 +332,16 @@ export function proxy<T>(value: T): T {
 			// we do so otherwise if we read it later, then the write won't be tracked and
 			// the heuristics of effects will be different vs if we had read the proxied
 			// object property before writing to that property.
-			if (s === undefined) {
-				if (!has || get_descriptor(target, prop)?.writable) {
-					s = with_parent(() => source(undefined, stack));
-
-					if (DEV) {
-						tag(s, get_label(path, prop));
-					}
-					set(s, proxy(value));
-
-					sources.set(prop, s);
-				}
-			} else {
-				has = s.v !== UNINITIALIZED;
-
-				var p = with_parent(() => proxy(value));
-				set(s, p);
+			if (s === undefined && (!has || descriptor?.writable)) {
+				s = create_source(prop, descriptor);
 			}
 
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
+			if (s !== undefined) {
+				unchecked_set(
+					s,
+					with_parent(() => proxy(value))
+				);
+			}
 
 			// Set the new value before updating any signals so that any listeners get the new value
 			if (descriptor?.set) {
@@ -323,11 +358,11 @@ export function proxy<T>(value: T): T {
 					var n = Number(prop);
 
 					if (Number.isInteger(n) && n >= ls.v) {
-						set(ls, n + 1);
+						unchecked_set(ls, n + 1);
 					}
 				}
 
-				increment(version);
+				unchecked_increment(version);
 			}
 
 			return true;
@@ -338,11 +373,11 @@ export function proxy<T>(value: T): T {
 
 			var own_keys = Reflect.ownKeys(target).filter((key) => {
 				var source = sources.get(key);
-				return source === undefined || source.v !== UNINITIALIZED;
+				return source === undefined || is_present(source);
 			});
 
 			for (var [key, source] of sources) {
-				if (source.v !== UNINITIALIZED && !(key in target)) {
+				if (is_present(source) && !has_own_property.call(target, key)) {
 					own_keys.push(key);
 				}
 			}
@@ -384,6 +419,9 @@ export function is(a: any, b: any): boolean {
 	return Object.is(get_proxied_value(a), get_proxied_value(b));
 }
 
+// Keep $inspect batching when a source falls back to an inherited array method
+const inspectable_prototype = DEV ? inspectable_array(array_prototype) : array_prototype;
+
 const ARRAY_MUTATING_METHODS = new Set([
 	'copyWithin',
 	'fill',
@@ -409,10 +447,12 @@ function inspectable_array(array: any[]): any[] {
 			}
 
 			return function (this: any[], ...args: any[]) {
-				set_eager_effects_deferred();
-				var result = value.apply(this, args);
-				flush_eager_effects();
-				return result;
+				defer_eager_effects();
+				try {
+					return value.apply(this, args);
+				} finally {
+					flush_deferred_eager_effects();
+				}
 			};
 		}
 	});

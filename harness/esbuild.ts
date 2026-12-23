@@ -9,6 +9,7 @@ import { ROOT, UPSTREAM_SRC, is_inside } from './paths.ts';
 import { removed_entry_point, stand_in } from './removed.ts';
 import { create_resolver, is_reused, read_package, require_compat, to_own } from './resolve.ts';
 import fs from 'node:fs';
+import path from 'node:path';
 
 export * from 'esbuild';
 
@@ -75,7 +76,10 @@ function svelte_lite(): esbuild.Plugin {
 			});
 
 			build.onResolve({ filter: /^[.#]/ }, (args) => {
-				const resolved = resolve(args.path, args.importer);
+				// (an entry that is given as text has no path, only a directory to resolve from)
+				const importer =
+					args.importer === '<stdin>' ? path.join(args.resolveDir, args.importer) : args.importer;
+				const resolved = resolve(args.path, importer);
 				return resolved ? { path: resolved } : undefined;
 			});
 

@@ -15,7 +15,7 @@ export function create_ownership_validator(props: Record<string, any>) {
 	const parent = component_context?.p?.function;
 
 	return {
-		mutation: (prop: string, path: any[], result: any, line: number, column: number): any => {
+		mutation: (path: any[], result: any, line: number, column: number): any => {
 			const name = path[0];
 			if (is_bound_or_unset(props, name) || !parent) {
 				return result;
@@ -32,7 +32,7 @@ export function create_ownership_validator(props: Record<string, any>) {
 
 			const location = sanitize_location(`${component[FILENAME]}:${line}:${column}`);
 
-			w.ownership_invalid_mutation(name, location, prop, parent[FILENAME]);
+			w.ownership_invalid_mutation(name, location, parent[FILENAME]);
 
 			return result;
 		},

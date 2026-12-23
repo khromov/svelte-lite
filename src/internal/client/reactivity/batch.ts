@@ -1,5 +1,5 @@
 import type { Fork } from '../../../index.ts';
-import type { Effect, Value } from '../types.ts';
+import type { Effect, Reaction, Value } from '../types.ts';
 import {
 	BLOCK_EFFECT,
 	BRANCH_EFFECT,
@@ -10,8 +10,19 @@ import {
 	ROOT_EFFECT
 } from '../constants.ts';
 import { define_property } from '../../shared/utils.ts';
-import { has_abort_signals, is_dirty, old_values, update_effect } from '../runtime.ts';
+import {
+	active_effect,
+	active_reaction,
+	has_abort_signals,
+	is_destroying_effect,
+	is_dirty,
+	old_values,
+	set_teardown_version,
+	teardown_version,
+	update_effect
+} from '../runtime.ts';
 import * as e from '../errors.ts';
+import * as w from '../warnings.ts';
 import { flush_tasks, queue_micro_task } from '../dom/task.ts';
 import { DEV } from 'esm-env';
 import { invoke_error_boundary } from '../error-handling.ts';
@@ -91,6 +102,28 @@ export function schedule_effect(effect: Effect): void {
 	}
 
 	queued_root_effects.push(effect);
+}
+
+/**
+ * A root effect that was part of another tree is on its own now. The traversal no longer gets to
+ * it through that tree, so if something is scheduled inside, it has to start from the root itself
+ */
+export function queue_detached_root(root: Effect): void {
+	if ((root.f & CLEAN) === 0) {
+		queued_root_effects.push(root);
+	}
+}
+
+/** Whether a synchronous flush would interrupt unfinished work. Only called in dev mode */
+function is_flush_blocked(): boolean {
+	// A derived read inside an ordinary effect is still a disallowed context.
+	var reaction: Reaction | null = active_reaction ?? active_effect;
+
+	while (reaction !== null && (reaction.f & ROOT_EFFECT) !== 0) {
+		reaction = (reaction as Effect).parent;
+	}
+
+	return reaction !== null || collected_effects !== null || is_destroying_effect;
 }
 
 function flush(): void {
@@ -310,6 +343,14 @@ function infinite_loop_guard(): void {
  * Returns void if no callback is provided, otherwise returns the result of calling the callback.
  */
 export function flushSync<T = void>(fn?: (() => T) | undefined): T {
+	if (DEV && is_flush_blocked()) {
+		w.flush_sync_ignored();
+	}
+
+	return flush_sync(fn);
+}
+
+function flush_sync<T = void>(fn?: (() => T) | undefined): T {
 	var was_flushing_sync = is_flushing_sync;
 	is_flushing_sync = true;
 
@@ -317,7 +358,7 @@ export function flushSync<T = void>(fn?: (() => T) | undefined): T {
 		var result;
 
 		if (fn) {
-			flushSync(); // flush anything pending through the while loop below
+			flush_sync(); // flush anything pending through the while loop below
 
 			result = fn();
 		}
@@ -339,10 +380,19 @@ export function flushSync<T = void>(fn?: (() => T) | undefined): T {
 /**
  * Implementation of `$state.eager(fn())`. In Svelte it gives the value as it is now where the
  * rest of the UI is held back until asynchronous work is done. Nothing is held back without
- * `experimental.async`, so the value as it is now is all there is
+ * `experimental.async`, so that only makes a difference in a teardown, which otherwise sees the
+ * values from before the change
  */
 export function eager<T>(fn: () => T): T {
-	return fn();
+	var version = teardown_version;
+	// no write came after this, so every value counts as one that the teardown's effect has seen
+	set_teardown_version(Infinity);
+
+	try {
+		return fn();
+	} finally {
+		set_teardown_version(version);
+	}
 }
 
 /**

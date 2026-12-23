@@ -1,7 +1,7 @@
 import type { TemplateNode } from '../types.ts';
 import { DEV } from 'esm-env';
 import { NAMESPACE_HTML } from '../../../constants.ts';
-import { get_descriptor, is_extensible } from '../../shared/utils.ts';
+import { define_property, get_descriptor, is_extensible } from '../../shared/utils.ts';
 import {
 	ATTRIBUTES_CACHE,
 	CLASS_CACHE,
@@ -10,6 +10,7 @@ import {
 	TEXT_NODE
 } from '../constants.ts';
 import { init_array_prototype_warnings } from '../dev/equality.ts';
+import * as e from '../errors.ts';
 import { hydrate_node, hydrating, reset, set_hydrate_node } from './hydration.ts';
 
 // export these for reference in the compiled code, making global name deduplication unnecessary
@@ -17,10 +18,16 @@ export var $window: Window;
 
 export var $document: Document;
 
+/** Only set in dev mode */
 export var is_firefox: boolean;
 
-var first_child_getter: (this: Node) => Node | null;
-var next_sibling_getter: (this: Node) => Node | null;
+// If a bundler removed the side-effect import that initializes these, say so in dev mode
+var first_child_getter: (this: Node) => Node | null = DEV
+	? e.invalid_bundler_config
+	: (undefined as any);
+var next_sibling_getter: (this: Node) => Node | null = DEV
+	? e.invalid_bundler_config
+	: (undefined as any);
 
 /**
  * Initialize these lazily to avoid issues when using the runtime in a server context
@@ -33,7 +40,6 @@ export function init_operations(): void {
 
 	$window = window;
 	$document = document;
-	is_firefox = /Firefox/.test(navigator.userAgent);
 
 	var element_prototype: any = Element.prototype;
 	var node_prototype = Node.prototype;
@@ -55,7 +61,14 @@ export function init_operations(): void {
 	}
 
 	if (DEV) {
-		element_prototype.__svelte_meta = null;
+		is_firefox = /Firefox/.test(navigator.userAgent);
+
+		define_property(element_prototype, '__svelte_meta', {
+			value: null,
+			enumerable: false,
+			writable: true,
+			configurable: true
+		});
 
 		init_array_prototype_warnings();
 	}
@@ -369,10 +382,6 @@ export function has_attribute(element: Element, name: string): boolean {
 
 export function set_inner_html(element: Element, value: string): void {
 	element.innerHTML = value;
-}
-
-export function clone_node(node: Node, deep: boolean): Node {
-	return node.cloneNode(deep);
 }
 
 export function import_node(node: Node, deep: boolean): Node {

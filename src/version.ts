@@ -5,5 +5,5 @@
 /**
  * The version of Svelte that this is a runtime for, as set in its package.json.
  */
-export const VERSION: string = '5.59.1';
+export const VERSION: string = '5.63.0';
 export const PUBLIC_VERSION = '5';

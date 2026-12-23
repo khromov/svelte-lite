@@ -15,7 +15,7 @@ import { read_scope } from './harness/scope.ts';
 import { svelte_impl } from './harness/vite-plugin.ts';
 
 /** The upstream config this file was last brought in line with */
-const MIRRORED_CONFIG = 'c3ae8608a94b77ec006523a1608716750d76a01a5c750130bb0587246985f950';
+const MIRRORED_CONFIG = 'c505f417e4d6935f93d5564139b50ecde8f38b95802cb27e93500e5d82faf34d';
 
 const impl = get_impl();
 const pkg = 'packages/svelte';
