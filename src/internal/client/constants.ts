@@ -52,6 +52,12 @@ export const EFFECT_PRESERVED = 1 << 19;
  */
 export const EFFECT_OFFSCREEN = 1 << 26;
 
+/**
+ * An effect that renders nothing itself and has to see the DOM up to date: what calls the `update`
+ * of an action. It runs before the `$effect`s, when all that renders has run
+ */
+export const EFFECT_POST_COMMIT = 1 << 20;
+
 /** Set while a reaction is running */
 export const REACTION_IS_UPDATING = 1 << 21;
 /**

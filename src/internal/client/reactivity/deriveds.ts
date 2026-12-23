@@ -139,7 +139,14 @@ export function execute_derived<T>(derived: Derived<T>): T {
 
 	try {
 		destroy_derived_effects(derived);
-		return update_reaction(derived);
+
+		var version = write_version;
+		var value = update_reaction(derived);
+
+		// it is up to date, unless something was written meanwhile (see `is_dirty`)
+		derived.mv = -version;
+
+		return value;
 	} finally {
 		set_active_effect(prev_active_effect);
 
@@ -152,7 +159,6 @@ export function execute_derived<T>(derived: Derived<T>): T {
 
 export function update_derived(derived: Derived): void {
 	var flags = derived.f;
-	var version = write_version;
 	var failed = false;
 
 	try {
@@ -164,7 +170,6 @@ export function update_derived(derived: Derived): void {
 		failed = true;
 	}
 
-	derived.mv = -version; // it is up to date, unless something was written meanwhile (see `is_dirty`)
 
 	// (an error and a value that are the same thing still differ)
 	if (!derived.equals(value) || ((derived.f ^ flags) & ERROR_VALUE) !== 0) {

@@ -30,7 +30,7 @@ for the browser tests.
 | `bun run test:upstream` | The same suite against Svelte itself, as a control and baseline |
 | `bun run test:prod` | Runs the samples of the main runtime suite as production bundles (`--minify` adds terser) |
 | `bun run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `bun test` | Unit tests of the harness and of the syntax check |
+| `bun test` | Unit tests of the harness and of the syntax check, and the regression tests in `tests/` |
 | `bun run check` | Type-checks this repo's own code |
 | `bun run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `bun check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
@@ -63,12 +63,12 @@ Gzipped, against Svelte 5.63.0:
 | App | svelte-lite | Svelte | |
 | --- | ---: | ---: | ---: |
 | A static page | 1,857 B | 8,850 B | −79% |
-| A counter | 2,991 B | 9,896 B | −70% |
-| The same, hydrated | 3,484 B | 10,468 B | −67% |
-| A keyed list | 5,552 B | 12,886 B | −57% |
-| An element with spread attributes | 6,367 B | 14,812 B | −57% |
-| A TodoMVC-style app, three components | 8,370 B | 16,715 B | −50% |
-| The same with a transition and an animation | 10,756 B | 18,583 B | −42% |
+| A counter | 3,023 B | 9,896 B | −69% |
+| The same, hydrated | 3,515 B | 10,468 B | −66% |
+| A keyed list | 5,662 B | 12,886 B | −56% |
+| An element with spread attributes | 6,375 B | 14,812 B | −57% |
+| A TodoMVC-style app, three components | 8,452 B | 16,715 B | −49% |
+| The same with a transition and an animation | 10,850 B | 18,583 B | −42% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
@@ -183,8 +183,8 @@ that any one of them can be reverted.
   `onDestroy` and the cleanup of an action or attachment see state as it was before the
   change that caused the teardown, as in Svelte, while the flush that the change set off is
   running. A teardown that runs later, after an outro transition, sees state as it is then.
-  A derived that a teardown assigns to, or reads after assigning to what it depends on, can
-  give a value that Svelte would not.
+  A derived that has to be worked out again for a teardown is worked out each time it is read
+  there, so that reading it twice can give two different objects.
 - **Blocks update when they re-run.** When an `$effect` writes to state that an `{#if}`,
   `{#each}` or similar depends on, the DOM changes right away. In Svelte it changes at the end
   of the flush, so effects later in the same flush still see the old DOM.
@@ -316,6 +316,7 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `compat/` | Shims for the Svelte internals that tests import |
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
+| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream bun test tests` runs them against Svelte |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |
 | `.results/` | Results of the last full run of each implementation (not committed) |

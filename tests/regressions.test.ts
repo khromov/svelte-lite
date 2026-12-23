@@ -1,0 +1,268 @@
+/**
+ * Bugs of the client runtime that Svelte's suite does not have a test for. Each case is a
+ * component that is compiled and bundled for production, like an app, and then runs in jsdom.
+ * What it logs is compared with what Svelte logs: `SVELTE_IMPL=upstream bun test tests` runs
+ * the same cases against Svelte itself, and has to pass as well.
+ */
+import { beforeAll, expect, test } from 'bun:test';
+import path from 'node:path';
+import { JSDOM } from 'jsdom';
+import { UPSTREAM_PKG, get_impl } from '../harness/paths.ts';
+import { bundle, production } from '../scripts/prod/bundle.ts';
+
+const impl = get_impl();
+
+const { compile } = await import(
+	impl === 'lite' ? '../src/compiler/index.ts' : path.join(UPSTREAM_PKG, 'src/compiler/index.js')
+);
+
+interface Case {
+	/** The components by file name. `App.svelte` is the one that is mounted */
+	files: Record<string, string>;
+	/** Elements to click, each followed by a flush, and `await` to wait for a tick */
+	steps: string[];
+	logs: unknown[];
+}
+
+const cases: Record<string, Case> = {
+	'the `update` of an action sees the DOM of the same change': {
+		files: {
+			'App.svelte': `
+				<script>
+					import { fromAction } from 'svelte/attachments';
+					let n = $state(0);
+					const log = (node) => ({
+						update: (v) => console.log(v, node.textContent, document.querySelector('b')?.textContent)
+					});
+				</script>
+				<button onclick={() => n++}>+</button>
+				<p use:log={n}>{n}</p>
+				<p {@attach fromAction(log, () => n)}>{n}</p>
+				{#if n}<b>{n}</b>{/if}`
+		},
+		steps: ['button'],
+		logs: [1, '1', '1', 1, '1', '1']
+	},
+
+	'a cleanup gets the value that a derived has, and not a new one': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Child from './Child.svelte';
+					let show = $state(true);
+				</script>
+				<button onclick={() => (show = false)}>hide</button>
+				{#if show}<Child />{/if}`,
+			'Child.svelte': `
+				<script>
+					let n = 0;
+					let url = $state('a');
+					let connection = $derived({ url, id: ++n });
+					$effect(() => {
+						console.log('open', connection.id);
+						return () => console.log('close', connection.id);
+					});
+				</script>
+				<i onclick={() => (url = 'b')}>change</i>`
+		},
+		steps: ['button'],
+		logs: ['open', 1, 'close', 1]
+	},
+
+	'a cleanup sees the value that was assigned to a derived': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Child from './Child.svelte';
+					let show = $state(true);
+					let value = $state('original');
+				</script>
+				<button onclick={() => { value = 'new'; show = false; }}>hide</button>
+				{#if show}<Child {value} />{/if}`,
+			'Child.svelte': `
+				<script>
+					import { onDestroy } from 'svelte';
+					let { value } = $props();
+					let draft = $derived(value);
+					onDestroy(() => console.log(draft));
+				</script>
+				<i onclick={() => (draft = 'edited')}>edit</i>`
+		},
+		steps: ['i', 'button'],
+		logs: ['edited']
+	},
+
+	'a cleanup sees what a derived would have been before it was assigned to': {
+		files: {
+			'App.svelte': `
+				<script>
+					let count = $state(1);
+					let double = $derived(count * 2);
+					let runs = $state(0);
+					$effect(() => {
+						runs;
+						return () => console.log(double);
+					});
+				</script>
+				<button onclick={() => { double = 10; runs++; }}>assign</button>`
+		},
+		steps: ['button', 'button'],
+		logs: [2, 10]
+	},
+
+	'an assignment to a derived holds when what it depends on changed before': {
+		files: {
+			'App.svelte': `
+				<script>
+					let count = $state(1);
+					let double = $derived(count * 2);
+					let draft = $derived(double);
+				</script>
+				<button onclick={() => { count = 5; draft = 'edited'; }}>assign</button>
+				<i onclick={() => count++}>change</i>
+				<b onclick={() => console.log(draft)}>read</b>`
+		},
+		steps: ['b', 'button', 'b', 'i', 'b'],
+		logs: [2, 'edited', 12]
+	},
+
+	'a prop that was assigned to follows the parent again, also in a cleanup': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Child from './Child.svelte';
+					let show = $state(true);
+					let value = $state('original');
+				</script>
+				<b onclick={() => (value = 'later')}>change</b>
+				<button onclick={() => { value = 'new'; show = false; }}>hide</button>
+				{#if show}<Child {value} />{/if}`,
+			'Child.svelte': `
+				<script>
+					import { onDestroy } from 'svelte';
+					let { value = 'default' } = $props();
+					onDestroy(() => console.log(value));
+				</script>
+				<i onclick={() => (value = 'edited')}>edit</i>`
+		},
+		steps: ['i', 'b', 'button'],
+		logs: ['later']
+	},
+
+	'a component that is unmounted outside of a flush sees the state as it is': {
+		files: {
+			'App.svelte': `
+				<script>
+					import { mount, unmount } from 'svelte';
+					import Child from './Child.svelte';
+					let current = $state('initial');
+					const target = document.createElement('div');
+					const child = (destroy) => mount(Child, { target, props: { destroy } });
+					const a = child(() => (current = null));
+					const b = child(() => console.log(current));
+				</script>
+				<button onclick={() => { current = 'x'; unmount(a); current = 'y'; unmount(b); }}>unmount</button>`,
+			'Child.svelte': `
+				<script>
+					import { onDestroy } from 'svelte';
+					let { destroy } = $props();
+					onDestroy(() => destroy());
+				</script>`
+		},
+		steps: ['button', 'await'],
+		logs: ['y']
+	},
+
+	'a derived that was read while its component was going away is not stuck': {
+		files: {
+			'App.svelte': `
+				<script>
+					import { fade } from 'svelte/transition';
+					import Child from './Child.svelte';
+					let show = $state(true);
+					let count = $state(0);
+					let read;
+				</script>
+				<button onclick={() => (show = false)}>hide</button>
+				<b onclick={() => { count = 1; show = true; read(); }}>show</b>
+				<u onclick={() => console.log(read())}>read</u>
+				{#if show}
+					<div out:fade><Child {count} expose={(fn) => (read = fn)} /></div>
+				{/if}`,
+			'Child.svelte': `
+				<script>
+					let { count, expose } = $props();
+					let double = $derived(count * 2);
+					expose(() => double);
+				</script>`
+		},
+		steps: ['u', 'button', 'b', 'u'],
+		logs: [0, 2]
+	}
+};
+
+const APP = '/__app__/';
+const names = Object.keys(cases);
+
+/** All of the cases in one bundle, which the page evaluates once per case */
+let code: string;
+
+beforeAll(async () => {
+	const files = new Map<string, string>();
+
+	const imports = names.map((name, i) => {
+		for (const [file, source] of Object.entries(cases[name].files)) {
+			const options = { filename: file, generate: 'client', dev: false, runes: true };
+			files.set(`${APP}${i}/${file}`, compile(source, options).js.code);
+		}
+
+		return `import App${i} from './${i}/App.svelte';`;
+	});
+
+	files.set(
+		`${APP}entry.js`,
+		`import { flushSync, mount, tick } from 'svelte';
+		${imports.join('\n')}
+		window.__app = { flushSync, mount, tick, apps: [${names.map((_, i) => `App${i}`)}] };`
+	);
+
+	const { chunk } = await bundle(`${APP}entry.js`, [
+		{
+			name: 'regressions',
+			resolveId(id, importer) {
+				if (id.startsWith(APP)) return id;
+				if (importer?.startsWith(APP) && id.startsWith('.')) {
+					return path.posix.join(path.posix.dirname(importer), id);
+				}
+			},
+			load: (id) => files.get(id)
+		},
+		production(impl)
+	]);
+
+	code = `(() => {${chunk.code}})()`;
+});
+
+test.each(names)('%s', async (name) => {
+	const { steps, logs: expected } = cases[name];
+	const { window } = new JSDOM('', { runScripts: 'outside-only', pretendToBeVisual: true });
+	const logs: unknown[] = [];
+
+	window.console.log = (...args: unknown[]) => void logs.push(...args);
+	// jsdom has no web animations. These never finish, so that what has an outro stays
+	window.Element.prototype.animate = () => ({ cancel() {}, currentTime: 0 }) as unknown as Animation;
+	window.eval(code);
+
+	const { flushSync, mount, tick, apps } = (window as any).__app;
+
+	mount(apps[names.indexOf(name)], { target: window.document.body });
+	flushSync();
+
+	for (const step of steps) {
+		if (step === 'await') await tick();
+		else flushSync(() => window.document.querySelector<HTMLElement>(step)!.click());
+	}
+
+	expect(logs).toEqual(expected);
+	window.close();
+});

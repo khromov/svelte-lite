@@ -32,6 +32,7 @@ import {
 	DERIVED,
 	CLEAN,
 	EAGER_EFFECT,
+	EFFECT_POST_COMMIT,
 	EFFECT_PRESERVED,
 	CONNECTED,
 	MANAGED_EFFECT,
@@ -44,7 +45,7 @@ import { DEV } from 'esm-env';
 import { define_property } from '../../shared/utils.ts';
 import { get_next_sibling } from '../dom/operations.ts';
 import { component_context, dev_current_component_function, dev_stack } from '../context.ts';
-import { collected_effects, queue_detached_root, schedule_effect } from './batch.ts';
+import { collected_effects, is_flushing, queue_detached_root, schedule_effect } from './batch.ts';
 import { derived, has_deriveds } from './deriveds.ts';
 import { set_signal_status } from './status.ts';
 
@@ -279,6 +280,19 @@ export function component_root(fn: () => void | (() => void)): Effect {
 	return create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
 }
 
+/**
+ * Whether an action with an `update` has been created. Nothing but `action_effect` sets this, so
+ * that a bundler can tell that an app without one has no such effects to put in order
+ */
+export let has_action_effects = false;
+
+/** The effect that calls the `update` of an action, see `EFFECT_POST_COMMIT` */
+export function action_effect(fn: () => void): Effect {
+	has_action_effects = true;
+
+	return create_effect(EFFECT_POST_COMMIT, fn);
+}
+
 export function effect(fn: () => void | (() => void)): Effect {
 	has_effects = true;
 
@@ -374,7 +388,9 @@ export function execute_effect_teardown(effect: Effect): void {
 		const previous_teardown_version = teardown_version;
 		const previous_reaction = active_reaction;
 		set_is_destroying_effect(true);
-		set_teardown_version(effect.wv);
+		// Outside of a flush (`unmount` in an event handler, the end of an outro) a teardown sees
+		// everything as it is now, see `old_values`
+		set_teardown_version(is_flushing ? effect.wv : Infinity);
 		set_active_reaction(null);
 		try {
 			teardown.call(null);

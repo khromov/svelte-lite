@@ -4,7 +4,7 @@ import { PROPS_IS_BINDABLE, PROPS_IS_LAZY_INITIAL, PROPS_IS_UPDATED } from '../.
 import { get_descriptor, is_function } from '../../shared/utils.ts';
 import { set } from './sources.ts';
 import { derived } from './deriveds.ts';
-import { active_effect, get, is_destroying_effect, teardown_version } from '../runtime.ts';
+import { active_effect, get } from '../runtime.ts';
 import * as e from '../errors.ts';
 import { DESTROYED, LEGACY_PROPS, STATE_SYMBOL } from '../constants.ts';
 import { proxy } from '../proxy.ts';
@@ -262,13 +262,7 @@ export function prop<V>(
 
 	// prop is written to, but there's no binding, which means we
 	// create a derived that we can write to locally
-	var overridden = false;
-
-	var d = derived(() => {
-		// (in a teardown this can run without `d` getting the value)
-		if (!is_destroying_effect) overridden = false;
-		return getter();
-	});
+	var d = derived(getter);
 
 	if (DEV) {
 		d.label = key;
@@ -284,7 +278,6 @@ export function prop<V>(
 			const new_value = mutation ? get(d) : bindable ? proxy(value) : value;
 
 			set(d, new_value);
-			overridden = true;
 
 			if (fallback_value !== undefined) {
 				fallback_value = new_value;
@@ -293,14 +286,9 @@ export function prop<V>(
 			return value;
 		}
 
-		// special case — avoid recalculating the derived if we're in a
-		// teardown function and the prop was overridden locally (unless `$state.eager` asks
-		// for the latest value), or the component was already destroyed (people could access
-		// props in a timeout)
-		if (
-			(is_destroying_effect && overridden && teardown_version < Infinity) ||
-			(parent_effect.f & DESTROYED) !== 0
-		) {
+		// Avoid recalculating the derived if the component was already destroyed
+		// (people could access props in a timeout).
+		if ((parent_effect.f & DESTROYED) !== 0) {
 			return d.v;
 		}
 

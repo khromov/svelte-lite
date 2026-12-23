@@ -60,16 +60,27 @@ export let is_destroying_effect = false;
 /**
  * What a teardown sees. An effect's cleanup, `onDestroy` and the cleanup of an action or
  * attachment mostly run because of a change, and read the world from before it: for each
- * source written since the last flush ended, the value it had before its first write (`v`)
- * and the version of that write (`wv`). A teardown sees `v` when that write came after its
- * effect last ran (`teardown_version`), and the current value otherwise. A write in a teardown
- * is seen by every teardown after it. Cleared when a flush ends; a write that adds an entry
- * makes sure that one is coming.
+ * source written since the last flush ended, the value it had before its first write (`v`),
+ * the version of that write (`wv`) and the version it had before (`pv`). A teardown that a flush
+ * runs sees `v` when that write came after its effect last ran (`teardown_version`), and the
+ * current value otherwise. A write in a teardown is seen by every teardown after it. Cleared
+ * when a flush ends; a write that adds an entry makes sure that one is coming.
  */
-export const old_values: Map<Value, { v: unknown; wv: number }> = new Map();
+export const old_values: Map<Value, { v: unknown; wv: number; pv: number }> = new Map();
 
-/** The write version at the end of the last run of the effect whose teardown is running */
-export let teardown_version = 0;
+/** The entry of `old_values` that the teardown which is running sees in place of `signal`, if any */
+export function get_old_value(signal: Value) {
+	var held = old_values.get(signal);
+
+	if (held !== undefined && held.wv > teardown_version) return held;
+}
+
+/**
+ * The write version at the end of the last run of the effect whose teardown is running. It is
+ * `Infinity` while there is none, and also if the teardown runs outside of a flush: what is
+ * read is seen as it is now
+ */
+export let teardown_version = Infinity;
 
 export function set_teardown_version(version: number): void {
 	teardown_version = version;
@@ -569,25 +580,8 @@ export function get<V>(signal: Value<V>): V {
 		}
 	}
 
-	if (is_destroying_effect) {
-		var held = old_values.get(signal);
-
-		if (held !== undefined && held.wv > teardown_version) {
-			return held.v as V;
-		}
-
-		// A derived that is out of date, or that depends on what changed, is worked out again in
-		// the teardown's view of the world, by calling its function: a teardown has no active
-		// reaction, so nothing is tracked, and the derived itself (its value, its dependencies)
-		// stays as it is for the world after the change
-		if (
-			has_deriveds &&
-			(signal.f & DERIVED) !== 0 &&
-			((signal.f & CLEAN) === 0 || depends_on_old_values(signal as Derived))
-		) {
-			// (not kept: the teardown can still write to what it depends on)
-			return (signal as Derived<V>).fn();
-		}
+	if (teardown_version < Infinity) {
+		return get_in_teardown(signal);
 	}
 
 	if (has_deriveds && (signal.f & DERIVED) !== 0) {
@@ -623,22 +617,56 @@ export function get<V>(signal: Value<V>): V {
 	return signal.v;
 }
 
-function depends_on_old_values(derived: Derived): boolean {
-	if (derived.v === UNINITIALIZED) return true; // it never ran, so assume the worst
-	if (derived.deps === null) return false;
+/**
+ * The value of a signal in a teardown's view of the world, see `old_values`. If a derived still
+ * has the one from before the change, whether it was worked out or assigned, that is it.
+ * Otherwise it is worked out again by calling its function: a teardown has no active reaction,
+ * so nothing is tracked, and the derived itself (its value, its dependencies) stays as it is for
+ * the world after the change. (The result is not kept: the teardown can still write to what it
+ * depends on)
+ */
+function get_in_teardown<V>(signal: Value<V>): V {
+	var held = get_old_value(signal);
+	var value = (held ?? signal).v as V;
 
-	for (const dep of derived.deps) {
-		var held = old_values.get(dep);
+	if (has_deriveds && (signal.f & DERIVED) !== 0) {
+		var derived = signal as Derived<V>;
+		var version = held ? held.pv : derived.wv;
 
-		if (
-			(held !== undefined && held.wv > teardown_version) ||
-			((dep.f & DERIVED) !== 0 && depends_on_old_values(dep as Derived))
-		) {
-			return true;
+		// a teardown assigned this
+		if (held?.wv === Infinity) return value;
+
+		if (value === UNINITIALIZED) return derived.fn();
+
+		if (derived.deps?.some((dep) => is_outdated(dep, version))) return derived.fn();
+
+		if (!held && (derived.f & ERROR_VALUE) !== 0) {
+			throw value;
 		}
 	}
 
-	return false;
+	return value;
+}
+
+/**
+ * Whether what a derived got from `dep`, when it got its value at `version`,
+ * is something else than what the teardown that is running sees
+ */
+function is_outdated(dep: Value, version: number): boolean {
+	var held = get_old_value(dep);
+	var is_derived = (dep.f & DERIVED) !== 0;
+
+	// `dep` was written since, or that was after the change already
+	if (held ? held.pv > version || version > held.wv : !is_derived && dep.wv > version) {
+		return true;
+	}
+
+	if (!is_derived) return false;
+
+	return held || dep.wv <= version
+		? !dep.equals.call(held ?? dep, get_in_teardown(dep))
+		: // it was worked out again since, which can be because of the change
+			!!(dep as Derived).deps?.some((dep) => is_outdated(dep, version));
 }
 
 /**

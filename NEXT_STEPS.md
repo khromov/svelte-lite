@@ -7,7 +7,7 @@ what they don't.
 ## Where things stand
 
 The client runtime is finished and works. The compiler and the server runtime are Svelte's.
-All 3,710 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
+All 3,724 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
 build. It can't be installed as a package yet. It is pinned to the release of Svelte 5.63.0, and
 an app has to pin `svelte` to exactly that version: the runtime only fits the compiler it was
 written for.
@@ -17,11 +17,11 @@ Before you start:
 ```sh
 bun run setup            # also installs the browser for the browser tests, see step 1
 bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
-bun run test             # client 2,016, compiler 1,099, server 595
+bun run test             # client 2,030, compiler 1,099, server 595
 bun run test:prod        # 612 pass
 ```
 
-If the client count is lower than 2,016, tests are missing even though the run says it passed.
+If the client count is lower than 2,030, tests are missing even though the run says it passed.
 
 ## Steps, in the order I would do them
 

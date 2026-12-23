@@ -27,6 +27,7 @@
 		"compat",
 		"harness",
 		"scripts",
+		"tests",
 		"vitest.config.ts"
 	]
 }

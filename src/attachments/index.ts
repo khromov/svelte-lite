@@ -2,7 +2,7 @@ import type { Action, ActionReturn } from '../action/public.ts';
 import type { Attachment } from './public.ts';
 import { ATTACHMENT_KEY } from '../constants.ts';
 import { noop } from '../internal/shared/utils.ts';
-import { render_effect, teardown } from '../internal/client/reactivity/effects.ts';
+import { action_effect, teardown } from '../internal/client/reactivity/effects.ts';
 import { untrack } from '../internal/client/runtime.ts';
 
 // `svelte/attachments` is this module, so the type has to be importable from here
@@ -85,7 +85,7 @@ export function fromAction<E extends EventTarget, T extends unknown>(
 
 		if (update) {
 			var ran = false;
-			render_effect(() => {
+			action_effect(() => {
 				const arg = fn();
 				if (ran) update(arg);
 			});

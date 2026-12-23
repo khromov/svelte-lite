@@ -6,6 +6,7 @@ import {
 	CLEAN,
 	DESTROYED,
 	EFFECT,
+	EFFECT_POST_COMMIT,
 	INERT,
 	ROOT_EFFECT
 } from '../constants.ts';
@@ -26,7 +27,7 @@ import * as w from '../warnings.ts';
 import { flush_tasks, queue_micro_task } from '../dom/task.ts';
 import { DEV } from 'esm-env';
 import { invoke_error_boundary } from '../error-handling.ts';
-import { has_effects, unlink_effect } from './effects.ts';
+import { has_action_effects, has_effects, unlink_effect } from './effects.ts';
 import { set_signal_status } from './status.ts';
 import { unsupported } from '../../../unsupported.ts';
 
@@ -49,6 +50,9 @@ export let is_flushing_sync = false;
 
 /** Whether a flush is queued or running */
 let is_scheduled = false;
+
+/** Whether a flush is running */
+export let is_flushing = false;
 
 /** The roots of the effect trees that have something scheduled inside */
 let queued_root_effects: Effect[] = [];
@@ -129,7 +133,10 @@ function is_flush_blocked(): boolean {
 function flush(): void {
 	// flushes can be nested, e.g. if an effect calls `flushSync`
 	var previously_collected_effects = collected_effects;
+	var was_flushing = is_flushing;
 	var roots: Effect[] = [];
+
+	is_flushing = true;
 
 	try {
 		var flush_count = 0;
@@ -150,6 +157,11 @@ function flush(): void {
 
 			collected_effects = null;
 
+			if (has_action_effects) {
+				// (the order among them, and among the others, stays the same)
+				effects.sort((a, b) => (b.f & EFFECT_POST_COMMIT) - (a.f & EFFECT_POST_COMMIT));
+			}
+
 			if (has_effects) {
 				try {
 					flush_effects(effects);
@@ -169,6 +181,7 @@ function flush(): void {
 		throw error;
 	} finally {
 		is_scheduled = false;
+		is_flushing = was_flushing;
 		last_scheduled_effect = null;
 		collected_effects = previously_collected_effects;
 		old_values.clear();
@@ -200,7 +213,7 @@ function traverse(root: Effect, effects: Effect[]): void {
 		if (!(is_branch && (flags & CLEAN) !== 0) && (flags & INERT) === 0) {
 			if (is_branch) {
 				effect.f |= CLEAN;
-			} else if ((flags & EFFECT) !== 0) {
+			} else if ((flags & (EFFECT | EFFECT_POST_COMMIT)) !== 0) {
 				effects.push(effect);
 			} else if (is_dirty(effect)) {
 				update_effect(effect);
@@ -385,8 +398,10 @@ function flush_sync<T = void>(fn?: (() => T) | undefined): T {
  */
 export function eager<T>(fn: () => T): T {
 	var version = teardown_version;
-	// no write came after this, so every value counts as one that the teardown's effect has seen
-	set_teardown_version(Infinity);
+
+	// No write came after this, so every value counts as one that the teardown's effect has seen.
+	// (Not `Infinity`: a derived that is worked out here must not be kept, see `get`)
+	if (version < Infinity) set_teardown_version(Number.MAX_VALUE);
 
 	try {
 		return fn();

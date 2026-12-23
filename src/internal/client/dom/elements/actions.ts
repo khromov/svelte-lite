@@ -1,5 +1,5 @@
 import type { ActionPayload } from '../../types.ts';
-import { effect, render_effect } from '../../reactivity/effects.ts';
+import { action_effect, effect } from '../../reactivity/effects.ts';
 import { untrack } from '../../runtime.ts';
 
 export function action<P>(
@@ -15,7 +15,7 @@ export function action<P>(
 			// initialize with something so it's never equal on first run
 			var prev = {} as P;
 
-			render_effect(() => {
+			action_effect(() => {
 				// Svelte also reads everything inside the value here, so that mutating a property
 				// of `$state` that was passed to the action counts as an update. That is left out:
 				// `update` is called when the expression itself gives another value

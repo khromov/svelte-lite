@@ -4,11 +4,9 @@ import {
 	active_effect,
 	active_reaction,
 	get,
-	is_destroying_effect,
-	old_values,
+	get_old_value,
 	set_active_reaction,
 	set_update_version,
-	teardown_version,
 	update_version
 } from './runtime.ts';
 import {
@@ -43,9 +41,7 @@ const regex_is_valid_identifier = /^[a-zA-Z_$][a-zA-Z_$0-9]*$/;
  * sees the value from before the change
  */
 function is_present(source: Source<any>): boolean {
-	var held = is_destroying_effect ? old_values.get(source) : undefined;
-
-	return (held !== undefined && held.wv > teardown_version ? held : source).v !== UNINITIALIZED;
+	return (get_old_value(source) ?? source).v !== UNINITIALIZED;
 }
 
 export function proxy<T>(value: T): T {

@@ -18,7 +18,7 @@ bun run test runtime-runes                     # one suite
 FILTER=each-updates bun run test runtime-runes # one sample, with full errors
 FILTER=/each/ bun run test                     # every sample matching a pattern
 
-bun test                                       # unit tests of harness/ and check/
+bun test                                       # unit tests of harness/ and check/, and tests/
 bun test harness -t 'svelte/legacy'            # some of them, by name
 bun run check                                  # tsc
 bun run test:types                             # Svelte's type tests
@@ -131,6 +131,8 @@ is decided by what a bundler can prove unused, so:
 - `bun run test` has to stay green: every test that is in scope passes. Run a single suite
   or `FILTER=<sample>` while working, and the whole thing before calling something done.
 - `bun run check` and `bun test` have to pass too.
+- A bug that Svelte's suite has no test for gets a case in `tests/regressions.test.ts`. It has to
+  pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
   tree-shaking. After touching a flag or anything behind `DEV`, run `bun run test:prod` too.
 - The suite writes compiled samples into `vendor/svelte/.../_output`. Those are ignored by

@@ -11,8 +11,8 @@ import {
 	push_reaction_value,
 	increment_write_version,
 	write_version,
-	is_destroying_effect,
-	old_values
+	old_values,
+	teardown_version
 } from '../runtime.ts';
 import { equals } from './equality.ts';
 import {
@@ -148,6 +148,14 @@ export function internal_set<V>(source: Value<V>, value: V): V {
 			// the value that is assigned holds until one of them changes
 			if ((source.f & DIRTY) !== 0) {
 				execute_derived(source as Derived<V>);
+			} else {
+				// A derived that it depends on can be out of date because of an earlier write. It has
+				// to get its new version before the assignment does, or it would look like a later one
+				try {
+					is_dirty(source as Derived<V>);
+				} catch {
+					// whoever reads that derived gets the error
+				}
 			}
 
 			source.f &= ~ERROR_VALUE;
@@ -155,15 +163,16 @@ export function internal_set<V>(source: Value<V>, value: V): V {
 		}
 
 		var previous = source.v;
+		var previous_version = source.wv;
 		source.v = value;
 		source.wv = increment_write_version();
 
 		// what a teardown sees (see `old_values`): the value from before the change, or what a
 		// teardown wrote
-		if (is_destroying_effect) {
-			old_values.set(source, { v: value, wv: Infinity });
+		if (teardown_version < Infinity) {
+			old_values.set(source, { v: value, wv: Infinity, pv: source.wv });
 		} else if (!old_values.has(source)) {
-			old_values.set(source, { v: previous, wv: source.wv });
+			old_values.set(source, { v: previous, wv: source.wv, pv: previous_version });
 			schedule_flush();
 		}
 
