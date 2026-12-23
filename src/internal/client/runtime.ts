@@ -591,21 +591,25 @@ export function get<V>(signal: Value<V>): V {
 		var should_connect =
 			is_tracked && (derived.f & CONNECTED) === 0 && (reaction!.f & CONNECTED) !== 0;
 
-		var is_new = (derived.f & REACTION_RAN) === 0;
+		// (a first run that threw can already have dependencies that need reconnecting)
+		var is_new = (derived.f & REACTION_RAN) === 0 && derived.deps === null;
 
-		if (is_dirty(derived)) {
-			if (should_connect) {
-				// set the flag before `update_derived`, so that the derived
-				// is added as a reaction to its dependencies
-				derived.f |= CONNECTED;
+		try {
+			if (is_dirty(derived)) {
+				if (should_connect) {
+					// set the flag before `update_derived`, so that the derived
+					// is added as a reaction to its dependencies
+					derived.f |= CONNECTED;
+				}
+
+				update_derived(derived);
 			}
-
-			update_derived(derived);
-		}
-
-		if (should_connect && !is_new) {
-			unfreeze_derived_effects(derived);
-			reconnect(derived);
+		} finally {
+			// Also if it threw: the reaction depends on it now, and has to hear about changes
+			if (should_connect && !is_new) {
+				unfreeze_derived_effects(derived);
+				reconnect(derived);
+			}
 		}
 
 		// (only the value of a derived can be an error, see `update_reaction`)
@@ -663,10 +667,19 @@ function is_outdated(dep: Value, version: number): boolean {
 
 	if (!is_derived) return false;
 
-	return held || dep.wv <= version
-		? !dep.equals.call(held ?? dep, get_in_teardown(dep))
-		: // it was worked out again since, which can be because of the change
-			!!(dep as Derived).deps?.some((dep) => is_outdated(dep, version));
+	// it was worked out again since, which can be because of the change
+	if (!held && dep.wv > version) {
+		return !!(dep as Derived).deps?.some((dep) => is_outdated(dep, version));
+	}
+
+	try {
+		var value = get_in_teardown(dep);
+	} catch (error) {
+		// (the value of a derived that throws is the error)
+		value = error;
+	}
+
+	return !dep.equals.call(held ?? dep, value);
 }
 
 /**

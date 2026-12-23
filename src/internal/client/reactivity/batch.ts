@@ -110,7 +110,9 @@ export function schedule_effect(effect: Effect): void {
 
 /**
  * A root effect that was part of another tree is on its own now. The traversal no longer gets to
- * it through that tree, so if something is scheduled inside, it has to start from the root itself
+ * it through that tree, so if something is scheduled inside, it has to start from the root itself.
+ * (That a flush is coming is up to the caller, see `pause_effect`: calling `schedule_flush` here
+ * would put the whole scheduler into apps that have nothing to schedule)
  */
 export function queue_detached_root(root: Effect): void {
 	if ((root.f & CLEAN) === 0) {

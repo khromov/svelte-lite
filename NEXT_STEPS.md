@@ -18,7 +18,7 @@ Before you start:
 bun run setup            # also installs the browser for the browser tests, see step 1
 bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
 bun run test             # client 2,030, compiler 1,099, server 595
-bun run test:prod        # 612 pass
+bun run test:prod        # 618 pass
 ```
 
 If the client count is lower than 2,030, tests are missing even though the run says it passed.

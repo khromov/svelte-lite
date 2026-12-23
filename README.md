@@ -65,10 +65,10 @@ Gzipped, against Svelte 5.63.0:
 | A static page | 1,857 B | 8,850 B | −79% |
 | A counter | 3,023 B | 9,896 B | −69% |
 | The same, hydrated | 3,515 B | 10,468 B | −66% |
-| A keyed list | 5,662 B | 12,886 B | −56% |
+| A keyed list | 5,676 B | 12,886 B | −56% |
 | An element with spread attributes | 6,375 B | 14,812 B | −57% |
-| A TodoMVC-style app, three components | 8,452 B | 16,715 B | −49% |
-| The same with a transition and an animation | 10,850 B | 18,583 B | −42% |
+| A TodoMVC-style app, three components | 8,467 B | 16,715 B | −49% |
+| The same with a transition and an animation | 10,869 B | 18,583 B | −42% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and

@@ -126,6 +126,65 @@ const cases: Record<string, Case> = {
 		logs: [2, 'edited', 12]
 	},
 
+	'a cleanup can read a derived that handles the error of another one': {
+		files: {
+			'App.svelte': `
+				<script>
+					let show = $state(true);
+					let risky = $derived.by(() => { throw new Error('risky'); });
+					let safe = $derived.by(() => { try { return risky; } catch { return 'fallback'; } });
+					$effect(() => {
+						if (show && safe) return () => console.log(safe);
+					});
+				</script>
+				<button onclick={() => (show = false)}>hide</button>`
+		},
+		steps: ['button'],
+		logs: ['fallback']
+	},
+
+	'an effect runs again when a derived that threw as it was read again has recovered': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Child from './Child.svelte';
+					let count = $state(0);
+					let show = $state(true);
+					let same = $derived(count);
+					let odd = $derived.by(() => { if (same === 1) throw new Error('one'); return same; });
+				</script>
+				<button onclick={() => (show = !show)}>toggle</button>
+				<b onclick={() => count++}>count</b>
+				{#if show}<Child get={() => odd} />{/if}`,
+			'Child.svelte': `
+				<script>
+					let { get } = $props();
+					$effect(() => {
+						try { console.log(get()); } catch { console.log('error'); }
+					});
+				</script>`
+		},
+		steps: ['button', 'b', 'button', 'b'],
+		logs: [0, 'error', 2]
+	},
+
+	'an effect runs again when a derived whose first run threw has recovered': {
+		files: {
+			'App.svelte': `
+				<script>
+					let count = $state(0);
+					let derived = $derived.by(() => { if (count === 0) throw new Error('zero'); return count; });
+					try { derived; } catch {}
+					$effect(() => {
+						try { console.log(derived); } catch { console.log('error'); }
+					});
+				</script>
+				<button onclick={() => count++}>count</button>`
+		},
+		steps: ['button'],
+		logs: ['error', 1]
+	},
+
 	'a prop that was assigned to follows the parent again, also in a cleanup': {
 		files: {
 			'App.svelte': `

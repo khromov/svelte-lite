@@ -45,7 +45,13 @@ import { DEV } from 'esm-env';
 import { define_property } from '../../shared/utils.ts';
 import { get_next_sibling } from '../dom/operations.ts';
 import { component_context, dev_current_component_function, dev_stack } from '../context.ts';
-import { collected_effects, is_flushing, queue_detached_root, schedule_effect } from './batch.ts';
+import {
+	collected_effects,
+	is_flushing,
+	queue_detached_root,
+	schedule_effect,
+	schedule_flush
+} from './batch.ts';
 import { derived, has_deriveds } from './deriveds.ts';
 import { set_signal_status } from './status.ts';
 
@@ -554,7 +560,15 @@ export function pause_effect(effect: Effect, callback?: () => void, destroy = tr
 
 	// (without transitions there is nothing to wait for, and pausing is synchronous)
 	if (has_transitions && remaining > 0) {
-		var check = () => --remaining || fn();
+		var check = () => {
+			if (--remaining === 0) {
+				fn();
+
+				// flushes pass over what is outroing, and with it over a `$effect.root` that was created
+				// in there. That is on its own now, and may have something to run
+				schedule_flush();
+			}
+		};
 
 		for (var transition of transitions) {
 			transition.out(check);
