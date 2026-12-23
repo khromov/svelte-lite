@@ -1,0 +1,143 @@
+# AGENTS.md
+
+This file provides guidance to coding agents working with code in this repository.
+
+svelte-lite is a lean client runtime for Svelte 5 in TypeScript, measured against Svelte's own
+test suite. README.md explains the harness, what is left out and where behaviour differs from
+Svelte. NEXT_STEPS.md is the handover: what to do next, what is untested, and the decisions that
+are the owner's to make.
+
+## Commands
+
+```sh
+bun run setup            # fresh clone: submodule, dependencies, headless Chromium
+bun run test:upstream    # fresh clone: records the baseline that test, test:prod and scope read
+
+bun run test                                   # the whole Svelte suite against svelte-lite
+bun run test runtime-runes                     # one suite
+FILTER=each-updates bun run test runtime-runes # one sample, with full errors
+FILTER=/each/ bun run test                     # every sample matching a pattern
+
+bun test                                       # unit tests of harness/ and check/
+bun test harness -t 'svelte/legacy'            # some of them, by name
+bun run check                                  # tsc
+bun run test:types                             # Svelte's type tests
+
+bun run test:prod                              # samples as tree-shaken production bundles
+bun run test:prod each-updates --minify        # one sample, through terser as well
+bun run size                                   # headline apps, compared with Svelte
+bun run size counter each-keyed                # the ones named (--all for about 140)
+```
+
+`SVELTE_IMPL=upstream` in front of `test`, `test:prod`, `test:types` or `size` runs the same
+thing against Svelte itself. Use it to tell whether a failure is svelte-lite's.
+
+## Ground rules
+
+- Never edit anything under `vendor/`. It is a pinned checkout of Svelte, used as the test
+  suite, as the compiler and server runtime, and as the reference to read.
+- Never edit `scope.json` to make a failure go away, by hand or with `bun run scope record`.
+  A test goes out of scope only when it fails because of a feature svelte-lite deliberately
+  leaves out. Say which test and which feature, and let the person running the session decide.
+- Only the client runtime is svelte-lite's own. Do not reimplement the compiler or anything
+  under `internal/server`.
+- The compiler is Svelte's, unmodified. Its output imports `svelte/internal/client`, so the
+  names and signatures exported from `src/internal/client/index.ts` are fixed by it. The
+  comment at the top of that file says which of Svelte's exports are missing, and why.
+
+## Architecture
+
+### The runtime
+
+All paths are under `src/internal/client/`.
+
+- **Signals** (`runtime.ts`, `reactivity/sources.ts`, `reactivity/deriveds.ts`): a write marks
+  direct readers `DIRTY` and readers behind a derived `MAYBE_DIRTY`. `is_dirty` settles the
+  latter by comparing write versions (`wv`). State is in the bit flags of `f` (`constants.ts`).
+- **The effect tree** (`reactivity/effects.ts`): components and blocks are nested effects. A
+  `block` effect decides what to show, and each thing it shows is a `branch` effect that owns
+  its DOM nodes and is paused, resumed or destroyed as a unit. `BranchManager`
+  (`dom/blocks/branches.ts`) does this for the blocks that switch between branches (`{#if}`,
+  `{#key}`, `{#await}`, `{@render}`, dynamic components and elements). `{#each}` reconciles its
+  own items.
+- **The scheduler** (`reactivity/batch.ts`): this is where svelte-lite departs most from
+  Svelte. It is synchronous and has no batch objects. A flush walks the trees and runs what
+  renders, then runs the `$effect`s, and repeats until nothing is scheduled. A block that an
+  `$effect` makes dirty runs right after that effect, not at the end of the flush.
+- **Hydration** (`dom/hydration.ts`): the same code creates and hydrates. `hydrating` says
+  which, and `hydrate_node` is a cursor over the server-rendered nodes.
+- **Errors** (`errors.ts`, `../shared/errors.ts`): production builds throw numbers. The table
+  in `errors.ts` covers both files. A new error takes the next free number, and a number is
+  never reused.
+
+Before treating a difference from Svelte as a bug, look for it in README.md under "Behaviour
+that differs from Svelte". Events are not delegated, for example.
+
+### The harness
+
+`vitest.config.ts` mirrors Svelte's config and runs inside the submodule. What makes the suite
+test svelte-lite is import resolution, all of it in `harness/resolve.ts`:
+
+- `svelte` and `svelte/*` go through the `exports` of this repo's `package.json`.
+- A test that imports one of Svelte's internals by path gets the file with the same path under
+  `compat/`. `bun run compat:audit` lists the names a shim lacks.
+- Svelte's own source may only be loaded if it is the compiler, the server runtime or borrowed.
+  Anything else throws `HarnessError`, so no test passes against the wrong implementation.
+
+`harness/reporter.ts` compares each run with `scope.json` and the upstream baseline. API that is
+removed on purpose is listed in `harness/removed.ts`, which the harness tests and the type tests
+read. Syntax that is rejected is one table, `RULES` in `check/index.ts`, used by both
+`src/compiler/index.ts` and `bun run check:syntax`.
+
+## Writing a module
+
+- `src/` mirrors `vendor/svelte/packages/svelte/src`, file for file, with `.ts` in place of `.js`.
+- A file that starts with `// @borrowed` re-exports Svelte's module. None do at present
+  (`bun run borrowed` lists them). To make such a module svelte-lite's own, replace the whole
+  file with an implementation. It keeps the exports that other modules and compiled output use,
+  and drops the ones that only serve a feature that is left out.
+- A module of the client runtime never imports from `vendor/`. Only the compiler and server
+  entry points do. It imports its siblings in `src/` by relative path with the `.ts` extension,
+  whether they are borrowed or not.
+- Svelte's module is the reference for behaviour. Port what is needed, and leave out the
+  code paths for legacy mode, async, custom renderers and the removed deprecated API instead
+  of translating them.
+- TypeScript is strict. Follow Svelte's naming (`snake_case` functions, short field names on
+  signals and effects) so that the two stay easy to compare. Tabs for indentation.
+
+## Keeping the bundle small
+
+The point of this project is the size of the JavaScript that reaches the browser. What ships
+is decided by what a bundler can prove unused, so:
+
+- A feature's code must not sit in a path every app runs. If `mount()`, `set()`, `get()` or
+  an effect's teardown references it, every app pays for it.
+- Bundlers do not remove methods of a class that is used. Prefer functions to classes in
+  anything every app loads.
+- A feature that needs a hook in a hot path gets a module-level flag that only the feature's
+  own entry point sets. With nothing importing that entry point, the bundler folds the flag
+  to a constant and drops what it guards. `has_deriveds`, `has_effects`, `has_transitions`,
+  `has_animations`, `has_boundaries`, `has_stores` and `has_abort_signals` work this way.
+- Some code is shaped for the bundler and looks like it could be tidied up. An optional
+  parameter without a default value (`should_proxy` in `set`, `fallback_fn` in `each`) and a
+  `try` around a call instead of inside the function (`flush_effects`) are deliberate. The
+  comment next to each says why.
+- Code behind `DEV` (from `esm-env`) is free in production builds.
+- `bun run size` measures the result. A change that is meant to save bytes is not done until
+  it shows there.
+
+## Testing
+
+- `bun run test` has to stay green: every test that is in scope passes. Run a single suite
+  or `FILTER=<sample>` while working, and the whole thing before calling something done.
+- `bun run check` and `bun test` have to pass too.
+- The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
+  tree-shaking. After touching a flag or anything behind `DEV`, run `bun run test:prod` too.
+- The suite writes compiled samples into `vendor/svelte/.../_output`. Those are ignored by
+  git, and two runs at the same time in the same checkout overwrite each other's.
+- With `FILTER`, vitest prints a stack trace for out-of-scope tests as well. Go by the exit code
+  and the `failed` column of the scoreboard: `unsupported` ones are expected to fail.
+- A full run lists the in-scope failures in `.results/lite-failing.txt`.
+- A run can pass with tests missing: ones that are skipped because a suite's setup failed (no
+  Chromium, for example) do not count as failures. Compare the "client runtime" total with the
+  one in NEXT_STEPS.md.

@@ -1,7 +1,7 @@
 # Next steps
 
 A handover, written 22 December 2026 at `5b81d99`. Read `README.md` (what svelte-lite is, what
-it leaves out, how the harness works) and `CLAUDE.md` (the rules) first. This file only has
+it leaves out, how the harness works) and `AGENTS.md` (the rules) first. This file only has
 what they don't.
 
 ## Where things stand
@@ -146,7 +146,7 @@ Browsers other than Chromium, pages with a strict CSP or Trusted Types, SvelteKi
 
 - Work has gone straight to `main` so far, at the owner's request. There are no pull requests.
   Ask whether that still holds.
-- `scope.json` is the owner's call (see `CLAUDE.md`). Propose entries, with the reason.
+- `scope.json` is the owner's call (see `AGENTS.md`). Propose entries, with the reason.
 - Only on the owner's machine: `playground/`, the size study in `../svelte/LOC_REPORT.md`, and
   three unmerged branches that can be ignored. `lite/scheduler-strip-down` is the scheduler we
   didn't pick, `lite/each` is outdated, and `lite/transitions-flag-branches` saves 20 bytes but
