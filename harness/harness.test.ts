@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { build } from './esbuild.ts';
 import { COMPAT, ROOT, UPSTREAM_PKG, UPSTREAM_SRC, UPSTREAM_TESTS, get_impl } from './paths.ts';
-import { suite_name } from './reporter.ts';
+import { never_ran, run_passed, suite_name } from './reporter.ts';
 import { removed_from } from './removed.ts';
 import { HarnessError, create_resolver, is_borrowed, is_reused, read_package, to_own } from './resolve.ts';
 import { svelte_impl } from './vite-plugin.ts';
@@ -374,6 +374,53 @@ test('names suites after their test file', () => {
 	expect(name('tests/runtime-browser/test-ssr.ts')).toBe('runtime-browser/test-ssr');
 	expect(name('tests/css-parse.test.ts')).toBe('css-parse');
 	expect(name('src/reactivity/set.test.ts')).toBe('src/reactivity/set');
+});
+
+describe('noticing tests that did not run', () => {
+	const scope = {
+		reasons: {},
+		suites: { migrate: 'legacy' },
+		tests: { 'runtime-browser': { 'left-out': 'legacy' } }
+	};
+
+	test('a test that upstream passes has to be there, and not skipped', () => {
+		const baseline = {
+			'store > ran': 'passed',
+			'store > fails': 'passed',
+			'store > gone': 'passed',
+			'store > skipped by the suite': 'skipped',
+			'runtime-browser > setup-failed': 'passed',
+			'runtime-browser > left-out (dom)': 'passed',
+			'migrate > not run': 'passed'
+		} as const;
+
+		const missing = never_ran(
+			{
+				'store > ran': 'passed',
+				// counted already
+				'store > fails': 'failed',
+				'store > skipped by the suite': 'skipped',
+				'runtime-browser > setup-failed': 'skipped',
+				'runtime-browser > left-out (dom)': 'skipped'
+			},
+			baseline,
+			scope
+		);
+
+		expect([...missing.keys()]).toEqual(['store > gone', 'runtime-browser > setup-failed']);
+		expect(missing.get('store > gone')).toContain('failed to load');
+		expect(missing.get('runtime-browser > setup-failed')).toContain('skipped');
+	});
+
+	test('a run only passes if tests ran, and nothing went wrong outside of them', () => {
+		const good = { failing: 0, unhandled: 0, errors: 0, ran: 1 };
+
+		expect(run_passed(good)).toBe(true);
+		expect(run_passed({ ...good, failing: 1 })).toBe(false);
+		expect(run_passed({ ...good, unhandled: 1 })).toBe(false);
+		expect(run_passed({ ...good, errors: 1 })).toBe(false);
+		expect(run_passed({ ...good, ran: 0 })).toBe(false);
+	});
 });
 
 test('SVELTE_IMPL selects the implementation', () => {

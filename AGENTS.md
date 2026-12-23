@@ -140,6 +140,6 @@ is decided by what a bundler can prove unused, so:
 - With `FILTER`, vitest prints a stack trace for out-of-scope tests as well. Go by the exit code
   and the `failed` column of the scoreboard: `unsupported` ones are expected to fail.
 - A full run lists the in-scope failures in `.results/lite-failing.txt`.
-- A run can pass with tests missing: ones that are skipped because a suite's setup failed (no
-  Chromium, for example) do not count as failures. Compare the "client runtime" total with the
-  one in NEXT_STEPS.md.
+- Tests that do not run fail the run: in a full run the ones that upstream passes and that are
+  skipped or gone, and in any run an error in a suite's setup (no Chromium, for example) or no
+  tests at all. Without the upstream baseline, only the last two are noticed.

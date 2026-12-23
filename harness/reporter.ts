@@ -30,6 +30,21 @@ export interface Results {
 	failing: Record<string, string>;
 }
 
+/** What decides whether a run of svelte-lite passes, in `.results/last-run.json` */
+export interface LastRun {
+	/** Tests that are in scope and do not pass */
+	failing: number;
+	unhandled: number;
+	/** Errors outside of any test, e.g. in the setup of a suite */
+	errors: number;
+	/** Tests that ran, whatever the outcome */
+	ran: number;
+}
+
+export function run_passed({ failing, unhandled, errors, ran }: LastRun) {
+	return failing === 0 && unhandled === 0 && errors === 0 && ran > 0;
+}
+
 /** Async mode is not what svelte-lite is measured against, so it is kept apart */
 const mode = process.env.SVELTE_NO_ASYNC === 'false' ? '-async' : '';
 
@@ -71,6 +86,34 @@ function headline(error: SerializedError) {
 
 const format = (n: number) => n.toLocaleString('en-US');
 const percent = (n: number, total: number) => (total ? `${((n / total) * 100).toFixed(1)}%` : '–');
+
+/**
+ * The tests that are in scope and that upstream passes, but that did not run, and why. A test
+ * file that fails to load registers no tests, and vitest skips the ones whose setup failed.
+ * Either would otherwise look the same as having nothing to fail.
+ */
+export function never_ran(
+	tests: Record<string, State>,
+	baseline: Record<string, State>,
+	scope: Scope
+): Map<string, string> {
+	const missing = new Map<string, string>();
+
+	for (const [key, state] of Object.entries(baseline)) {
+		if (state !== 'passed') continue;
+		if (key in tests && tests[key] !== 'skipped') continue;
+		if (unsupported_reason(scope, ...split_key(key))) continue;
+
+		missing.set(
+			key,
+			key in tests
+				? 'did not run: skipped, which upstream does not do. Its setup may have failed'
+				: 'did not run: its test file failed to load, or the test is gone'
+		);
+	}
+
+	return missing;
+}
 
 /**
  * Prints one line per test file while running, then a per-suite scoreboard, and
@@ -168,17 +211,13 @@ export default class SummaryReporter implements Reporter {
 
 		const baseline = this.impl === 'lite' ? read_results('upstream') : null;
 
-		// a test file that fails to load registers no tests, which would otherwise
-		// look the same as having nothing to fail
 		if (scope && baseline && !filtered) {
-			for (const [key, state] of Object.entries(baseline.tests)) {
-				if (state !== 'passed' || key in results.tests) continue;
+			for (const [key, error] of never_ran(results.tests, baseline.tests, scope)) {
+				const [name] = split_key(key);
 
-				const [name, test] = split_key(key);
-				if (unsupported_reason(scope, name, test)) continue;
-
+				if (key in results.tests) suite(name).skipped -= 1;
 				suite(name).failed += 1;
-				failures.set(key, 'did not run: its test file failed to load, or the test is gone');
+				failures.set(key, error);
 			}
 		}
 
@@ -186,12 +225,17 @@ export default class SummaryReporter implements Reporter {
 
 		this.print(results, failures, surprises, unhandled.length, filtered, !!baseline);
 
-		// what scripts/test.ts decides the exit code on
+		// What scripts/test.ts decides the exit code on. A filtered run is not compared with the
+		// baseline, so there `errors` and `ran` are what gives away that tests are missing.
+		const last_run: LastRun = {
+			failing: failures.size,
+			unhandled: unhandled.length,
+			errors: Object.values(results.suites).reduce((n, suite) => n + suite.errors.length, 0),
+			ran: Object.values(results.tests).filter((state) => state !== 'skipped').length
+		};
+
 		fs.mkdirSync(RESULTS, { recursive: true });
-		fs.writeFileSync(
-			path.join(RESULTS, 'last-run.json'),
-			JSON.stringify({ failing: failures.size, unhandled: unhandled.length })
-		);
+		fs.writeFileSync(path.join(RESULTS, 'last-run.json'), JSON.stringify(last_run));
 
 		if (!filtered) {
 			fs.writeFileSync(results_file(this.impl), JSON.stringify(results, null, '\t'));
@@ -260,7 +304,7 @@ export default class SummaryReporter implements Reporter {
 		const broken = names.filter((name) => results.suites[name].errors.length > 0);
 
 		if (broken.length > 0) {
-			log('Errors outside of tests (a file that fails to load registers no tests):');
+			log('Errors outside of tests (the tests they concern did not run, or not all of them):');
 
 			for (const name of broken) {
 				const errors = [...new Set(results.suites[name].errors)];
@@ -317,6 +361,10 @@ export default class SummaryReporter implements Reporter {
 		}
 
 		if (unhandled > 0) log(`${format(unhandled)} unhandled errors`);
+
+		if (total.passed + total.failed + total.unsupported === 0) {
+			log('No tests ran. Check the name of the suite, and the filter');
+		}
 
 		if (filtered) {
 			log('Filtered run, results not recorded');

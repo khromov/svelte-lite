@@ -15,28 +15,17 @@ written for.
 Before you start:
 
 ```sh
-bun run setup            # also installs the browser for the browser tests, see step 1
+bun run setup            # also installs the browser for the browser tests
 bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
 bun run test             # client 2,030, compiler 1,099, server 595
 bun run test:prod        # 618 pass
 ```
 
-If the client count is lower than 2,030, tests are missing even though the run says it passed.
+A run fails if tests are missing from it, for example because the browser isn't installed.
 
 ## Steps, in the order I would do them
 
-### 1. Make the scoreboard fail when tests don't run
-
-`bun run test` exits 0 when a suite's setup fails. With Playwright's browser missing, all
-tests of `runtime-browser` are skipped, the client total drops, and the run passes. That happened
-again right before the move to 5.63.0, whose Playwright needs another build of Chromium.
-
-`onTestRunEnd` in `harness/reporter.ts` counts a test that upstream passes as failing if it is
-absent from the run. It should do the same if it is there but `skipped`, unless it is out of
-scope. To check the fix: `PLAYWRIGHT_BROWSERS_PATH=/nonexistent bun run test` passes today, and
-should fail.
-
-### 2. Bring the Vite plugin into the repo, and have it run the syntax check
+### 1. Bring the Vite plugin into the repo, and have it run the syntax check
 
 Under SvelteKit the app calls Svelte's compiler directly, so nothing rejects unsupported syntax:
 
@@ -68,7 +57,7 @@ The browser scenarios for the demo app are in `playground/sveltekit/e2e` (`sh e2
 They pass on 5.63.0 in dev and as a build, apart from the differences that README.md lists. The
 app itself still has `"svelte": "5.59.1"` in its `package.json`, which has to become `5.63.0`.
 
-### 3. Keep up with Svelte
+### 2. Keep up with Svelte
 
 5.63.0 is done. For the next update, what `bun run upstream:update` does not tell you:
 
@@ -87,7 +76,7 @@ app itself still has `"svelte": "5.59.1"` in its `package.json`, which has to be
 `proxy_selection` for each, for the case that it is `multiple`, and that needs the state proxy.
 `ASYNC_REDUCTIONS.md` is about 5.59.1 and says so. It can stay as it is.
 
-### 4. Make it installable
+### 3. Make it installable
 
 - `package.json` is `private`, has version `0.0.0` and no `dependencies`. The runtime needs
   `esm-env`, which is a dev dependency now.
@@ -100,7 +89,7 @@ app itself still has `"svelte": "5.59.1"` in its `package.json`, which has to be
 - If the runtime is built too, measure the result. The small sizes depend on module-level flags
   and `/* @__PURE__ */` comments that a build step can destroy.
 
-### 5. Finish the docs
+### 4. Finish the docs
 
 - A README section on SvelteKit: the plugin, `compilerOptions.runes: true`, the pinned version.
 - Events: handlers run before native listeners added further up, and `stopPropagation` stops
