@@ -4,15 +4,13 @@
  * `$:`, `$$props`), what needs `experimental.async` (`await` in markup and at the top level of
  * a component) and what selects a custom renderer.
  *
- * It works from the AST of Svelte's own parser. `src/compiler/index.ts` runs it on every
- * component that it compiles, and `check/cli.ts` on the files of a project, for where
- * svelte-lite's compiler entry point is not the one that is called (SvelteKit, for one, calls
- * Svelte's).
+ * It works from the AST of Svelte's own parser, which the caller passes. `src/compiler/index.ts`
+ * runs it on every component that it compiles, and where that is not the compiler that is called
+ * (SvelteKit, for one, calls Svelte's) `vite/index.ts` does, and `check/cli.ts` on the files of
+ * a project.
  *
  * The rules are the table `RULES`: adding one is adding an entry.
  */
-import { parse } from '../src/compiler/index.ts';
-
 /** Why svelte-lite does not support it */
 export type Kind = 'deprecated' | 'legacy' | 'async' | 'custom renderer';
 
@@ -37,6 +35,11 @@ export interface Finding {
 }
 
 export interface CheckOptions {
+	/**
+	 * `parse` of `svelte/compiler`. Not imported here, because in an app it is to be the one of
+	 * the compiler that the app uses, and not this repo's
+	 */
+	parse: (source: string, options: { modern: true; filename?: string }) => unknown;
 	/** For the file's line and column numbers, and the advice about `<svelte:self>` */
 	filename?: string;
 	/**
@@ -448,14 +451,14 @@ function locator(source: string) {
 }
 
 /** The syntax in `source`, a component, that svelte-lite does not support, in order */
-export function check(source: string, options: CheckOptions = {}): Finding[] {
+export function check(source: string, options: CheckOptions): Finding[] {
 	const locate = locator(source);
 	const findings: Finding[] = [];
 
 	let root: any;
 
 	try {
-		root = parse(source, { modern: true, filename: options.filename } as any);
+		root = options.parse(source, { modern: true, filename: options.filename });
 	} catch (error: any) {
 		const start: number = error.position?.[0] ?? 0;
 		return [

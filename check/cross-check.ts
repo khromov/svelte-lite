@@ -12,7 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { compile } from '../vendor/svelte/packages/svelte/src/compiler/index.js';
+import { compile, parse } from '../vendor/svelte/packages/svelte/src/compiler/index.js';
 import { ROOT, UPSTREAM_TESTS } from '../harness/paths.ts';
 import { check, type Finding } from './index.ts';
 
@@ -109,7 +109,7 @@ for (const file of files) {
 	const relative = path.relative(UPSTREAM_TESTS, file);
 
 	const started = performance.now();
-	const findings = check(source, { filename: file, customElement: custom_element });
+	const findings = check(source, { parse, filename: file, customElement: custom_element });
 	check_time += performance.now() - started;
 
 	const signals: Signal[] = [];

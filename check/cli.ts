@@ -11,6 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { parse } from '../src/compiler/index.ts';
 import { check } from './index.ts';
 
 const args = process.argv.slice(2);
@@ -50,7 +51,7 @@ for (const target of targets) {
 	for (const file of stat.isDirectory() ? svelte_files(target) : [target]) {
 		files += 1;
 
-		for (const finding of check(fs.readFileSync(file, 'utf8'), { filename: file, customElement: custom_element })) {
+		for (const finding of check(fs.readFileSync(file, 'utf8'), { parse, filename: file, customElement: custom_element })) {
 			findings += 1;
 			console.log(`${file}:${finding.line}:${finding.column + 1}  ${finding.found}: ${finding.instead}`);
 		}

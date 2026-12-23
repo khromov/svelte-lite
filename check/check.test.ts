@@ -3,8 +3,11 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { compile } from '../src/compiler/index.ts';
-import { RULES, check } from './index.ts';
+import { compile, parse } from '../src/compiler/index.ts';
+import { RULES, check as run_check, type CheckOptions } from './index.ts';
+
+const check = (source: string, options: Partial<CheckOptions> = {}) =>
+	run_check(source, { parse, ...options });
 
 /** The rules that find something in `source` */
 const rules = (source: string, options = {}) => check(source, options).map((finding) => finding.rule);

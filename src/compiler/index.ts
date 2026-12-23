@@ -1,7 +1,7 @@
 // The compiler is Svelte's own, unmodified: it never reaches the browser. svelte-lite
 // only narrows what it accepts, so that an unsupported feature fails when compiling
 // instead of at some later point in the browser.
-import { compile as svelte_compile } from '../../vendor/svelte/packages/svelte/src/compiler/index.js';
+import { compile as svelte_compile, parse } from '../../vendor/svelte/packages/svelte/src/compiler/index.js';
 import { check, describe } from '../../check/index.ts';
 import { unsupported } from '../unsupported.ts';
 
@@ -26,6 +26,7 @@ export const compile: typeof svelte_compile = (source, options) => {
 	const filename = options?.filename;
 	const custom_element = options?.customElement;
 	const [finding] = check(source, {
+		parse,
 		filename,
 		// the client already failed above if it was on
 		async: !!options?.experimental?.async,
