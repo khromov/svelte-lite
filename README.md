@@ -30,7 +30,7 @@ for the browser tests.
 | `bun run test:upstream` | The same suite against Svelte itself, as a control and baseline |
 | `bun run test:prod` | Runs the samples of the main runtime suite as production bundles (`--minify` adds terser) |
 | `bun run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `bun test` | Unit tests of the harness and of the syntax check, and the regression tests in `tests/` |
+| `bun test` | Unit tests of the harness, the syntax check and the Vite plugin, and the regression tests in `tests/` |
 | `bun run check` | Type-checks this repo's own code |
 | `bun run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `bun check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |

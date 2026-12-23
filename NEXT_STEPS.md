@@ -25,37 +25,35 @@ A run fails if tests are missing from it, for example because the browser isn't 
 
 ## Steps, in the order I would do them
 
-### 1. Bring the Vite plugin into the repo, and have it run the syntax check
+### 1. Have the Vite plugin run the syntax check
+
+`vite/index.ts` is the plugin that puts svelte-lite under an app. For the browser only, it sends
+`svelte` and `svelte/*` to our entry points, and fails on the flags of features that are left out
+and on a second runtime. `vite/vite.test.ts` covers that.
 
 Under SvelteKit the app calls Svelte's compiler directly, so nothing rejects unsupported syntax:
 
 - `on:x|preventDefault` and other removed helpers get a bundler warning, then throw in the browser.
 - `let:` passes `undefined`, and `on:` on a component is never called. Neither says anything.
-- `on:click`, `<slot>` and `<svelte:component>` happen to work.
+- `on:click`, `<slot>` and `<svelte:component>` happen to work. The owner decided that they are
+  errors as well, like when compiling through `src/compiler/index.ts`.
 
-The plugin that puts svelte-lite under an app is `playground/sveltekit/vite-plugin-svelte-lite.ts`.
-**`playground/` is not in git**, so it only exists on the owner's machine. If you don't have it,
-it does this, for the client environment only:
+To do, none of it tried unless it says so:
 
-- resolves `svelte` and `svelte/*` to the `browser` (or `default`) entry in our `package.json`
-- fails on `svelte/internal/flags/{legacy,async,custom-renderer}`, naming the importer
-- fails if a file from `node_modules/svelte` is loaded, which would be a second runtime
-- resolves `esm-env` from the app (and `clsx`, which the runtime no longer uses)
-- sets `optimizeDeps.exclude: ['svelte']` before vite-plugin-svelte's `config` hook reads it, a
-  `cacheDir` of its own, and `server.fs.allow` for our `src/`
-
-To do: move it into the repo with tests, call `check()` from `check/index.ts` in a `transform`
-hook, and turn `MISSING_EXPORT` from `svelte/internal/client` into an error as a second net.
-
-Things I expect to need thought, none of them tried:
-
-- Preprocessed components (mdsvex, SCSS): the source has to be checked after preprocessing.
-- In dev, libraries from `node_modules` are pre-bundled and may never reach `transform`.
-- `check/index.ts` parses with the compiler in `vendor/`. In an app it should use the app's.
+- `check/index.ts` parses with the compiler in `vendor/`. In an app it should use the app's, so
+  let the caller pass the parser. The plugin should also refuse a Svelte that isn't the pinned one.
+- Components have to be checked after preprocessing (mdsvex, SCSS). vite-plugin-svelte does that
+  in a plugin with `enforce: 'pre'` and compiles in one without, so a second plugin of ours
+  without `enforce`, listed before `sveltekit()`, should see the result.
+- In dev, libraries from `node_modules` are pre-bundled and never reach `transform`. The check
+  has to be added to `optimizeDeps.rolldownOptions.plugins`, as vite-plugin-svelte does.
+- As a second net for builds, turn the warning about a helper that `svelte/internal/client` lacks
+  into an error. Compiled components use `import * as $`, for which Vite 8 has the code
+  `IMPORT_IS_UNDEFINED` (tried). `MISSING_EXPORT` is what a named import gets.
 
 The browser scenarios for the demo app are in `playground/sveltekit/e2e` (`sh e2e/run-all.sh`).
-They pass on 5.63.0 in dev and as a build, apart from the differences that README.md lists. The
-app itself still has `"svelte": "5.59.1"` in its `package.json`, which has to become `5.63.0`.
+**`playground/` is not in git**, so they only exist on the owner's machine. They pass on 5.63.0 in
+dev and as a build, apart from the differences that README.md lists.
 
 ### 2. Keep up with Svelte
 

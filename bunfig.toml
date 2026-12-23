@@ -1,5 +1,6 @@
 [test]
-# `bun test` runs the unit tests of the harness and of the syntax check. The upstream Svelte
-# suite under vendor/ is vitest-based and runs through `bun run test`.
+# `bun test` runs the unit tests of the harness, the syntax check and the Vite plugin, and the
+# regression tests. The upstream Svelte suite under vendor/ is vitest-based and runs through
+# `bun run test`.
 root = "."
 pathIgnorePatterns = ["vendor/**", "node_modules/**", "playground/**", ".claude/**"]

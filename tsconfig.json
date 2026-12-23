@@ -28,6 +28,7 @@
 		"harness",
 		"scripts",
 		"tests",
+		"vite",
 		"vitest.config.ts"
 	]
 }

@@ -18,7 +18,7 @@ bun run test runtime-runes                     # one suite
 FILTER=each-updates bun run test runtime-runes # one sample, with full errors
 FILTER=/each/ bun run test                     # every sample matching a pattern
 
-bun test                                       # unit tests of harness/ and check/, and tests/
+bun test                                       # unit tests of harness/, check/ and vite/, and tests/
 bun test harness -t 'svelte/legacy'            # some of them, by name
 bun run check                                  # tsc
 bun run test:types                             # Svelte's type tests
