@@ -81,6 +81,17 @@ interface Rule {
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
+/** Whether `node` is a function with a parameter `$derived`, which is not the rune then */
+function shadows_derived(node: Node): boolean {
+	let found = false;
+
+	for (const param of FUNCTIONS.has(node.type) ? node.params : []) {
+		walk(param, [], ({ type, name }) => (found ||= type === 'Identifier' && name === '$derived'));
+	}
+
+	return found;
+}
+
 /**
  * Whether an `await` at `context.path` suspends the component, for which it needs
  * `experimental.async`: at the top level of its script, in markup, or in a `$derived(...)`,
@@ -92,7 +103,7 @@ function suspends_component({ path, region }: Context): boolean {
 
 		if (node.type === 'CallExpression') {
 			const callee = node.callee.type === 'MemberExpression' ? node.callee.object : node.callee;
-			if (callee.name === '$derived') return true;
+			if (callee.name === '$derived') return !path.some(shadows_derived);
 		}
 	}
 

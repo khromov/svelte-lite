@@ -162,6 +162,8 @@ const cases: Record<string, { found: string[]; fine: string[] }> = {
 		fine: [
 			`<script module>let x = await fetch('a');</script>`,
 			`<script>async function f() { await 1 }</script>`,
+			`<script>async function f($derived, p) { return $derived(await p); }</script>`,
+			`<script>async function f({ $derived }, p) { return $derived.deep(await p); }</script>`,
 			`<script>let p = Promise.resolve(1);</script><button onclick={async () => await p}>x</button>`,
 			`<script>let p = Promise.resolve(1); let d = $derived.by(async () => await p);</script>`,
 			`<script>let p = Promise.resolve(1);</script>{#await p}x{:then v}{v}{/await}`
