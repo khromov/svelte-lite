@@ -155,7 +155,9 @@ const cases: Record<string, { found: string[]; fine: string[] }> = {
 			`<script>let p = Promise.resolve(1);</script>{await p}`,
 			`<script>let p = Promise.resolve(1);</script><div title={await p}></div>`,
 			`<script>let p = Promise.resolve([]);</script>{#each await p as x}{x}{/each}`,
-			`<script>let p = Promise.resolve(1);</script>{#snippet s()}{await p}{/snippet}`
+			`<script>let p = Promise.resolve(1);</script>{#snippet s()}{await p}{/snippet}`,
+			`<script>async function f(p) { const d = $derived(await p); return () => d; }</script>`,
+			`<script>async function f(p) { const d = $derived.deep(await p); return () => d; }</script>`
 		],
 		fine: [
 			`<script module>let x = await fetch('a');</script>`,
@@ -163,6 +165,14 @@ const cases: Record<string, { found: string[]; fine: string[] }> = {
 			`<script>let p = Promise.resolve(1);</script><button onclick={async () => await p}>x</button>`,
 			`<script>let p = Promise.resolve(1); let d = $derived.by(async () => await p);</script>`,
 			`<script>let p = Promise.resolve(1);</script>{#await p}x{:then v}{v}{/await}`
+		]
+	},
+	for_await: {
+		found: [`<script>let xs = []; for await (const x of xs) console.log(x);</script>`],
+		fine: [
+			`<script>let xs = []; for (const x of xs) console.log(x);</script>`,
+			`<script>async function f(xs) { for await (const x of xs) console.log(x); }</script>`,
+			`<script module>for await (const x of []) console.log(x);</script>`
 		]
 	},
 	options_custom_renderer: {

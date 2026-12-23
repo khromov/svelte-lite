@@ -81,6 +81,24 @@ interface Rule {
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
+/**
+ * Whether an `await` at `context.path` suspends the component, for which it needs
+ * `experimental.async`: at the top level of its script, in markup, or in a `$derived(...)`,
+ * which can also be inside an async function
+ */
+function suspends_component({ path, region }: Context): boolean {
+	for (const node of path.toReversed()) {
+		if (FUNCTIONS.has(node.type)) return false;
+
+		if (node.type === 'CallExpression') {
+			const callee = node.callee.type === 'MemberExpression' ? node.callee.object : node.callee;
+			if (callee.name === '$derived') return true;
+		}
+	}
+
+	return region === 'instance' || region === 'template';
+}
+
 const ELEMENTS = new Set(['RegularElement', 'SvelteElement']);
 
 /** The special elements that `on:` can listen on as well */
@@ -343,17 +361,22 @@ export const RULES: Rule[] = [
 		code: 'await_expression',
 		kind: 'async',
 		node: 'AwaitExpression',
-		// at the top level of the component's script, or in markup, and not inside a function
-		when: (_, context) =>
-			!context.async &&
-			(context.region === 'instance' || context.region === 'template') &&
-			!context.path.some((node) => FUNCTIONS.has(node.type)),
+		when: (_, context) => !context.async && suspends_component(context),
 		found: (_, context) =>
 			context.region === 'template'
 				? '`await` in markup, which needs `experimental.async`'
 				: '`await` at the top level of a component, which needs `experimental.async`',
 		instead: () =>
 			'use an `{#await}` block, or load the data in an `$effect` (or outside the component)'
+	},
+
+	{
+		code: 'for_await',
+		kind: 'async',
+		node: 'ForOfStatement',
+		when: (node, context) => node.await && !context.async && suspends_component(context),
+		found: () => '`for await` at the top level of a component, which needs `experimental.async`',
+		instead: () => 'use it in an `$effect` (or outside the component)'
 	},
 
 	// ---------------------------------------------------------------- custom renderers

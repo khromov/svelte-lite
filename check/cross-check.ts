@@ -3,7 +3,8 @@
  * suite. The check should find something exactly where the compiler, in runes mode and
  * without `experimental.async`, warns about deprecated syntax or fails on syntax that only
  * legacy mode has or that needs `experimental.async` (or a custom renderer), at the same
- * positions. Some syntax is deprecated without the compiler warning about it; those rules
+ * positions. What Svelte deprecated and svelte-lite supports nevertheless is in
+ * `STILL_SUPPORTED`, and reported apart. Some syntax is deprecated without the compiler warning about it; those rules
  * are listed in `SILENT` and reported apart.
  *
  *   bun check/cross-check.ts            the summary
@@ -17,6 +18,18 @@ import { check, type Finding } from './index.ts';
 
 /** Warnings of the compiler about deprecated syntax */
 const is_deprecation = (code: string) => code.endsWith('_deprecated') || code.startsWith('options_deprecated_');
+
+/**
+ * What Svelte deprecated and svelte-lite still supports, so that the check has nothing to say
+ * about it. (`<slot>` and `$$slots` are what a custom element renders its light DOM children with)
+ */
+const STILL_SUPPORTED = new Set([
+	'action_deprecated',
+	'class_directive_deprecated',
+	'const_tag_deprecated',
+	'debug_tag_deprecated',
+	'slots_deprecated'
+]);
 
 /** Errors of the compiler, in runes mode, about syntax of legacy mode, `await` and custom renderers */
 const GATED_ERRORS = new Set([
@@ -85,6 +98,7 @@ const gaps = new Map<string, string[]>();
 const after_error = new Map<string, number>();
 const in_legacy_mode = new Map<string, string[]>();
 const ignored = new Map<string, string[]>();
+const supported = new Map<string, number>();
 const stopped: Record<string, string[]> = {};
 
 const push = <T>(map: Map<string, T[]>, key: string, value: T) => map.set(key, [...(map.get(key) ?? []), value]);
@@ -110,7 +124,12 @@ for (const file of files) {
 			generate: 'client',
 			customElement: custom_element,
 			warningFilter(warning) {
-				if (is_deprecation(warning.code)) signals.push({ code: warning.code, start: warning.position![0] });
+				if (STILL_SUPPORTED.has(warning.code)) {
+					supported.set(warning.code, (supported.get(warning.code) ?? 0) + 1);
+				} else if (is_deprecation(warning.code)) {
+					signals.push({ code: warning.code, start: warning.position![0] });
+				}
+
 				return true;
 			}
 		});
@@ -197,6 +216,9 @@ for (const [rule, entries] of [...in_legacy_mode].sort()) console.log(`  ${Strin
 
 console.log('\nFindings in a component on which the compiler failed elsewhere first, which it did not get to:');
 for (const [rule, n] of [...after_error].sort()) console.log(`  ${String(n).padStart(5)}  ${rule}`);
+
+console.log('\nWarnings about deprecated syntax that svelte-lite supports (see STILL_SUPPORTED):');
+for (const [code, n] of [...supported].sort()) console.log(`  ${String(n).padStart(5)}  ${code}`);
 
 console.log('\nDisagreements: findings where the compiler says nothing:');
 if (extra.size === 0) console.log('  none');
