@@ -68,7 +68,7 @@ Gzipped, against Svelte 5.63.0:
 | A keyed list | 5,676 B | 12,886 B | −56% |
 | An element with spread attributes | 6,375 B | 14,812 B | −57% |
 | A TodoMVC-style app, three components | 8,467 B | 16,715 B | −49% |
-| The same with a transition and an animation | 10,869 B | 18,583 B | −42% |
+| The same with a transition and an animation | 10,870 B | 18,583 B | −42% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
@@ -203,9 +203,6 @@ that any one of them can be reverted.
 - **Events are not delegated.** `onclick={...}` is a listener on its own element. Handlers
   run in the browser's order, and there is one listener per element instead of one per root,
   which matters in very long lists.
-- A handler written as an attribute runs before the listener of a `bind:` on the same element.
-  `<input bind:checked={on} onchange={() => use(on)}>` sees `on` as it was before the change.
-  Read `event.currentTarget.checked` instead.
 
 **Spread attributes**
 

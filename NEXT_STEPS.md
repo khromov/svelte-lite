@@ -7,7 +7,7 @@ what they don't.
 ## Where things stand
 
 The client runtime is finished and works. The compiler and the server runtime are Svelte's.
-All 3,724 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
+All 3,726 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
 build. It can't be installed as a package yet. It is pinned to the release of Svelte 5.63.0, and
 an app has to pin `svelte` to exactly that version: the runtime only fits the compiler it was
 written for.
@@ -17,8 +17,8 @@ Before you start:
 ```sh
 bun run setup            # also installs the browser for the browser tests
 bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
-bun run test             # client 2,030, compiler 1,099, server 595
-bun run test:prod        # 618 pass
+bun run test             # client 2,032, compiler 1,099, server 595
+bun run test:prod        # 619 pass
 ```
 
 A run fails if tests are missing from it, for example because the browser isn't installed.
@@ -102,16 +102,13 @@ app itself still has `"svelte": "5.59.1"` in its `package.json`, which has to be
 
 Don't settle these yourself.
 
-1. **`onchange` next to `bind:checked`.** The handler sees the old value, where Svelte's sees
-   the new one. Passing `true` as the third argument of `addEventListener` in
-   `listen_to_event_and_reset_event` (`bindings/shared.ts`) fixes it. I tried it: 1 byte, the
-   whole suite passes, and `event-attribute-after-binding` is back in scope. I'd take it.
-2. **Event delegation.** Matching Svelte's event order fully means bringing it back, at 500 to
-   700 bytes in every app. `a4f3f17` removed it.
-3. **`use:`, `class:`, `{@const}` and `{@debug}`.** Svelte deprecated them in 5.62 and 5.63, along
-   with legacy mode as a whole. So far everything deprecated was removed, but these are in wide
-   use, so they still work and the syntax check says nothing about them. `check/cross-check.ts`
-   lists them in `STILL_SUPPORTED`.
+- **Event delegation.** Matching Svelte's event order fully means bringing it back, at 500 to
+  700 bytes in every app. `a4f3f17` removed it.
+
+Settled for now, on 23 December 2026: `use:`, `class:`, `{@const}` and `{@debug}` stay. Svelte
+deprecated them in 5.62 and 5.63, along with legacy mode as a whole, and so far everything
+deprecated was removed, but these are in wide use. They work, and the syntax check says nothing
+about them. `check/cross-check.ts` lists them in `STILL_SUPPORTED`.
 
 ## Not tested
 

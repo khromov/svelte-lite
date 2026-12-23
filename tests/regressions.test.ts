@@ -25,6 +25,39 @@ interface Case {
 }
 
 const cases: Record<string, Case> = {
+	'a handler next to a `bind:` sees the new value': {
+		files: {
+			'App.svelte': `
+				<script>
+					let text = $state('a');
+					let choice = $state('a');
+					let html = $state('a');
+					let content = $state('a');
+					const rest = () => ({});
+
+					function change(id, event, property) {
+						const node = document.getElementById(id);
+						node[property] = 'b';
+						node.dispatchEvent(new Event(event, { bubbles: true }));
+					}
+				</script>
+				<button onclick={() => {
+					change('text', 'input', 'value');
+					change('choice', 'change', 'value');
+					change('html', 'input', 'innerHTML');
+					change('content', 'input', 'textContent');
+				}}>change</button>
+				<input id="text" oninput={() => console.log('text', text)} {...rest()} bind:value={text}>
+				<select id="choice" onchange={() => console.log('choice', choice)} bind:value={choice}>
+					<option>a</option><option>b</option>
+				</select>
+				<div id="html" contenteditable="true" oninput={() => console.log('html', html)} bind:innerHTML={html}></div>
+				<div id="content" contenteditable="true" oninput={() => console.log('content', content)} bind:textContent={content}></div>`
+		},
+		steps: ['button'],
+		logs: ['text', 'b', 'choice', 'b', 'html', 'b', 'content', 'b']
+	},
+
 	'the `update` of an action sees the DOM of the same change': {
 		files: {
 			'App.svelte': `

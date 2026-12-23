@@ -7,9 +7,14 @@ export function bind_content_editable(
 	get: () => unknown,
 	set: (value: unknown) => void = get
 ): void {
-	element.addEventListener('input', () => {
-		set(element[property]);
-	});
+	// capturing, for the reason given at `listen_to_event_and_reset_event`
+	element.addEventListener(
+		'input',
+		() => {
+			set(element[property]);
+		},
+		true
+	);
 
 	render_effect(() => {
 		var value = get();

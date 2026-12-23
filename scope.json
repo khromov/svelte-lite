@@ -254,7 +254,6 @@
 			"effects-order": "on-directive",
 			"event-arguments": "on-directive",
 			"event-arguments-2": "on-directive",
-			"event-attribute-after-binding": "delegation",
 			"event-attribute-delegation-4": "event-forwarding",
 			"event-attribute-delegation-5": "delegation",
 			"event-attribute-spread-collision": "event-forwarding",

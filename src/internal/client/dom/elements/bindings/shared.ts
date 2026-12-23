@@ -56,13 +56,17 @@ export function without_reactive_context<T>(fn: () => T): T {
  * handler of a binding does both: it is called with `true` for a reset, a tick after the
  * event, when the elements of the form have their defaults again. No reaction is running
  * then, which an event that is dispatched from an effect cannot be sure of
+ *
+ * The listener is a capturing one, so that it runs before a handler on the same element, which
+ * has been added already if it is an attribute. That handler should see the new value, as it
+ * does in Svelte, where it is delegated
  */
 export function listen_to_event_and_reset_event(
 	element: HTMLElement & { [FORM_RESET_HANDLER]?: () => void },
 	event: string,
 	handler: (is_reset?: true) => void
 ): void {
-	element.addEventListener(event, () => without_reactive_context(handler));
+	element.addEventListener(event, () => without_reactive_context(handler), true);
 
 	// The element has a reset handler already if it is a checkbox with both `bind:group` and
 	// `bind:checked`, or an input that `remove_input_defaults` looks after while hydrating
