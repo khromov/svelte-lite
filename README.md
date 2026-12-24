@@ -32,7 +32,7 @@ for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engin
 | `npm run test:upstream` | The same suite against Svelte itself, as a control and baseline |
 | `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --rolldown` builds them as Vite 8 does, `-- --minify` adds terser) |
 | `npm run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
+| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/`. The sites and one of the regression cases run in the browser that `npm run setup` installs |
 | `npm run check` | Type-checks this repo's own code |
 | `npm run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `node check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
@@ -501,7 +501,7 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `compat/` | Shims for the Svelte internals that tests import |
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
-| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for, in jsdom or in the headless browser. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
+| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for, in jsdom or in the headless browser. And hydration of production builds, by both bundlers. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
 | `realworld/` | Four SvelteKit sites that `npm run test:unit` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |
