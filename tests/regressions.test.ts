@@ -538,6 +538,34 @@ const cases: Record<string, Case> = {
 		logs: ['effect', 1, 0, 'effect', 2, 0, 'effect', 3, 0, 'cleanup', 1, 'cleanup', 2, 'cleanup', 3]
 	},
 
+	'an `xlink:` attribute is in its namespace, also when its name comes from a spread': {
+		files: {
+			'App.svelte': `
+				<script>
+					let href = $state('#a');
+					let rest = $derived({ 'xlink:href': href === '#c' ? null : href, x: 1 });
+					const ns = 'http://www.w3.org/1999/xlink';
+					const read = (id) => {
+						const node = document.getElementById(id);
+						console.log(node.getAttributeNS(ns, 'href'), node.getAttribute('xlink:href'));
+					};
+				</script>
+				<button onclick={() => (href = href === '#a' ? '#b' : '#c')}>change</button>
+				<i onclick={() => { read('static'); read('dynamic'); read('spread'); }}>read</i>
+				<svg>
+					<use id="static" xlink:href="#a" />
+					<use id="dynamic" xlink:href={href} />
+					<use id="spread" {...rest} />
+				</svg>`
+		},
+		steps: ['i', 'button', 'i', 'button', 'i'],
+		logs: [
+			...['#a', '#a', '#a', '#a', '#a', '#a'],
+			...['#a', '#a', '#b', '#b', '#b', '#b'],
+			...['#a', '#a', '#c', '#c', null, null]
+		]
+	},
+
 	// (jsdom does not take `margin-top` out of `margin: 1em` when the property is removed, which is
 	// what a browser does, and does not let `!important` win)
 	'a `style:` directive takes out the declaration of its property in the attribute, and no more': {

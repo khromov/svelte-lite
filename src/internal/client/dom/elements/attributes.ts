@@ -24,7 +24,6 @@ import {
 	set_active_reaction
 } from '../../runtime.ts';
 import * as w from '../../warnings.ts';
-import { set_attribute as set_attribute_op } from '../operations.ts';
 import { queue_micro_task } from '../task.ts';
 import { attach } from './attachments.ts';
 import {
@@ -222,12 +221,29 @@ export function set_attribute(
 			previous === String(value)
 		)
 	) {
-		set_attribute_op(element, attribute, value);
+		// (Svelte looks for `xlink:` in the name here and sets such an attribute in its namespace.
+		// The compiler has `set_xlink_attribute` called for those, so only what gets a name at
+		// runtime has to look: a spread and a custom element)
+		element.setAttribute(attribute, value);
 	}
 }
 
 export function set_xlink_attribute(dom: Element, attribute: string, value: string): void {
 	dom.setAttributeNS('http://www.w3.org/1999/xlink', attribute, value);
+}
+
+/** `set_attribute` for a name that is only known at runtime, which can be `xlink:href` */
+function set_attribute_or_xlink(
+	element: Element,
+	attribute: string,
+	value: any,
+	skip_warning?: boolean
+): void {
+	if (attribute.startsWith('xlink:') && value != null) {
+		set_xlink_attribute(element, attribute, value);
+	} else {
+		set_attribute(element, attribute, value, skip_warning);
+	}
 }
 
 export function set_custom_element_data(node: HTMLElement, prop: string, value: any): void {
@@ -267,7 +283,7 @@ export function set_custom_element_data(node: HTMLElement, prop: string, value: 
 			// We did getters etc checks already, stringify before passing to set_attribute
 			// to ensure it doesn't invoke the same logic again, and potentially populating
 			// the setters cache too early.
-			set_attribute(node, prop, value == null ? value : String(value));
+			set_attribute_or_xlink(node, prop, value == null ? value : String(value));
 		}
 	} finally {
 		set_active_reaction(previous_reaction);
@@ -473,7 +489,7 @@ function set_attributes(
 					if (name in attributes) attributes[name] = UNINITIALIZED;
 				}
 			} else if (typeof value !== 'function') {
-				set_attribute(element, name, value, skip_warning);
+				set_attribute_or_xlink(element, name, value, skip_warning);
 			}
 		}
 	}
