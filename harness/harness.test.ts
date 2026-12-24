@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import type { BuildOptions, BuildResult } from 'esbuild';
 import fs from 'node:fs';
 import os from 'node:os';

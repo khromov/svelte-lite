@@ -37,9 +37,9 @@ jobs:
       - uses: ./.github/actions/setup
       # if this fails, the engine or harness/browsers.ts is the problem, and not svelte-lite
       - name: Svelte, as the control
-        run: bun run test:upstream runtime-browser
+        run: npm run test:upstream runtime-browser
       - name: svelte-lite
-        run: bun run test runtime-browser
+        run: npm run test runtime-browser
 
   suite:
     name: Whole suite
@@ -55,11 +55,11 @@ jobs:
       - uses: ./.github/actions/setup
       # also what the next two go by: a test that Svelte passes has to run and pass here
       - name: Svelte, as the baseline
-        run: bun run test:upstream
+        run: npm run test:upstream
       - name: svelte-lite
-        run: bun run test
+        run: npm run test
       - name: Samples as production bundles
-        run: bun run test:prod
+        run: npm run test:prod
 
   checks:
     name: Checks
@@ -74,12 +74,12 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Types of this repo
-        run: bun run check
+        run: npm run check
       - name: Unit and regression tests
-        run: bun test
+        run: npm run test:unit
       - name: Regression tests, against Svelte
-        run: SVELTE_IMPL=upstream bun test tests
+        run: SVELTE_IMPL=upstream npm run test:unit tests
       - name: Svelte's type tests
-        run: bun run test:types
+        run: npm run test:types
       - name: Syntax check, against Svelte's compiler
-        run: bun check/cross-check.ts
+        run: node check/cross-check.ts

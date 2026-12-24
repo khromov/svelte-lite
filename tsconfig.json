@@ -9,12 +9,13 @@
 			"dom.iterable"
 		],
 		"types": [
-			"bun"
+			"node"
 		],
 		"strict": true,
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
 		"verbatimModuleSyntax": true,
+		"erasableSyntaxOnly": true,
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
 		"noErrorTruncation": true,
@@ -29,6 +30,7 @@
 		"scripts",
 		"tests",
 		"vite",
-		"vitest.config.ts"
+		"vitest.config.ts",
+		"vitest.unit.config.ts"
 	]
 }

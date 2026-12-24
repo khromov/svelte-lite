@@ -2,11 +2,12 @@
  * Works out which modules of upstream's `src/` the upstream tests import, and which
  * names they use from each, then checks that against the shims in compat/.
  *
- *   bun run compat:audit              report missing shims and missing exports
- *   bun run compat:audit --scaffold   also create the shim files that are missing
+ *   npm run compat:audit                 report missing shims and missing exports
+ *   npm run compat:audit -- --scaffold   also create the shim files that are missing
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { globSync } from 'tinyglobby';
 import ts from 'typescript';
 import { COMPAT, ROOT, UPSTREAM_PKG, UPSTREAM_SRC, UPSTREAM_TESTS } from '../harness/paths.ts';
 import { is_reused, read_package, to_compat, to_own, upstream_src_target } from '../harness/resolve.ts';
@@ -125,8 +126,8 @@ function create_shim(upstream_file: string, shim: string) {
 }
 
 const sources = [
-	...new Bun.Glob('**/*.{js,ts}').scanSync({ cwd: UPSTREAM_TESTS, absolute: true }),
-	...new Bun.Glob('**/*.test.ts').scanSync({ cwd: UPSTREAM_SRC, absolute: true })
+	...globSync('**/*.{js,ts}', { cwd: UPSTREAM_TESTS, absolute: true }),
+	...globSync('**/*.test.ts', { cwd: UPSTREAM_SRC, absolute: true })
 ];
 
 for (const file of sources) {
@@ -179,7 +180,7 @@ for (const [file, shim] of shims) {
 }
 
 const existing = fs.existsSync(COMPAT)
-	? [...new Bun.Glob('**/*.ts').scanSync({ cwd: COMPAT, absolute: true })]
+	? [...globSync('**/*.ts', { cwd: COMPAT, absolute: true })]
 	: [];
 const unused = existing.filter((file) => !present.includes(file));
 
@@ -197,6 +198,6 @@ if (unused.length > 0) {
 // a missing file stops every test that imports it from loading, missing exports
 // only fail the tests that use them
 if (missing_files > 0) {
-	console.log('Run `bun run compat:audit --scaffold` to create the missing files');
+	console.log('Run `npm run compat:audit -- --scaffold` to create the missing files');
 	process.exit(1);
 }

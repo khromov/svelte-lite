@@ -11,8 +11,8 @@
  * A statement that declares something with what is left out takes the statements that use
  * that declaration with it.
  *
- *   bun run test:types          counts per file and the most common errors
- *   bun run test:types --all    every error
+ *   npm run test:types             counts per file and the most common errors
+ *   npm run test:types -- --all    every error
  */
 import path from 'node:path';
 import ts from 'typescript';
@@ -84,7 +84,7 @@ if (impl === 'lite') {
 
 		throw new HarnessError(
 			`Type tests picked up real Svelte, which only the compiler and the server runtime ` +
-				`may come from. \`bun run borrowed\` lists the modules that still re-export it.` +
+				`may come from. \`npm run borrowed\` lists the modules that still re-export it.` +
 				shown.join('') +
 				more
 		);

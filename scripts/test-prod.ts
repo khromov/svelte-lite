@@ -2,17 +2,17 @@
  * Runs samples of Svelte's runtime-runes suite the way an app ships them. The suite loads the
  * runtime module by module, with `DEV` on and every sample in the same instance of it, so a
  * flag that a bundler would fold is never folded there. Here each sample is compiled with
- * `dev: false`, bundled the way `bun run size` does (rollup with tree-shaking, `DEV` off) and
+ * `dev: false`, bundled the way `npm run size` does (rollup with tree-shaking, `DEV` off) and
  * run in a jsdom window of its own, against the `html` and the `test()` of its `_config.js`.
  *
- *   bun run test:prod                  every sample that can be run this way
- *   bun run test:prod each-keyed bind  the sample of that name, or else all with it in their name
- *   bun run test:prod --minify         minified with terser as well, as an app would be (slower)
- *   bun run test:prod --jobs=2         in this many processes
- *   bun run test:prod --dev            with `DEV` left on, to tell whether a sample fails because
+ *   npm run test:prod                  every sample that can be run this way
+ *   npm run test:prod each-keyed bind  the sample of that name, or else all with it in their name
+ *   npm run test:prod -- --minify      minified with terser as well, as an app would be (slower)
+ *   npm run test:prod -- --jobs=2      in this many processes
+ *   npm run test:prod -- --dev         with `DEV` left on, to tell whether a sample fails because
  *                                      it is bundled or because of what production leaves out
- *   bun run test:prod --no-cache       parsing the runtime again for every sample
- *   SVELTE_IMPL=upstream bun run test:prod   the same for Svelte itself, as a control: a sample
+ *   npm run test:prod -- --no-cache    parsing the runtime again for every sample
+ *   SVELTE_IMPL=upstream npm run test:prod   the same for Svelte itself, as a control: a sample
  *                                      that fails there as well does not fail because of svelte-lite
  *
  * A sample is run if it is in scope (its client-side test passes against Svelte according to
@@ -21,6 +21,7 @@
  * under `minified` the ones that cannot once they are minified. All others have to pass.
  * A sample that is named in full is run in any case.
  */
+import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -28,7 +29,7 @@ import { RESULTS, ROOT, get_impl } from '../harness/paths.ts';
 import { read_results } from '../harness/reporter.ts';
 import { read_scope, unsupported_reason } from '../harness/scope.ts';
 import { SAMPLES, SUITE, read_config } from './prod/sample.ts';
-import skip from './prod/skip.json';
+import skip from './prod/skip.json' with { type: 'json' };
 import type { Result, WorkerOptions } from './prod/worker.ts';
 
 const WORKER = path.join(import.meta.dirname, 'prod/worker.ts');
@@ -66,7 +67,7 @@ const options: WorkerOptions = {
 const baseline = read_results('upstream');
 
 if (!baseline) {
-	console.error('No upstream baseline, which says what is in scope. Run `bun run test:upstream`');
+	console.error('No upstream baseline, which says what is in scope. Run `npm run test:upstream`');
 	process.exit(2);
 }
 
@@ -229,7 +230,8 @@ function run(names: string[]) {
 					return;
 				}
 
-				worker.send(current);
+				// (if it has just died, `exit` deals with that)
+				worker.send(current, () => {});
 
 				watchdog = setTimeout(() => {
 					hung = true;
@@ -237,36 +239,36 @@ function run(names: string[]) {
 				}, HANG);
 			};
 
-			const worker = Bun.spawn([process.execPath, WORKER, JSON.stringify(options)], {
-				stdio: ['ignore', 'inherit', 'inherit'],
+			const worker = fork(WORKER, [JSON.stringify(options)], {
+				stdio: ['ignore', 'inherit', 'inherit', 'ipc']
+			});
 
-				ipc(message: 'ready' | Result) {
-					if (message === 'ready') {
-						ready = true;
-					} else {
-						done(message);
-					}
+			worker.on('message', (message: 'ready' | Result) => {
+				if (message === 'ready') {
+					ready = true;
+				} else {
+					done(message);
+				}
 
-					next();
-				},
+				next();
+			});
 
-				onExit(_, code, signal) {
-					clearTimeout(watchdog);
+			worker.on('exit', (code, signal) => {
+				clearTimeout(watchdog);
 
-					if (!ready) {
-						console.error(`A worker did not start (${signal ?? `exit code ${code}`})`);
-						process.exit(2);
-					}
+				if (!ready) {
+					console.error(`A worker did not start (${signal ?? `exit code ${code}`})`);
+					process.exit(2);
+				}
 
-					// it was in the middle of a sample: another worker goes on from there
-					if (current !== undefined) {
-						const error = hung
-							? `No result after ${HANG / 1000}s: the sample does not return`
-							: `The worker stopped while it ran the sample (${signal ?? `exit code ${code}`})`;
+				// it was in the middle of a sample: another worker goes on from there
+				if (current !== undefined) {
+					const error = hung
+						? `No result after ${HANG / 1000}s: the sample does not return`
+						: `The worker stopped while it ran the sample (${signal ?? `exit code ${code}`})`;
 
-						done({ name: current, state: 'failed', error, details: error });
-						start();
-					}
+					done({ name: current, state: 'failed', error, details: error });
+					start();
 				}
 			});
 		};

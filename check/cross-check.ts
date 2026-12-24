@@ -7,8 +7,8 @@
  * `STILL_SUPPORTED`, and reported apart. Some syntax is deprecated without the compiler warning about it; those rules
  * are listed in `SILENT` and reported apart.
  *
- *   bun check/cross-check.ts            the summary
- *   bun check/cross-check.ts --files    every file where the two disagree
+ *   node check/cross-check.ts            the summary
+ *   node check/cross-check.ts --files    every file where the two disagree
  */
 import fs from 'node:fs';
 import path from 'node:path';
