@@ -538,6 +538,37 @@ const cases: Record<string, Case> = {
 		logs: ['effect', 1, 0, 'effect', 2, 0, 'effect', 3, 0, 'cleanup', 1, 'cleanup', 2, 'cleanup', 3]
 	},
 
+	'what `in`, a read and a descriptor leave behind in a proxy': {
+		files: {
+			'App.svelte': `
+				<script>
+					const raw = {};
+					const object = $state({ n: 1 });
+					const order = $state({ a: 1 });
+					const fresh = $state({ nested: raw });
+
+					// a key that is not there, read outside of an effect: it comes first among the
+					// keys that are added later, whichever of them is written first
+					order.z;
+
+					// a name that is only inherited: the effect does not depend on it
+					$effect(() => {
+						console.log('in', 'toString' in object);
+					});
+				</script>
+				<button onclick={() => {
+					object.toString = () => 'x';
+					order.y = 1;
+					order.z = 1;
+					console.log(Object.keys(order).join());
+					// a property that was never read: the descriptor has the value itself
+					console.log(Object.getOwnPropertyDescriptor(fresh, 'nested').value === raw);
+				}}>go</button>`
+		},
+		steps: ['button'],
+		logs: ['in', true, 'a,z,y', true]
+	},
+
 	'an `xlink:` attribute is in its namespace, also when its name comes from a spread': {
 		files: {
 			'App.svelte': `
