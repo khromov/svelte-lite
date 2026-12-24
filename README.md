@@ -12,42 +12,42 @@ the browser, so they are Svelte's, reused as they are.
 
 ## Setup
 
-Needs [Bun](https://bun.sh) and Node.js. Bun installs dependencies and runs the scripts. The
-Svelte suite is written for vitest, which runs on Node as it does upstream.
+Needs [Node.js](https://nodejs.org) 26, which runs the TypeScript of the scripts as it is, and the
+npm that comes with it.
 
 ```sh
 git clone --recurse-submodules <url>
-bun run setup
+npm run setup
 ```
 
-`bun run setup` initialises the submodule, installs dependencies and downloads headless Chromium
-for the browser tests. `TEST_BROWSER=firefox bun run setup` downloads that engine as well (or
+`npm run setup` initialises the submodule, installs dependencies and downloads headless Chromium
+for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engine as well (or
 `webkit`, the one of Safari).
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `bun run test` | The Svelte suite against svelte-lite |
-| `bun run test:upstream` | The same suite against Svelte itself, as a control and baseline |
-| `bun run test:prod` | Runs the samples of the main runtime suite as production bundles (`--minify` adds terser) |
-| `bun run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `bun test` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
-| `bun run check` | Type-checks this repo's own code |
-| `bun run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
-| `bun check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
-| `bun run size` | Bundle size of small apps, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
-| `bun run borrowed` | Lists the client modules that are still Svelte's |
-| `bun run scope` | Counts the tests that are out of scope, by the feature left out |
+| `npm run test` | The Svelte suite against svelte-lite |
+| `npm run test:upstream` | The same suite against Svelte itself, as a control and baseline |
+| `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --minify` adds terser) |
+| `npm run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
+| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
+| `npm run check` | Type-checks this repo's own code |
+| `npm run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
+| `node check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
+| `npm run size` | Bundle size of small apps, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
+| `npm run borrowed` | Lists the client modules that are still Svelte's |
+| `npm run scope` | Counts the tests that are out of scope, by the feature left out |
 
 To work on something specific:
 
 ```sh
-bun run test runtime-runes                           # one suite
-FILTER=each-dynamic-html bun run test runtime-runes  # one sample, as in the Svelte repo
-FILTER=/each/ bun run test                           # every sample matching a pattern
-TEST_BROWSER=webkit bun run test runtime-browser     # the browser suite in Firefox or WebKit
-SITE=shop bun test realworld                         # one of the SvelteKit sites
+npm run test runtime-runes                           # one suite
+FILTER=each-dynamic-html npm run test runtime-runes  # one sample, as in the Svelte repo
+FILTER=/each/ npm run test                           # every sample matching a pattern
+TEST_BROWSER=webkit npm run test runtime-browser     # the browser suite in Firefox or WebKit
+SITE=shop npm run test:unit realworld                # one of the SvelteKit sites
 ```
 
 Setting `FILTER` also turns on vitest's default reporter, with the full error and stack trace of
@@ -61,30 +61,30 @@ whole suite, the production samples, the unit, regression and type tests, and th
 
 ## Size
 
-`bun run size` compiles a set of small apps, bundles each the way a production build would
+`npm run size` compiles a set of small apps, bundles each the way a production build would
 (rollup with tree-shaking, `DEV` off, terser) and reports minified and gzipped bytes. Run it
 with `SVELTE_IMPL=upstream` once to measure Svelte itself; after that, measuring svelte-lite
-shows the difference per app. `--all` covers about 140 apps that each add one feature to a
+shows the difference per app. `npm run size -- --all` covers about 140 apps that each add one feature to a
 counter, which shows what that feature costs when it is used.
 
 Gzipped, against Svelte 5.63.0:
 
 | App | svelte-lite | Svelte | |
 | --- | ---: | ---: | ---: |
-| A static page | 1,847 B | 8,850 B | −79% |
-| A counter | 3,011 B | 9,896 B | −70% |
-| The same, hydrated | 3,506 B | 10,468 B | −67% |
-| A keyed list | 5,664 B | 12,886 B | −56% |
-| An element with spread attributes | 6,397 B | 14,812 B | −57% |
-| A TodoMVC-style app, three components | 8,592 B | 16,715 B | −49% |
-| The same with a transition and an animation | 10,981 B | 18,583 B | −41% |
+| A static page | 1,846 B | 8,907 B | −79% |
+| A counter | 3,005 B | 9,954 B | −70% |
+| The same, hydrated | 3,508 B | 10,530 B | −67% |
+| A keyed list | 5,683 B | 12,975 B | −56% |
+| An element with spread attributes | 6,411 B | 14,889 B | −57% |
+| A TodoMVC-style app, three components | 8,633 B | 16,810 B | −49% |
+| The same with a transition and an animation | 11,044 B | 18,720 B | −41% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
 `animation()` set, so an app without either carries none of it.
 
 The savings rely on the bundler dropping what an app does not use, which the test suite never
-exercises: it loads the modules one by one, with `DEV` on. `bun run test:prod` closes that gap.
+exercises: it loads the modules one by one, with `DEV` on. `npm run test:prod` closes that gap.
 It builds each sample of the runtime-runes suite that can run that way as a production bundle
 and runs it in jsdom. `scripts/prod/skip.json` lists the samples that cannot, with the reason.
 
@@ -190,7 +190,7 @@ Compared with Svelte 5.63.0:
 `scope.json` names the features svelte-lite does not support and lists every test that fails
 because of one of them. Those tests still run, and are reported as unsupported instead of
 failed. Everything else that passes against Svelte has to pass against svelte-lite: a test
-that upstream passes and that did not run counts as a failure too. `bun run scope` shows how
+that upstream passes and that did not run counts as a failure too. `npm run scope` shows how
 many tests each feature accounts for.
 
 - **Legacy mode.** Every component is a runes component. The compiler entry point
@@ -274,16 +274,17 @@ plugins: [svelteLite(), sveltekit()]     // in this order
 The check also runs on its own, for any other setup, and exits with 1 if it finds anything:
 
 ```sh
-bun run check:syntax src                 # in this repo, or
-bun <svelte-lite>/check/cli.ts src       # from a SvelteKit app, on its own components
+npm run check:syntax src                 # in this repo, or
+node <svelte-lite>/check/cli.ts src      # from a SvelteKit app, on its own components
 ```
 
 It takes files and directories (searched for `.svelte` files, skipping `node_modules`), and
-`--custom-element` for components compiled with `customElement: true`. It works from the AST
+`--custom-element` for components compiled with `customElement: true` (after a `--` with
+`npm run`). It works from the AST
 of Svelte's own parser, and is a function too (`check(source, { parse })` of `check/index.ts`),
 for another build plugin to call. Its rules are one table, `RULES` in `check/index.ts`.
 
-`bun check/cross-check.ts` holds it against Svelte's compiler over the 5,412 components in the
+`node check/cross-check.ts` holds it against Svelte's compiler over the 5,412 components in the
 suite's samples that parse: the check finds something exactly where the compiler, in runes mode without
 `experimental.async`, warns about deprecated syntax or fails on legacy or `await` syntax, at the
 same position. Besides that it finds the deprecated syntax that the compiler does not warn
@@ -380,7 +381,7 @@ states:
 - **svelte-lite's own**: a TypeScript implementation.
 - **Borrowed**: a file that starts with `// @borrowed` and re-exports Svelte's module. This is
   how the suite stayed green while the runtime was replaced one module at a time. Nothing is
-  borrowed at present. `bun run borrowed` lists what is, and which of Svelte's modules have no
+  borrowed at present. `npm run borrowed` lists what is, and which of Svelte's modules have no
   counterpart because svelte-lite does not support what they are for.
 - **Reused**: the compiler and the server runtime, for good.
 
@@ -403,7 +404,7 @@ What differs from upstream is where imports lead, which `harness/` decides:
   bundles that the browser tests build with esbuild. The type tests only accept types of
   Svelte's that belong to the compiler or the server runtime.
 
-`bun run test:upstream` turns all of this off and runs the suite against the Svelte sources in
+`npm run test:upstream` turns all of this off and runs the suite against the Svelte sources in
 the submodule, where every test passes. That is the evidence that a failure against svelte-lite
 comes from svelte-lite and not from the harness, and its results are the baseline.
 
@@ -414,19 +415,19 @@ of jsdom's dependencies were enough to fail a dozen tests.
 ## Updating Svelte
 
 ```sh
-bun run upstream:update
+npm run upstream:update
 ```
 
 This moves the submodule to the tip of Svelte's `main`, then:
 
-1. pins dependencies to the new lockfile (`bun run upstream:sync-deps`)
-2. creates `compat/` shims for internals that tests newly import (`bun run compat:audit --scaffold`)
+1. pins dependencies to the new lockfile (`npm run upstream:sync-deps`)
+2. creates `compat/` shims for internals that tests newly import (`npm run compat:audit -- --scaffold`)
 3. checks that `package.json` still has every entry point upstream has, minus those that
-   `harness/removed.ts` lists (`bun test`)
-4. runs the suite against the new Svelte to get a new baseline (`bun run test:upstream`)
+   `harness/removed.ts` lists (`npm run test:unit`)
+4. runs the suite against the new Svelte to get a new baseline (`npm run test:upstream`)
 
 If `vitest.config.js` changed upstream, a warning says so until the change is carried over to
-`vitest.config.ts`. New modules upstream show up in `bun run borrowed`.
+`vitest.config.ts`. New modules upstream show up in `npm run borrowed`.
 
 ## Layout
 
@@ -437,8 +438,8 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `compat/` | Shims for the Svelte internals that tests import |
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
-| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream bun test tests` runs them against Svelte |
-| `realworld/` | Four SvelteKit sites that `bun test` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
+| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
+| `realworld/` | Four SvelteKit sites that `npm run test:unit` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |
 | `.results/` | Results of the last full run of each implementation (not committed) |

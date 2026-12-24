@@ -6,8 +6,10 @@
  * Dependencies that upstream also has are pinned in `devDependencies`, and everything
  * they pull in is pinned through `overrides`. Run this after moving the submodule.
  */
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
-import { $ } from 'bun';
+import { parse } from 'yaml';
 import { ROOT, UPSTREAM_ROOT } from '../harness/paths.ts';
 
 type Versions = Record<string, string>;
@@ -20,9 +22,7 @@ interface Lockfile {
 	snapshots: Record<string, { dependencies?: Versions }>;
 }
 
-const lock: Lockfile = Bun.YAML.parse(
-	await Bun.file(path.join(UPSTREAM_ROOT, 'pnpm-lock.yaml')).text()
-) as Lockfile;
+const lock: Lockfile = parse(fs.readFileSync(path.join(UPSTREAM_ROOT, 'pnpm-lock.yaml'), 'utf8'));
 
 /** `4.1.7(@types/node@20.19.17)(jsdom@25.0.1)` → `4.1.7` */
 const bare = (version: string) => version.replace(/\(.*$/, '');
@@ -39,7 +39,7 @@ for (const importer of ['.', 'packages/svelte']) {
 }
 
 const package_file = path.join(ROOT, 'package.json');
-const pkg = await Bun.file(package_file).json();
+const pkg = JSON.parse(fs.readFileSync(package_file, 'utf8'));
 const own: Versions = pkg.devDependencies;
 
 /** Every version of every package that our shared dependencies pull in */
@@ -89,16 +89,30 @@ for (const name of Object.keys(own)) {
 }
 
 pkg.overrides = overrides;
-await Bun.write(package_file, JSON.stringify(pkg, null, '\t') + '\n');
-await $`bun install`.cwd(ROOT).quiet();
+fs.writeFileSync(package_file, JSON.stringify(pkg, null, '\t') + '\n');
+execFileSync('npm', ['install'], { cwd: ROOT, stdio: 'pipe' });
+// `npm install` keeps a second copy of a package that the old versions needed
+execFileSync('npm', ['dedupe'], { cwd: ROOT, stdio: 'pipe' });
 
 const mismatched: string[] = [];
+const locked = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+const places = Object.keys(locked.packages);
 
 for (const [name, version] of Object.entries(expected)) {
-	const file = Bun.file(path.join(ROOT, 'node_modules', name, 'package.json'));
-	const installed = (await file.exists()) ? (await file.json()).version : 'not installed';
+	// What others pull in can also be installed below the package that needs it, where npm puts it
+	// if its version went down. An override goes for every copy
+	const installed = places
+		.filter((place) =>
+			own[name] ? place === `node_modules/${name}` : place.endsWith(`node_modules/${name}`)
+		)
+		.map((place) => path.join(ROOT, place, 'package.json'))
+		.filter((file) => fs.existsSync(file))
+		.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')).version);
 
-	if (installed !== version) mismatched.push(`${name}: expected ${version}, found ${installed}`);
+	if (installed.length === 0 || installed.some((found) => found !== version)) {
+		const found = installed.join(', ') || 'not installed';
+		mismatched.push(`${name}: expected ${version}, found ${found}`);
+	}
 }
 
 const unpinned = Object.keys(own).filter((name) => !direct[name]);

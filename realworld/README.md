@@ -1,16 +1,16 @@
 # Real-world sites
 
 SvelteKit sites of different kinds, each built twice: with Svelte's own client runtime and with
-svelte-lite's. They are a part of `bun test`, and `measure.ts` compares what their pages load.
+svelte-lite's. They are a part of `npm run test:unit`, and `measure.ts` compares what their pages load.
 
 ```sh
-bun run setup                             # installs what the sites need too
-bun test realworld                        # build and test all of them
-SITE=shop bun test realworld              # one
-SVELTE_IMPL=upstream bun test realworld   # the same on Svelte, to tell whose failure it is
-SLOW=6 bun test realworld                 # with a slower CPU, which shows what a flow does not wait for
+npm run setup                                      # installs what the sites need too
+npm run test:unit realworld                        # build and test all of them
+SITE=shop npm run test:unit realworld              # one
+SVELTE_IMPL=upstream npm run test:unit realworld   # the same on Svelte, to tell whose failure it is
+SLOW=6 npm run test:unit realworld                 # with a slower CPU, which shows what a flow does not wait for
 
-node realworld/measure.ts                 # measure all of them (and test them, on both)
+node realworld/measure.ts                          # measure all of them (and test them, on both)
 node realworld/measure.ts shop --no-build
 ```
 
@@ -46,14 +46,14 @@ CSS, fonts and images. `results/*.json` has the rest, with brotli and where the 
 | dashboard | Overview | 353.3 kB | 346.5 kB | 6.8 kB | −1.9% | −1.5% |
 | dashboard | Customers | 263.2 kB | 256.3 kB | 6.9 kB | −2.6% | −1.9% |
 | dashboard | Customer | 410.7 kB | 404.1 kB | 6.6 kB | −1.6% | −1.3% |
-| dashboard | Board | 277.1 kB | 270.3 kB | 6.9 kB | −2.5% | −1.9% |
-| dashboard | Settings | 260.6 kB | 253.8 kB | 6.9 kB | −2.6% | −2.0% |
+| dashboard | Board | 277.1 kB | 270.2 kB | 6.8 kB | −2.5% | −1.9% |
+| dashboard | Settings | 260.6 kB | 253.7 kB | 6.9 kB | −2.6% | −2.0% |
 
 - `content` is a marketing site with a blog and docs, `shop` an online shop, `dashboard` the admin of
   a SaaS product made with shadcn-svelte, and `conduit` the clone of Medium of the RealWorld project.
 - **The saving is about the same on every page**: 7 to 9 kB (6 to 8 kB with brotli). The runtime
   itself gets 31 to 39% smaller. What that is in percent depends on how much else there is.
-- It is less than for the apps of `bun run size`, since a page of SvelteKit also has about 50 kB
+- It is less than for the apps of `npm run size`, since a page of SvelteKit also has about 50 kB
   (minified) of SvelteKit, which is the same in both builds, and uses more of the runtime.
 - `dashboard` is compared with `runes: true` in both builds, which svelte-lite needs there. Against
   Svelte with the setting that `sv create` generates, it saves 9 to 10 kB per page (2.3% to 8.1%).

@@ -1,7 +1,7 @@
 /**
  * What a production build does with an app: rollup with tree-shaking, `esm-env` resolved for
- * the browser with `DEV` off, then terser. `bun run size` measures the result, and
- * `bun run test:prod` runs it.
+ * the browser with `DEV` off, then terser. `npm run size` measures the result, and
+ * `npm run test:prod` runs it.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

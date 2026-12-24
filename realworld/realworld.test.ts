@@ -3,13 +3,12 @@
  * does on them (the `flows` of each `site.ts`), and whether the DOM of their pages is the one that
  * Svelte makes. `SVELTE_IMPL=upstream` runs the same flows on Svelte itself.
  *
- *   bun test realworld
- *   SITE=shop bun test realworld                       one site (or several: SITE=shop,conduit)
- *   SITE=shop bun test realworld -t 'price range'      one flow, though the others run as well
+ *   npm run test:unit realworld
+ *   SITE=shop npm run test:unit realworld      one site (or several: SITE=shop,conduit)
  */
-import { afterAll, describe, expect, test } from 'bun:test';
 import os from 'node:os';
 import { chromium } from 'playwright';
+import { afterAll, describe, expect, test } from 'vitest';
 import { get_impl } from '../harness/paths.ts';
 import {
 	RUNTIMES,
@@ -113,7 +112,7 @@ function run(name: string) {
 
 afterAll(async () => {
 	await Promise.allSettled([...(started?.values() ?? [])].map(({ outcome }) => outcome));
-});
+}, TIMEOUT);
 
 /** What `pick` finds in the outcome. Only the first test of a site says why it was not built */
 async function result_of<T>(name: string, pick: (outcome: Outcome) => T | undefined): Promise<T> {

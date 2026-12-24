@@ -226,7 +226,7 @@ type CachedModule = RollupCache['modules'][number];
 const is_own = (module: CachedModule) => module.id.startsWith('\0sample:') || is_inside(module.id, SAMPLES);
 
 export interface BuildOptions {
-	/** Also minify, with the options that `bun run size` measures with */
+	/** Also minify, with the options that `npm run size` measures with */
 	minify: boolean;
 	/** Leave `DEV` on */
 	dev: boolean;

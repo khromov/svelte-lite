@@ -22,7 +22,7 @@ reuses that part.
 The unit tests that live in Svelte's `src/` (`src/**/*.test.ts`) import their neighbours the
 same way, and are redirected the same way.
 
-`bun run compat:audit` lists every shim the tests need and the names each one is still missing.
+`npm run compat:audit` lists every shim the tests need and the names each one is still missing.
 A missing name only fails the tests that use it. A missing file stops every test that imports
 it from loading, so the audit exits with an error for those, and
-`bun run compat:audit --scaffold` creates them.
+`npm run compat:audit -- --scaffold` creates them.

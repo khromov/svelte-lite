@@ -53,19 +53,19 @@
 			"path": "/login",
 			"svelte": {
 				"total": {
-					"raw": 506123,
-					"gzip": 185740,
-					"brotli": 169780
+					"raw": 506132,
+					"gzip": 185739,
+					"brotli": 169808
 				},
 				"html": {
 					"raw": 21405,
-					"gzip": 4998,
-					"brotli": 4246
+					"gzip": 4996,
+					"brotli": 4243
 				},
 				"js": {
-					"raw": 292303,
-					"gzip": 109533,
-					"brotli": 98132
+					"raw": 292312,
+					"gzip": 109534,
+					"brotli": 98163
 				},
 				"css": {
 					"raw": 144047,
@@ -91,25 +91,25 @@
 				"js_origins": {
 					"Svelte runtime": 72188,
 					"SvelteKit": 52087,
-					"Libraries": 116176,
+					"Libraries": 116180,
 					"App": 17828
 				}
 			},
 			"lite": {
 				"total": {
-					"raw": 482115,
-					"gzip": 177517,
-					"brotli": 162187
+					"raw": 482124,
+					"gzip": 177520,
+					"brotli": 162230
 				},
 				"html": {
 					"raw": 21405,
 					"gzip": 4999,
-					"brotli": 4259
+					"brotli": 4246
 				},
 				"js": {
-					"raw": 268295,
-					"gzip": 101309,
-					"brotli": 90526
+					"raw": 268304,
+					"gzip": 101312,
+					"brotli": 90582
 				},
 				"css": {
 					"raw": 144047,
@@ -135,7 +135,7 @@
 				"js_origins": {
 					"Svelte runtime": 48259,
 					"SvelteKit": 52095,
-					"Libraries": 116178,
+					"Libraries": 116182,
 					"App": 17833
 				}
 			}
@@ -146,18 +146,18 @@
 			"svelte": {
 				"total": {
 					"raw": 1418957,
-					"gzip": 441427,
-					"brotli": 392347
+					"gzip": 441417,
+					"brotli": 392177
 				},
 				"html": {
 					"raw": 94969,
-					"gzip": 13579,
-					"brotli": 11255
+					"gzip": 13578,
+					"brotli": 11215
 				},
 				"js": {
 					"raw": 1118431,
-					"gzip": 353313,
-					"brotli": 310915
+					"gzip": 353304,
+					"brotli": 310785
 				},
 				"css": {
 					"raw": 157189,
@@ -183,25 +183,25 @@
 				"js_origins": {
 					"Svelte runtime": 77267,
 					"SvelteKit": 49698,
-					"Libraries": 735463,
-					"App": 70352
+					"Libraries": 735460,
+					"App": 70354
 				}
 			},
 			"lite": {
 				"total": {
-					"raw": 1394884,
-					"gzip": 434646,
-					"brotli": 385976
+					"raw": 1394870,
+					"gzip": 434611,
+					"brotli": 385829
 				},
 				"html": {
 					"raw": 94969,
-					"gzip": 13577,
-					"brotli": 11242
+					"gzip": 13576,
+					"brotli": 11241
 				},
 				"js": {
-					"raw": 1094358,
-					"gzip": 346534,
-					"brotli": 304557
+					"raw": 1094344,
+					"gzip": 346500,
+					"brotli": 304411
 				},
 				"css": {
 					"raw": 157189,
@@ -227,7 +227,7 @@
 				"js_origins": {
 					"Svelte runtime": 53338,
 					"SvelteKit": 49706,
-					"Libraries": 735482,
+					"Libraries": 735475,
 					"App": 70344
 				}
 			}
@@ -237,19 +237,19 @@
 			"path": "/customers",
 			"svelte": {
 				"total": {
-					"raw": 1195742,
-					"gzip": 353596,
-					"brotli": 317668
+					"raw": 1195738,
+					"gzip": 353556,
+					"brotli": 317545
 				},
 				"html": {
 					"raw": 188348,
-					"gzip": 19026,
-					"brotli": 14920
+					"gzip": 19021,
+					"brotli": 14868
 				},
 				"js": {
-					"raw": 814690,
-					"gzip": 263212,
-					"brotli": 235245
+					"raw": 814686,
+					"gzip": 263177,
+					"brotli": 235174
 				},
 				"css": {
 					"raw": 144336,
@@ -275,25 +275,25 @@
 				"js_origins": {
 					"Svelte runtime": 72429,
 					"SvelteKit": 58693,
-					"Libraries": 482388,
+					"Libraries": 482393,
 					"App": 73061
 				}
 			},
 			"lite": {
 				"total": {
-					"raw": 1171739,
-					"gzip": 346703,
-					"brotli": 311111
+					"raw": 1171721,
+					"gzip": 346680,
+					"brotli": 311079
 				},
 				"html": {
 					"raw": 188348,
-					"gzip": 19021,
-					"brotli": 14888
+					"gzip": 19020,
+					"brotli": 14873
 				},
 				"js": {
-					"raw": 790687,
-					"gzip": 256324,
-					"brotli": 228720
+					"raw": 790669,
+					"gzip": 256302,
+					"brotli": 228703
 				},
 				"css": {
 					"raw": 144336,
@@ -329,19 +329,19 @@
 			"path": "/customers/cus-1005",
 			"svelte": {
 				"total": {
-					"raw": 1609524,
-					"gzip": 498913,
-					"brotli": 443251
+					"raw": 1609523,
+					"gzip": 498863,
+					"brotli": 443100
 				},
 				"html": {
 					"raw": 101021,
-					"gzip": 13514,
-					"brotli": 10939
+					"gzip": 13505,
+					"brotli": 10966
 				},
 				"js": {
-					"raw": 1302657,
-					"gzip": 410715,
-					"brotli": 362034
+					"raw": 1302656,
+					"gzip": 410674,
+					"brotli": 361856
 				},
 				"css": {
 					"raw": 157478,
@@ -368,24 +368,24 @@
 					"Svelte runtime": 77267,
 					"SvelteKit": 58693,
 					"Libraries": 876406,
-					"App": 85984
+					"App": 85983
 				}
 			},
 			"lite": {
 				"total": {
-					"raw": 1585460,
-					"gzip": 492311,
-					"brotli": 437059
+					"raw": 1585441,
+					"gzip": 492272,
+					"brotli": 436887
 				},
 				"html": {
 					"raw": 101021,
-					"gzip": 13510,
-					"brotli": 10958
+					"gzip": 13502,
+					"brotli": 10921
 				},
 				"js": {
-					"raw": 1278593,
-					"gzip": 404117,
-					"brotli": 355823
+					"raw": 1278574,
+					"gzip": 404086,
+					"brotli": 355688
 				},
 				"css": {
 					"raw": 157478,
@@ -411,7 +411,7 @@
 				"js_origins": {
 					"Svelte runtime": 53338,
 					"SvelteKit": 58701,
-					"Libraries": 876419,
+					"Libraries": 876414,
 					"App": 85979
 				}
 			}
@@ -421,19 +421,19 @@
 			"path": "/board",
 			"svelte": {
 				"total": {
-					"raw": 1218002,
-					"gzip": 363392,
-					"brotli": 327043
+					"raw": 1218011,
+					"gzip": 363358,
+					"brotli": 326968
 				},
 				"html": {
 					"raw": 163657,
-					"gzip": 14910,
-					"brotli": 11716
+					"gzip": 14908,
+					"brotli": 11727
 				},
 				"js": {
-					"raw": 861641,
-					"gzip": 277124,
-					"brotli": 247824
+					"raw": 861650,
+					"gzip": 277092,
+					"brotli": 247738
 				},
 				"css": {
 					"raw": 144336,
@@ -459,25 +459,25 @@
 				"js_origins": {
 					"Svelte runtime": 76693,
 					"SvelteKit": 58693,
-					"Libraries": 515642,
-					"App": 76659
+					"Libraries": 515641,
+					"App": 76660
 				}
 			},
 			"lite": {
 				"total": {
-					"raw": 1194010,
-					"gzip": 356534,
-					"brotli": 320554
+					"raw": 1194001,
+					"gzip": 356508,
+					"brotli": 320495
 				},
 				"html": {
 					"raw": 163657,
-					"gzip": 14904,
-					"brotli": 11700
+					"gzip": 14903,
+					"brotli": 11660
 				},
 				"js": {
-					"raw": 837649,
-					"gzip": 270272,
-					"brotli": 241351
+					"raw": 837640,
+					"gzip": 270247,
+					"brotli": 241332
 				},
 				"css": {
 					"raw": 144336,
@@ -503,7 +503,7 @@
 				"js_origins": {
 					"Svelte runtime": 52762,
 					"SvelteKit": 58701,
-					"Libraries": 515649,
+					"Libraries": 515644,
 					"App": 76673
 				}
 			}
@@ -513,19 +513,19 @@
 			"path": "/settings/workspace",
 			"svelte": {
 				"total": {
-					"raw": 1078177,
-					"gzip": 343335,
-					"brotli": 310035
+					"raw": 1078176,
+					"gzip": 343304,
+					"brotli": 309844
 				},
 				"html": {
 					"raw": 71085,
-					"gzip": 11353,
-					"brotli": 9698
+					"gzip": 11354,
+					"brotli": 9674
 				},
 				"js": {
-					"raw": 814388,
-					"gzip": 260624,
-					"brotli": 232834
+					"raw": 814387,
+					"gzip": 260592,
+					"brotli": 232667
 				},
 				"css": {
 					"raw": 144336,
@@ -552,24 +552,24 @@
 					"Svelte runtime": 72429,
 					"SvelteKit": 58693,
 					"Libraries": 477580,
-					"App": 72001
+					"App": 72000
 				}
 			},
 			"lite": {
 				"total": {
-					"raw": 1054179,
-					"gzip": 336474,
-					"brotli": 303470
+					"raw": 1054160,
+					"gzip": 336448,
+					"brotli": 303435
 				},
 				"html": {
 					"raw": 71085,
-					"gzip": 11354,
-					"brotli": 9658
+					"gzip": 11351,
+					"brotli": 9663
 				},
 				"js": {
-					"raw": 790390,
-					"gzip": 253762,
-					"brotli": 226309
+					"raw": 790371,
+					"gzip": 253739,
+					"brotli": 226269
 				},
 				"css": {
 					"raw": 144336,
@@ -595,7 +595,7 @@
 				"js_origins": {
 					"Svelte runtime": 48500,
 					"SvelteKit": 58701,
-					"Libraries": 477583,
+					"Libraries": 477578,
 					"App": 72006
 				}
 			}
@@ -603,14 +603,14 @@
 	],
 	"all_js": {
 		"svelte": {
-			"raw": 1691203,
-			"gzip": 537285,
-			"brotli": 475051
+			"raw": 1691212,
+			"gzip": 537255,
+			"brotli": 474877
 		},
 		"lite": {
-			"raw": 1667133,
-			"gzip": 531633,
-			"brotli": 469694
+			"raw": 1667124,
+			"gzip": 531616,
+			"brotli": 469594
 		}
 	}
 }

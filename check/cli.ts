@@ -1,11 +1,11 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
 /**
  * Checks components for syntax that svelte-lite does not support, before a build that does
  * not compile through svelte-lite's own compiler entry point (SvelteKit's, for one).
  *
- *   bun check/cli.ts src                     every .svelte file under src/, skipping node_modules
- *   bun check/cli.ts src/App.svelte          the files named
- *   bun check/cli.ts --custom-element src    as if compiled with `customElement: true`
+ *   node check/cli.ts src                     every .svelte file under src/, skipping node_modules
+ *   node check/cli.ts src/App.svelte          the files named
+ *   node check/cli.ts --custom-element src    as if compiled with `customElement: true`
  *
  * Prints one line per finding and exits with 1 if there is any, 0 otherwise.
  */

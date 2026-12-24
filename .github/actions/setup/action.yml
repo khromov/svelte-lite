@@ -1,13 +1,12 @@
 name: Setup
-description: Bun, the Svelte submodule and dependencies. For a job in Playwright's container
+description: Node.js, the Svelte submodule and dependencies. For a job in Playwright's container
 
 runs:
   using: composite
   steps:
-    # Not oven-sh/setup-bun, which needs `unzip`. The container does not have it
-    - run: |
-        npm install --global --prefix "$HOME/bun" bun@1.5.0
-        echo "$HOME/bun/bin" >> "$GITHUB_PATH"
-      shell: bash
-    - run: bun run setup
+    # the container has an older version of Node.js
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+    - run: npm run setup
       shell: bash

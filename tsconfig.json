@@ -9,12 +9,13 @@
 			"dom.iterable"
 		],
 		"types": [
-			"bun"
+			"node"
 		],
 		"strict": true,
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
 		"verbatimModuleSyntax": true,
+		"erasableSyntaxOnly": true,
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
 		"noErrorTruncation": true,
@@ -31,6 +32,7 @@
 		"vite",
 		"realworld/*.ts",
 		"realworld/*/site.ts",
-		"vitest.config.ts"
+		"vitest.config.ts",
+		"vitest.unit.config.ts"
 	]
 }

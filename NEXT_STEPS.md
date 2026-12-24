@@ -16,10 +16,10 @@ written for.
 Before you start:
 
 ```sh
-bun run setup            # also installs the browser for the browser tests
-bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
-bun run test             # client 2,037, compiler 1,099, server 595
-bun run test:prod        # 620 pass
+npm run setup            # also installs the browser for the browser tests
+npm run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
+npm run test             # client 2,037, compiler 1,099, server 595
+npm run test:prod        # 622 pass
 ```
 
 A run fails if tests are missing from it, for example because the browser isn't installed.
@@ -28,12 +28,12 @@ A run fails if tests are missing from it, for example because the browser isn't 
 
 ### 1. Keep up with Svelte
 
-5.63.0 is done. For the next update, what `bun run upstream:update` does not tell you:
+5.63.0 is done. For the next update, what `npm run upstream:update` does not tell you:
 
 - It moves to the tip of Svelte's `main`, which is ahead of the last release. Check out the tag
   of a release instead (`git -C vendor/svelte fetch --depth 1 origin tag svelte@<version>`), so
   that the pinned version is one that an app can install.
-- It stops halfway: `bun test` fails until `src/version.ts`, the entry points in `package.json` and
+- It stops halfway: `npm run test:unit` fails until `src/version.ts`, the entry points in `package.json` and
   what the server runtime imports from `src/internal/shared` are updated. Run its steps by hand.
 - `vite/app/package.json` has to get the same version of Svelte (a test says so), as do the sites in
   `realworld/` (they do not build otherwise), and
@@ -42,7 +42,7 @@ A run fails if tests are missing from it, for example because the browser isn't 
   because Svelte's server runtime calls them. Those in `src/internal/client` take the values.
 - Go through the commits that touched the client runtime, also the ones no failing test points
   to. Two of 5.63's were security fixes with nothing but "Merge commit from fork" as a title.
-- `bun check/cross-check.ts` shows syntax that Svelte deprecated since, and gaps in the check.
+- `node check/cross-check.ts` shows syntax that Svelte deprecated since, and gaps in the check.
 
 `bind:value` on a `<select>` costs 1.1 kB more than it did: the compiler now emits a call of
 `proxy_selection` for each, for the case that it is `multiple`, and that needs the state proxy.

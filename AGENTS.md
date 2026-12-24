@@ -10,26 +10,28 @@ are the owner's to make.
 ## Commands
 
 ```sh
-bun run setup            # fresh clone: submodule, dependencies, headless Chromium
-bun run test:upstream    # fresh clone: records the baseline that test, test:prod and scope read
+npm run setup            # fresh clone: submodule, dependencies, headless Chromium
+npm run test:upstream    # fresh clone: records the baseline that test, test:prod and scope read
 
-bun run test                                   # the whole Svelte suite against svelte-lite
-bun run test runtime-runes                     # one suite
-FILTER=each-updates bun run test runtime-runes # one sample, with full errors
-FILTER=/each/ bun run test                     # every sample matching a pattern
-TEST_BROWSER=webkit bun run test runtime-browser # the browser suite in another engine, or firefox
+npm run test                                   # the whole Svelte suite against svelte-lite
+npm run test runtime-runes                     # one suite
+FILTER=each-updates npm run test runtime-runes # one sample, with full errors
+FILTER=/each/ npm run test                     # every sample matching a pattern
+TEST_BROWSER=webkit npm run test runtime-browser # the browser suite in another engine, or firefox
 
-bun test                                       # unit tests of harness/, check/ and vite/, tests/, and realworld/
-bun test harness -t 'svelte/legacy'            # some of them, by name
-SITE=shop bun test realworld                   # one of the SvelteKit sites, as a build in Chromium
-bun run check                                  # tsc
-bun run test:types                             # Svelte's type tests
+npm run test:unit                              # unit tests of harness/, check/ and vite/, tests/, and realworld/
+npm run test:unit harness -- -t 'svelte/legacy' # some of them, by name
+SITE=shop npm run test:unit realworld          # one of the SvelteKit sites, as a build in Chromium
+npm run check                                  # tsc
+npm run test:types                             # Svelte's type tests
 
-bun run test:prod                              # samples as tree-shaken production bundles
-bun run test:prod each-updates --minify        # one sample, through terser as well
-bun run size                                   # headline apps, compared with Svelte
-bun run size counter each-keyed                # the ones named (--all for about 140)
+npm run test:prod                              # samples as tree-shaken production bundles
+npm run test:prod each-updates -- --minify     # one sample, through terser as well
+npm run size                                   # headline apps, compared with Svelte
+npm run size counter each-keyed                # the ones named (-- --all for about 140)
 ```
+
+Options of a script go after a `--`, or npm takes them for its own.
 
 `SVELTE_IMPL=upstream` in front of `test`, `test:prod`, `test:types` or `size` runs the same
 thing against Svelte itself. Use it to tell whether a failure is svelte-lite's.
@@ -38,7 +40,7 @@ thing against Svelte itself. Use it to tell whether a failure is svelte-lite's.
 
 - Never edit anything under `vendor/`. It is a pinned checkout of Svelte, used as the test
   suite, as the compiler and server runtime, and as the reference to read.
-- Never edit `scope.json` to make a failure go away, by hand or with `bun run scope record`.
+- Never edit `scope.json` to make a failure go away, by hand or with `npm run scope record`.
   A test goes out of scope only when it fails because of a feature svelte-lite deliberately
   leaves out. Say which test and which feature, and let the person running the session decide.
 - When what is supported changes, change the tables under "What is supported" in README.md too.
@@ -84,7 +86,7 @@ test svelte-lite is import resolution, all of it in `harness/resolve.ts`:
 
 - `svelte` and `svelte/*` go through the `exports` of this repo's `package.json`.
 - A test that imports one of Svelte's internals by path gets the file with the same path under
-  `compat/`. `bun run compat:audit` lists the names a shim lacks.
+  `compat/`. `npm run compat:audit` lists the names a shim lacks.
 - Svelte's own source may only be loaded if it is the compiler, the server runtime or borrowed.
   Anything else throws `HarnessError`, so no test passes against the wrong implementation.
 
@@ -95,7 +97,7 @@ A test only goes on that list if it fails with `SVELTE_IMPL=upstream` as well.
 `harness/reporter.ts` compares each run with `scope.json` and the upstream baseline. API that is
 removed on purpose is listed in `harness/removed.ts`, which the harness tests and the type tests
 read. Syntax that is rejected is one table, `RULES` in `check/index.ts`, used by
-`src/compiler/index.ts`, the Vite plugin and `bun run check:syntax`.
+`src/compiler/index.ts`, the Vite plugin and `npm run check:syntax`.
 
 ### The Vite plugin
 
@@ -109,7 +111,7 @@ repo is on the older Vite of Svelte's suite.
 
 - `src/` mirrors `vendor/svelte/packages/svelte/src`, file for file, with `.ts` in place of `.js`.
 - A file that starts with `// @borrowed` re-exports Svelte's module. None do at present
-  (`bun run borrowed` lists them). To make such a module svelte-lite's own, replace the whole
+  (`npm run borrowed` lists them). To make such a module svelte-lite's own, replace the whole
   file with an implementation. It keeps the exports that other modules and compiled output use,
   and drops the ones that only serve a feature that is left out.
 - A module of the client runtime never imports from `vendor/`. Only the compiler and server
@@ -118,7 +120,8 @@ repo is on the older Vite of Svelte's suite.
 - Svelte's module is the reference for behaviour. Port what is needed, and leave out the
   code paths for legacy mode, async, custom renderers and the removed deprecated API instead
   of translating them.
-- TypeScript is strict. Follow Svelte's naming (`snake_case` functions, short field names on
+- TypeScript is strict. Node.js runs it by removing the types, so syntax that is more than types
+  (`enum`, parameter properties) is an error, and JSON is imported `with { type: 'json' }`. Follow Svelte's naming (`snake_case` functions, short field names on
   signals and effects) so that the two stay easy to compare. Tabs for indentation.
 
 ## Keeping the bundle small
@@ -139,23 +142,23 @@ is decided by what a bundler can prove unused, so:
   `try` around a call instead of inside the function (`flush_effects`) are deliberate. The
   comment next to each says why.
 - Code behind `DEV` (from `esm-env`) is free in production builds.
-- `bun run size` measures the result. A change that is meant to save bytes is not done until
+- `npm run size` measures the result. A change that is meant to save bytes is not done until
   it shows there.
 
 ## Testing
 
-- `bun run test` has to stay green: every test that is in scope passes. Run a single suite
+- `npm run test` has to stay green: every test that is in scope passes. Run a single suite
   or `FILTER=<sample>` while working, and the whole thing before calling something done.
-- `bun run check` and `bun test` have to pass too.
-- `bun test` builds the SvelteKit sites in `realworld/` and uses them in a browser, which takes most
-  of its time: `bun test harness check vite tests` is the rest. A failure there that
-  `SVELTE_IMPL=upstream bun test realworld` does not have is svelte-lite's. Reduce it to a case in
-  `tests/regressions.test.ts`, and do not change the site. Two runs at the same time get in each
-  other's way, also in different checkouts, as the ports are fixed. `measure.ts` is one too.
+- `npm run check` and `npm run test:unit` have to pass too.
+- `npm run test:unit` builds the SvelteKit sites in `realworld/` and uses them in a browser, which
+  takes most of its time: `npm run test:unit harness check vite tests` is the rest. A failure there
+  that `SVELTE_IMPL=upstream npm run test:unit realworld` does not have is svelte-lite's. Reduce it to
+  a case in `tests/regressions.test.ts`, and do not change the site. Two runs at the same time get in
+  each other's way, also in different checkouts, as the ports are fixed. `measure.ts` is one too.
 - A bug that Svelte's suite has no test for gets a case in `tests/regressions.test.ts`. It has to
   pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
-  tree-shaking. After touching a flag or anything behind `DEV`, run `bun run test:prod` too.
+  tree-shaking. After touching a flag or anything behind `DEV`, run `npm run test:prod` too.
 - CI (`.github/workflows/ci.yml`) runs all of this on pull requests and on `main`, and the browser
   suite in Chromium, Firefox and WebKit.
 - The suite writes compiled samples into `vendor/svelte/.../_output`. Those are ignored by

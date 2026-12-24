@@ -1,7 +1,7 @@
 /**
  * The sites in this directory, and what is done with them: they are built with either runtime,
  * served by adapter-node's server and used in headless Chromium. `realworld.test.ts` tests them
- * with this, as a part of `bun test`, and `measure.ts` measures the size of their pages.
+ * with this, as a part of `npm run test:unit`, and `measure.ts` measures the size of their pages.
  */
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -77,10 +77,19 @@ export const SITES = fs
 export async function load(name: string): Promise<Site> {
 	if (!fs.existsSync(path.join(HERE, name, 'node_modules'))) {
 		throw new Error(
-			`realworld/${name} has no dependencies. Run \`bun run setup\`, or \`bun install\` in realworld/${name}`
+			`realworld/${name} has no dependencies. Run \`npm run setup\`, or \`npm ci\` in realworld/${name}`
 		);
 	}
 	return (await import(pathToFileURL(path.join(HERE, name, 'site.ts')).href)).default;
+}
+
+/**
+ * The environment without what a test run adds to it. vitest sets NODE_ENV, with which Vite would
+ * build for development, and VITEST, which vite-plugin-svelte looks at, besides those of Vite
+ */
+function clean_env() {
+	const added = /^(NODE_ENV|VITEST.*|TEST|MODE|DEV|PROD|SSR|BASE_URL)$/;
+	return Object.fromEntries(Object.entries(process.env).filter(([name]) => !added.test(name)));
 }
 
 export async function build(name: string, runtimes: Runtime[]) {
@@ -91,11 +100,9 @@ export async function build(name: string, runtimes: Runtime[]) {
 		// what is left of an earlier build must not be used if this one fails
 		fs.rmSync(path.join(dir, 'build', runtime), { recursive: true, force: true });
 
-		// (not with the environment of a test run, in which Vite would build for development)
-		const { NODE_ENV: _, ...env } = process.env;
 		await promisify(execFile)('npx', ['vite', 'build'], {
 			cwd: dir,
-			env: { ...env, RUNTIME: runtime },
+			env: { ...clean_env(), RUNTIME: runtime },
 			maxBuffer: 2 ** 26
 		}).catch(({ stdout, stderr }) => {
 			throw new Error(`The build of ${name} with ${runtime} failed:\n${stdout}\n${stderr}`);
@@ -115,10 +122,9 @@ export async function with_server(
 	const base = `http://localhost:${port}`;
 	if (await fetch(base).catch(() => null)) throw new Error(`Something is already listening on ${base}`);
 
-	const { NODE_ENV: _, ...env } = process.env;
 	const server = spawn('node', [path.join('build', runtime, 'index.js')], {
 		cwd: path.join(HERE, name),
-		env: { ...env, PORT: String(port), ORIGIN: base, ...site.env },
+		env: { ...clean_env(), PORT: String(port), ORIGIN: base, ...site.env },
 		stdio: ['ignore', 'pipe', 'pipe']
 	});
 	const ended = new Promise((resolve) => server.once('exit', resolve));

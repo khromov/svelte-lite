@@ -7,11 +7,9 @@
 		"error-name": "expects an error by its name, where a production build of svelte-lite has a number (`error-codes` in scope.json)",
 		"node": "uses a module of Node, which is not there in a bundle",
 		"terser-unused-read": "reads state in a statement of its own to depend on it, which terser takes for unused and drops, with Svelte as well",
-		"v8-message": "compares the text of an error as V8 words it, and the bundles run in Bun",
 		"vitest": "uses `vi` or `expect` of vitest, which is not there in a bundle"
 	},
 	"samples": {
-		"bigint-invalid": "v8-message",
 		"derived-fn-recursive": "dev-error",
 		"effect-teardown-untracked-writes": "node",
 		"error-boundary-20": "dev-log",
@@ -24,7 +22,6 @@
 		"select-multiple-invalid-value": "dev-message",
 		"snippet-invalid": "dev-error",
 		"snippet-undefined": "dev-error",
-		"state-eager-component-boundary": "v8-message",
 		"typescript-as-expression": "vitest"
 	},
 	"minified": {

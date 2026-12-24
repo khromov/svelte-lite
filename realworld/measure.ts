@@ -273,13 +273,10 @@ async function run(name: string, with_build: boolean) {
 	return problems.length === 0;
 }
 
-if (import.meta.main) {
+if (process.argv[1] === import.meta.filename) {
 	const args = process.argv.slice(2);
 	const names = args.filter((arg) => !arg.startsWith('--'));
 	const sites = names.length ? names : SITES;
-
-	// Bun compresses a little differently, and the numbers have to be comparable
-	if (process.versions.bun) throw new Error('Run this with Node: node realworld/measure.ts');
 
 	const results = await Promise.all(
 		sites.map((name) =>
