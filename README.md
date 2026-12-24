@@ -21,7 +21,7 @@ npm run setup
 ```
 
 `npm run setup` initialises the submodule, installs dependencies and downloads headless Chromium
-for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engine instead (or
+for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engine as well (or
 `webkit`, the one of Safari).
 
 ## Commands
@@ -32,7 +32,7 @@ for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engin
 | `npm run test:upstream` | The same suite against Svelte itself, as a control and baseline |
 | `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --minify` adds terser) |
 | `npm run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, and the regression tests in `tests/` |
+| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
 | `npm run check` | Type-checks this repo's own code |
 | `npm run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `node check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
@@ -47,6 +47,7 @@ npm run test runtime-runes                           # one suite
 FILTER=each-dynamic-html npm run test runtime-runes  # one sample, as in the Svelte repo
 FILTER=/each/ npm run test                           # every sample matching a pattern
 TEST_BROWSER=webkit npm run test runtime-browser     # the browser suite in Firefox or WebKit
+SITE=shop npm run test:unit realworld                # one of the SvelteKit sites
 ```
 
 Setting `FILTER` also turns on vitest's default reporter, with the full error and stack trace of
@@ -55,7 +56,7 @@ tests fail with Svelte too, which `harness/browsers.ts` lists. A full run prints
 suite, and lists the failing tests that are in scope in `.results/lite-failing.txt`.
 
 On `main` and on pull requests, GitHub Actions runs the browser suite in all three engines, the
-whole suite, the production samples, and the unit, regression and type tests
+whole suite, the production samples, the unit, regression and type tests, and the SvelteKit sites
 (`.github/workflows/ci.yml`).
 
 ## Size
@@ -74,9 +75,9 @@ Gzipped, against Svelte 5.63.0:
 | A counter | 3,005 B | 9,954 B | −70% |
 | The same, hydrated | 3,508 B | 10,530 B | −67% |
 | A keyed list | 5,683 B | 12,975 B | −56% |
-| An element with spread attributes | 6,373 B | 14,889 B | −57% |
-| A TodoMVC-style app, three components | 8,503 B | 16,810 B | −49% |
-| The same with a transition and an animation | 10,926 B | 18,720 B | −42% |
+| An element with spread attributes | 6,411 B | 14,889 B | −57% |
+| A TodoMVC-style app, three components | 8,633 B | 16,810 B | −49% |
+| The same with a transition and an animation | 11,044 B | 18,720 B | −41% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
@@ -136,7 +137,7 @@ Compared with Svelte 5.63.0:
 | `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus |
 | `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
 | `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
-| `bind:` | ⚠️ | All of them work. An input keeps what was typed if a `bind:value` setter refuses it |
+| `bind:` | ✅ | |
 | `use:` | ⚠️ | No `update` when the parameter is mutated in place |
 | `await` in markup, in `$derived` and at the top level of a component | ❌ | `{#await}` works |
 | `on:`, `let:`, `slot="..."` | ❌ | |
@@ -336,14 +337,17 @@ no special treatment there. Elements without a spread are not affected by any of
   or `checked` that becomes `undefined` does not reset the input: pass `''` or `false`.
   When hydrating, the `value` and `checked` attributes the server rendered stay, so a form
   reset goes back to them.
+- A `defaultValue` that becomes `null` or `undefined` leaves the input without a default. In Svelte
+  the default is then the text "null" or "undefined".
+- `value` on an element that has no such property, like an SVG `<text>`, becomes an attribute. Svelte
+  sets a property.
+- `style` is assigned again when hydrating, so that the browser writes it its own way:
+  `padding: 0` becomes `padding: 0px`. It means the same.
 - A custom element is treated like any other element: a string is set as an attribute, also
   when the element has a property of that name.
 
-**Bindings and actions**
+**Actions**
 
-- A `bind:value` setter that refuses or changes what was typed is not written back to the
-  input right away. A setter that produces a new value (`(v) => (text = v.toUpperCase())`)
-  shows it, with the caret at the end of the input.
 - `use:action={param}` calls the action's `update` when the expression gives a different
   value, not when the parameter is mutated in place.
 
@@ -435,6 +439,7 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
 | `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
+| `realworld/` | Four SvelteKit sites that `npm run test:unit` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |
 | `.results/` | Results of the last full run of each implementation (not committed) |

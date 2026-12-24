@@ -30,6 +30,8 @@
 		"scripts",
 		"tests",
 		"vite",
+		"realworld/*.ts",
+		"realworld/*/site.ts",
 		"vitest.config.ts",
 		"vitest.unit.config.ts"
 	]

@@ -8,7 +8,7 @@ what they don't.
 
 The client runtime is finished and works. The compiler and the server runtime are Svelte's.
 `vite/index.ts` puts it under an app, and rejects syntax that it does not support.
-All 3,726 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
+All 3,731 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
 build. It can't be installed as a package yet. It is pinned to the release of Svelte 5.63.0, and
 an app has to pin `svelte` to exactly that version: the runtime only fits the compiler it was
 written for.
@@ -18,8 +18,8 @@ Before you start:
 ```sh
 npm run setup            # also installs the browser for the browser tests
 npm run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
-npm run test             # client 2,032, compiler 1,099, server 595
-npm run test:prod        # 621 pass
+npm run test             # client 2,037, compiler 1,099, server 595
+npm run test:prod        # 622 pass
 ```
 
 A run fails if tests are missing from it, for example because the browser isn't installed.
@@ -35,7 +35,8 @@ A run fails if tests are missing from it, for example because the browser isn't 
   that the pinned version is one that an app can install.
 - It stops halfway: `npm run test:unit` fails until `src/version.ts`, the entry points in `package.json` and
   what the server runtime imports from `src/internal/shared` are updated. Run its steps by hand.
-- `vite/app/package.json` has to get the same version of Svelte (a test says so), and
+- `vite/app/package.json` has to get the same version of Svelte (a test says so), as do the sites in
+  `realworld/` (they do not build otherwise), and
   `vite/syntax.ts` relies on what vite-plugin-svelte 7 exposes of itself: `api` and plugin names.
 - The errors and warnings in `src/internal/shared` take an object with the values of the message,
   because Svelte's server runtime calls them. Those in `src/internal/client` take the values.

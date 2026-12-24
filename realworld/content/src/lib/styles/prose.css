@@ -1,0 +1,149 @@
+/* what markdown produces, in posts, docs and legal pages */
+.prose {
+	max-width: 44rem;
+}
+
+.prose > * + * {
+	margin-block-start: 1.25rem;
+}
+
+.prose h2 {
+	margin-block-start: 3.25rem;
+	font-size: 1.75rem;
+}
+
+.prose h3 {
+	margin-block-start: 2.25rem;
+	font-size: 1.3125rem;
+}
+
+.prose :is(h2, h3) + * {
+	margin-block-start: 0.875rem;
+}
+
+.prose .anchor {
+	margin-inline-start: 0.4em;
+	color: var(--ink-soft);
+	font-weight: 400;
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+
+.prose .anchor::before {
+	content: '#';
+}
+
+.prose :is(h2, h3):hover .anchor {
+	opacity: 1;
+}
+
+.prose :is(ul, ol) {
+	padding-inline-start: 1.375rem;
+}
+
+.prose li + li {
+	margin-block-start: 0.5rem;
+}
+
+.prose li::marker {
+	color: var(--ink-soft);
+}
+
+.prose :not(pre) > code {
+	padding: 0.1em 0.35em;
+	border-radius: 4px;
+	background: var(--sunken);
+	font-size: 0.875em;
+	overflow-wrap: break-word;
+}
+
+.prose blockquote {
+	padding-inline-start: 1.25rem;
+	border-inline-start: 4px solid var(--amber);
+	font-size: 1.1875rem;
+	font-weight: 500;
+}
+
+.prose hr {
+	margin-block: 3rem;
+	border: 0;
+	border-top: 1px solid var(--rule);
+}
+
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+.prose :is(th, td) {
+	padding: 0.625rem 1rem 0.625rem 0;
+	border-bottom: 1px solid var(--rule);
+	text-align: start;
+	vertical-align: top;
+}
+
+.prose th {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.callout {
+	--callout-radius: var(--radius);
+	margin-block: 1.75rem;
+}
+
+.callout[data-kind='note'] {
+	--callout-color: var(--link);
+}
+
+.callout[data-kind='warning'] {
+	--callout-color: #b27a00;
+}
+
+.tabs {
+	margin-block: 1.75rem;
+	--tabs-selected-line: var(--amber);
+}
+
+.tabs-list > .tab {
+	font-size: 0.9375rem;
+	font-weight: 600;
+}
+
+/* code: the colours of the tokens come from @twinkleplop/theme-github */
+pre.twinkleplop {
+	padding: 1.125rem 1.25rem;
+	overflow-x: auto;
+	font-size: 0.875rem;
+	line-height: 1.65;
+	tab-size: 2;
+}
+
+.twinkleplop .highlight {
+	display: inline-block;
+	vertical-align: bottom;
+	min-width: calc(100% + 2.5rem);
+	margin-inline: -1.25rem;
+	padding-inline: 1.25rem;
+	background: color-mix(in srgb, var(--amber) 18%, transparent);
+	box-shadow: inset 3px 0 var(--amber);
+}
+
+.twinkleplop :is(.diff-add, .diff-del) {
+	display: inline-block;
+	vertical-align: bottom;
+	min-width: calc(100% + 2.5rem);
+	margin-inline: -1.25rem;
+	padding-inline: 1.25rem;
+}
+
+.twinkleplop .diff-add {
+	background: color-mix(in srgb, var(--ok) 16%, transparent);
+}
+
+.twinkleplop .diff-del {
+	background: color-mix(in srgb, var(--stop) 14%, transparent);
+}

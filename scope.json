@@ -75,7 +75,6 @@
 			"boundary-pending-attribute": "async",
 			"claim-text": "slot-element",
 			"dynamic-element-child-mismatch": "legacy",
-			"dynamic-element-textarea-default-value": "spread",
 			"dynamic-text": "legacy",
 			"dynamic-text-changed": "legacy",
 			"each-block": "legacy",
@@ -267,7 +266,7 @@
 			"exports-3": "on-directive",
 			"exports-4": "on-directive",
 			"fine-grained-prop-reactive-statement": "legacy",
-			"form-default-value-spread": "spread",
+			"form-default-value-spread (hydrate)": "spread",
 			"input-type-before-value-spread": "spread",
 			"inspect": "on-directive",
 			"inspect-console-trace": "on-directive",
@@ -342,7 +341,7 @@
 		},
 		"runtime-xhtml": {
 			"bind-value-input-type-dynamic (hydrate)": "spread",
-			"form-default-value-spread": "spread"
+			"form-default-value-spread (hydrate)": "spread"
 		},
 		"server-side-rendering": {
 			"attribute-dynamic": "legacy",

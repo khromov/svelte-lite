@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+
+@theme {
+	--font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+	--color-ink: #1b2126;
+	--color-muted: #5d666c;
+	--color-line: #dfe2dd;
+	--color-mist: #f2f3f0;
+	--color-pine: #1f4b41;
+	--color-pine-soft: #e3ece7;
+	--color-signal: #b8431f;
+	--color-signal-soft: #fbeae3;
+	--color-star: #c98a1b;
+
+	--breakpoint-xs: 26rem;
+	--container-shop: 84rem;
+
+	--animate-progress: progress 1.6s ease-in-out infinite;
+
+	@keyframes progress {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: translateX(250%);
+		}
+	}
+}
+
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		scrollbar-gutter: stable;
+	}
+
+	body {
+		@apply bg-white text-ink antialiased;
+	}
+
+	h1,
+	h2,
+	h3 {
+		@apply font-bold tracking-tight text-balance;
+	}
+
+	button:not(:disabled),
+	[role='button']:not(:disabled),
+	summary {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-pine;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+	}
+}
+
+@utility shell {
+	@apply mx-auto w-full max-w-shop px-4 sm:px-6 lg:px-8;
+}
+
+@utility field {
+	@apply block w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-base transition-colors placeholder:text-muted/70 hover:border-muted focus:border-pine focus:ring-1 focus:ring-pine focus:outline-none sm:text-sm;
+	@apply aria-invalid:border-signal aria-invalid:focus:ring-signal;
+}

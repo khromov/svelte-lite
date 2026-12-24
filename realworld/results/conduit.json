@@ -1,0 +1,500 @@
+{
+	"name": "conduit",
+	"title": "Conduit",
+	"description": "RealWorld’s clone of Medium: feeds, articles in markdown, comments, profiles and an editor, with form actions and a session in a cookie",
+	"flows": [
+		"browses the feed, its pages and a tag",
+		"reads an article and the comments",
+		"looks at profiles",
+		"has to sign in for what needs an account",
+		"signs up",
+		"signs in and out",
+		"favorites an article in a list",
+		"favorites before the server has answered",
+		"is told when the session is over",
+		"follows authors and reads their articles",
+		"comments",
+		"writes, edits and deletes an article",
+		"cannot change what belongs to somebody else",
+		"changes the settings",
+		"sees that a slow page is loading",
+		"gets a page for an address that does not exist"
+	],
+	"problems": [],
+	"documented": [],
+	"written_differently": [],
+	"pages": [
+		{
+			"label": "Home",
+			"path": "/",
+			"svelte": {
+				"total": {
+					"raw": 542457,
+					"gzip": 302424,
+					"brotli": 282345
+				},
+				"html": {
+					"raw": 21065,
+					"gzip": 4414,
+					"brotli": 3604
+				},
+				"js": {
+					"raw": 120042,
+					"gzip": 47602,
+					"brotli": 42847
+				},
+				"css": {
+					"raw": 86873,
+					"gzip": 15251,
+					"brotli": 12430
+				},
+				"font": {
+					"raw": 275196,
+					"gzip": 195876,
+					"brotli": 184183
+				},
+				"image": {
+					"raw": 39281,
+					"gzip": 39281,
+					"brotli": 39281
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 16,
+				"js_origins": {
+					"Svelte runtime": 53481,
+					"SvelteKit": 49286,
+					"Libraries": 0,
+					"App": 4818
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 521495,
+					"gzip": 295019,
+					"brotli": 275645
+				},
+				"html": {
+					"raw": 21065,
+					"gzip": 4410,
+					"brotli": 3598
+				},
+				"js": {
+					"raw": 99080,
+					"gzip": 40201,
+					"brotli": 36153
+				},
+				"css": {
+					"raw": 86873,
+					"gzip": 15251,
+					"brotli": 12430
+				},
+				"font": {
+					"raw": 275196,
+					"gzip": 195876,
+					"brotli": 184183
+				},
+				"image": {
+					"raw": 39281,
+					"gzip": 39281,
+					"brotli": 39281
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 16,
+				"js_origins": {
+					"Svelte runtime": 32542,
+					"SvelteKit": 49274,
+					"Libraries": 0,
+					"App": 4818
+				}
+			}
+		},
+		{
+			"label": "Home, signed in",
+			"path": "/",
+			"svelte": {
+				"total": {
+					"raw": 523082,
+					"gzip": 281584,
+					"brotli": 261474
+				},
+				"html": {
+					"raw": 22734,
+					"gzip": 4618,
+					"brotli": 3777
+				},
+				"js": {
+					"raw": 120042,
+					"gzip": 47602,
+					"brotli": 42847
+				},
+				"css": {
+					"raw": 86873,
+					"gzip": 15251,
+					"brotli": 12430
+				},
+				"font": {
+					"raw": 254152,
+					"gzip": 174832,
+					"brotli": 163139
+				},
+				"image": {
+					"raw": 39281,
+					"gzip": 39281,
+					"brotli": 39281
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 16,
+				"js_origins": {
+					"Svelte runtime": 53481,
+					"SvelteKit": 49286,
+					"Libraries": 0,
+					"App": 4818
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 502120,
+					"gzip": 274179,
+					"brotli": 254786
+				},
+				"html": {
+					"raw": 22734,
+					"gzip": 4614,
+					"brotli": 3783
+				},
+				"js": {
+					"raw": 99080,
+					"gzip": 40201,
+					"brotli": 36153
+				},
+				"css": {
+					"raw": 86873,
+					"gzip": 15251,
+					"brotli": 12430
+				},
+				"font": {
+					"raw": 254152,
+					"gzip": 174832,
+					"brotli": 163139
+				},
+				"image": {
+					"raw": 39281,
+					"gzip": 39281,
+					"brotli": 39281
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 16,
+				"js_origins": {
+					"Svelte runtime": 32542,
+					"SvelteKit": 49274,
+					"Libraries": 0,
+					"App": 4818
+				}
+			}
+		},
+		{
+			"label": "Article",
+			"path": "/article/optimistic-ui-without-the-lies",
+			"svelte": {
+				"total": {
+					"raw": 533438,
+					"gzip": 290922,
+					"brotli": 270431
+				},
+				"html": {
+					"raw": 21957,
+					"gzip": 5343,
+					"brotli": 4364
+				},
+				"js": {
+					"raw": 122644,
+					"gzip": 48456,
+					"brotli": 43575
+				},
+				"css": {
+					"raw": 87827,
+					"gzip": 15655,
+					"brotli": 12752
+				},
+				"font": {
+					"raw": 275196,
+					"gzip": 195876,
+					"brotli": 184183
+				},
+				"image": {
+					"raw": 25814,
+					"gzip": 25592,
+					"brotli": 25557
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 16,
+				"js_origins": {
+					"Svelte runtime": 53481,
+					"SvelteKit": 49286,
+					"Libraries": 0,
+					"App": 5816
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 512481,
+					"gzip": 283551,
+					"brotli": 263751
+				},
+				"html": {
+					"raw": 21957,
+					"gzip": 5340,
+					"brotli": 4365
+				},
+				"js": {
+					"raw": 101687,
+					"gzip": 41088,
+					"brotli": 36894
+				},
+				"css": {
+					"raw": 87827,
+					"gzip": 15655,
+					"brotli": 12752
+				},
+				"font": {
+					"raw": 275196,
+					"gzip": 195876,
+					"brotli": 184183
+				},
+				"image": {
+					"raw": 25814,
+					"gzip": 25592,
+					"brotli": 25557
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 16,
+				"js_origins": {
+					"Svelte runtime": 32542,
+					"SvelteKit": 49274,
+					"Libraries": 0,
+					"App": 5816
+				}
+			}
+		},
+		{
+			"label": "Profile",
+			"path": "/profile/maya-lindqvist",
+			"svelte": {
+				"total": {
+					"raw": 502089,
+					"gzip": 260777,
+					"brotli": 240718
+				},
+				"html": {
+					"raw": 21133,
+					"gzip": 3751,
+					"brotli": 3026
+				},
+				"js": {
+					"raw": 121243,
+					"gzip": 48255,
+					"brotli": 43435
+				},
+				"css": {
+					"raw": 86873,
+					"gzip": 15251,
+					"brotli": 12430
+				},
+				"font": {
+					"raw": 268864,
+					"gzip": 189544,
+					"brotli": 177851
+				},
+				"image": {
+					"raw": 3976,
+					"gzip": 3976,
+					"brotli": 3976
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 17,
+				"js_origins": {
+					"Svelte runtime": 53481,
+					"SvelteKit": 49286,
+					"Libraries": 0,
+					"App": 5578
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 481132,
+					"gzip": 253377,
+					"brotli": 234016
+				},
+				"html": {
+					"raw": 21133,
+					"gzip": 3753,
+					"brotli": 3013
+				},
+				"js": {
+					"raw": 100286,
+					"gzip": 40853,
+					"brotli": 36746
+				},
+				"css": {
+					"raw": 86873,
+					"gzip": 15251,
+					"brotli": 12430
+				},
+				"font": {
+					"raw": 268864,
+					"gzip": 189544,
+					"brotli": 177851
+				},
+				"image": {
+					"raw": 3976,
+					"gzip": 3976,
+					"brotli": 3976
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 17,
+				"js_origins": {
+					"Svelte runtime": 32542,
+					"SvelteKit": 49274,
+					"Libraries": 0,
+					"App": 5577
+				}
+			}
+		},
+		{
+			"label": "Editor",
+			"path": "/editor/optimistic-ui-without-the-lies",
+			"svelte": {
+				"total": {
+					"raw": 461382,
+					"gzip": 229580,
+					"brotli": 209690
+				},
+				"html": {
+					"raw": 13671,
+					"gzip": 4037,
+					"brotli": 3207
+				},
+				"js": {
+					"raw": 117491,
+					"gzip": 46245,
+					"brotli": 41715
+				},
+				"css": {
+					"raw": 86916,
+					"gzip": 15314,
+					"brotli": 12477
+				},
+				"font": {
+					"raw": 239328,
+					"gzip": 160008,
+					"brotli": 148315
+				},
+				"image": {
+					"raw": 3976,
+					"gzip": 3976,
+					"brotli": 3976
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 15,
+				"js_origins": {
+					"Svelte runtime": 54549,
+					"SvelteKit": 49286,
+					"Libraries": 0,
+					"App": 2893
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 440387,
+					"gzip": 222172,
+					"brotli": 202989
+				},
+				"html": {
+					"raw": 13671,
+					"gzip": 4034,
+					"brotli": 3209
+				},
+				"js": {
+					"raw": 96496,
+					"gzip": 38840,
+					"brotli": 35012
+				},
+				"css": {
+					"raw": 86916,
+					"gzip": 15314,
+					"brotli": 12477
+				},
+				"font": {
+					"raw": 239328,
+					"gzip": 160008,
+					"brotli": 148315
+				},
+				"image": {
+					"raw": 3976,
+					"gzip": 3976,
+					"brotli": 3976
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 15,
+				"js_origins": {
+					"Svelte runtime": 33608,
+					"SvelteKit": 49274,
+					"Libraries": 0,
+					"App": 2893
+				}
+			}
+		}
+	],
+	"all_js": {
+		"svelte": {
+			"raw": 141786,
+			"gzip": 58369,
+			"brotli": 51792
+		},
+		"lite": {
+			"raw": 120800,
+			"gzip": 50982,
+			"brotli": 45066
+		}
+	}
+}

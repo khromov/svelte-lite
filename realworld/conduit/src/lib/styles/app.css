@@ -1,0 +1,56 @@
+/* What the site needs besides the theme, which is `conduit-theme.css` as RealWorld ships it */
+
+main {
+	flex: 1 0 auto;
+}
+
+/* Links and buttons of a row are in forms of their own */
+.article-meta form,
+.user-info form {
+	display: inline;
+}
+
+.nav-pills {
+	row-gap: 0.25rem;
+}
+
+/* The tags float, and can take more than one line */
+.article-preview .preview-link {
+	display: flow-root;
+}
+
+.article-page .article-content ul.tag-list {
+	padding-left: 0;
+}
+
+@media (max-width: 767px) {
+	.navbar-nav {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+
+	.home-page .sidebar {
+		margin: 1rem 15px 0;
+		padding: 1rem 0 0;
+		border-left: 0;
+		border-top: 1px solid var(--border);
+	}
+
+	.article-page .banner h1 {
+		font-size: 2rem;
+	}
+
+	.article-meta .btn {
+		margin-top: 0.25rem;
+		margin-bottom: 0.25rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}

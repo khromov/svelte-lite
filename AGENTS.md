@@ -19,8 +19,9 @@ FILTER=each-updates npm run test runtime-runes # one sample, with full errors
 FILTER=/each/ npm run test                     # every sample matching a pattern
 TEST_BROWSER=webkit npm run test runtime-browser # the browser suite in another engine, or firefox
 
-npm run test:unit                              # unit tests of harness/, check/ and vite/, and tests/
+npm run test:unit                              # unit tests of harness/, check/ and vite/, tests/, and realworld/
 npm run test:unit harness -- -t 'svelte/legacy' # some of them, by name
+SITE=shop npm run test:unit realworld          # one of the SvelteKit sites, as a build in Chromium
 npm run check                                  # tsc
 npm run test:types                             # Svelte's type tests
 
@@ -149,6 +150,11 @@ is decided by what a bundler can prove unused, so:
 - `npm run test` has to stay green: every test that is in scope passes. Run a single suite
   or `FILTER=<sample>` while working, and the whole thing before calling something done.
 - `npm run check` and `npm run test:unit` have to pass too.
+- `npm run test:unit` builds the SvelteKit sites in `realworld/` and uses them in a browser, which
+  takes most of its time: `npm run test:unit harness check vite tests` is the rest. A failure there
+  that `SVELTE_IMPL=upstream npm run test:unit realworld` does not have is svelte-lite's. Reduce it to
+  a case in `tests/regressions.test.ts`, and do not change the site. Two runs at the same time get in
+  each other's way, also in different checkouts, as the ports are fixed. `measure.ts` is one too.
 - A bug that Svelte's suite has no test for gets a case in `tests/regressions.test.ts`. It has to
   pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
