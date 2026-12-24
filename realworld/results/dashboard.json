@@ -1,0 +1,616 @@
+{
+	"name": "dashboard",
+	"title": "Cadence",
+	"description": "The admin of a SaaS product: shadcn-svelte on bits-ui, layerchart, TanStack Table, superforms with zod, svelte-dnd-action, sonner and Tailwind CSS",
+	"flows": [
+		"is sent to the sign-in page, makes mistakes there, and gets to where it was going",
+		"signs out with the menu of the account",
+		"changes the period of the overview, with a preset and in the calendar",
+		"reads the charts: tooltip, legend, and as a table",
+		"sorts and pages through the customers",
+		"filters the customers, and chooses the columns",
+		"selects customers and changes them together",
+		"deletes customers after a question",
+		"adds a customer, with mistakes that are pointed out",
+		"looks through the tabs of a customer, with the mouse, the keyboard and the back button",
+		"edits a customer: plan, seats and the date of renewal",
+		"writes a note",
+		"drags a card to another column, and it is still there after a reload",
+		"moves a card with the keyboard",
+		"works on a card: opens it, ticks an item, moves it with the select",
+		"filters the board, and adds a card",
+		"uses the command palette",
+		"changes the theme, which is kept",
+		"collapses the sidebar, which is kept, and has it as a sheet on a phone",
+		"reads the notifications",
+		"changes the workspace: every kind of field, and an error of the server",
+		"has to type the name of the workspace to delete it",
+		"changes the profile, and is asked before losing changes",
+		"changes the notifications",
+		"invites, promotes and removes a member",
+		"gets a page of its own for a customer that is not there"
+	],
+	"problems": [],
+	"documented": [
+		"Board: an <input> with a spread keeps the `value` attribute that the server rendered",
+		"Customer: `value` in a spread on an SVG <text> of layerchart is an attribute, and not a property",
+		"Customers: an <input> with a spread keeps the `value` attribute that the server rendered",
+		"Overview: `value` in a spread on an SVG <text> of layerchart is an attribute, and not a property",
+		"Settings: an <input> with a spread keeps the `value` attribute that the server rendered",
+		"Sign-in: an <input> with a spread keeps the `value` attribute that the server rendered"
+	],
+	"written_differently": [
+		"Sign-in",
+		"Overview",
+		"Customers",
+		"Customer",
+		"Board",
+		"Settings"
+	],
+	"pages": [
+		{
+			"label": "Sign-in",
+			"path": "/login",
+			"svelte": {
+				"total": {
+					"raw": 506123,
+					"gzip": 185740,
+					"brotli": 169780
+				},
+				"html": {
+					"raw": 21405,
+					"gzip": 4998,
+					"brotli": 4246
+				},
+				"js": {
+					"raw": 292303,
+					"gzip": 109533,
+					"brotli": 98132
+				},
+				"css": {
+					"raw": 144047,
+					"gzip": 22841,
+					"brotli": 19034
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 33,
+				"js_origins": {
+					"Svelte runtime": 72188,
+					"SvelteKit": 52087,
+					"Libraries": 116176,
+					"App": 17828
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 482034,
+					"gzip": 177496,
+					"brotli": 162148
+				},
+				"html": {
+					"raw": 21405,
+					"gzip": 5004,
+					"brotli": 4253
+				},
+				"js": {
+					"raw": 268214,
+					"gzip": 101283,
+					"brotli": 90493
+				},
+				"css": {
+					"raw": 144047,
+					"gzip": 22841,
+					"brotli": 19034
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 33,
+				"js_origins": {
+					"Svelte runtime": 48178,
+					"SvelteKit": 52095,
+					"Libraries": 116178,
+					"App": 17833
+				}
+			}
+		},
+		{
+			"label": "Overview",
+			"path": "/overview",
+			"svelte": {
+				"total": {
+					"raw": 1418957,
+					"gzip": 441427,
+					"brotli": 392347
+				},
+				"html": {
+					"raw": 94969,
+					"gzip": 13579,
+					"brotli": 11255
+				},
+				"js": {
+					"raw": 1118431,
+					"gzip": 353313,
+					"brotli": 310915
+				},
+				"css": {
+					"raw": 157189,
+					"gzip": 26167,
+					"brotli": 21809
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 80,
+				"js_origins": {
+					"Svelte runtime": 77267,
+					"SvelteKit": 49698,
+					"Libraries": 735463,
+					"App": 70352
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 1394803,
+					"gzip": 434604,
+					"brotli": 386072
+				},
+				"html": {
+					"raw": 94969,
+					"gzip": 13577,
+					"brotli": 11271
+				},
+				"js": {
+					"raw": 1094277,
+					"gzip": 346492,
+					"brotli": 304624
+				},
+				"css": {
+					"raw": 157189,
+					"gzip": 26167,
+					"brotli": 21809
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 80,
+				"js_origins": {
+					"Svelte runtime": 53257,
+					"SvelteKit": 49706,
+					"Libraries": 735482,
+					"App": 70344
+				}
+			}
+		},
+		{
+			"label": "Customers",
+			"path": "/customers",
+			"svelte": {
+				"total": {
+					"raw": 1195742,
+					"gzip": 353596,
+					"brotli": 317668
+				},
+				"html": {
+					"raw": 188348,
+					"gzip": 19026,
+					"brotli": 14920
+				},
+				"js": {
+					"raw": 814690,
+					"gzip": 263212,
+					"brotli": 235245
+				},
+				"css": {
+					"raw": 144336,
+					"gzip": 22990,
+					"brotli": 19135
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 67,
+				"js_origins": {
+					"Svelte runtime": 72429,
+					"SvelteKit": 58693,
+					"Libraries": 482388,
+					"App": 73061
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 1171658,
+					"gzip": 346669,
+					"brotli": 311055
+				},
+				"html": {
+					"raw": 188348,
+					"gzip": 19026,
+					"brotli": 14891
+				},
+				"js": {
+					"raw": 790606,
+					"gzip": 256285,
+					"brotli": 228661
+				},
+				"css": {
+					"raw": 144336,
+					"gzip": 22990,
+					"brotli": 19135
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 67,
+				"js_origins": {
+					"Svelte runtime": 48419,
+					"SvelteKit": 58701,
+					"Libraries": 482390,
+					"App": 73060
+				}
+			}
+		},
+		{
+			"label": "Customer",
+			"path": "/customers/cus-1005",
+			"svelte": {
+				"total": {
+					"raw": 1609524,
+					"gzip": 498913,
+					"brotli": 443251
+				},
+				"html": {
+					"raw": 101021,
+					"gzip": 13514,
+					"brotli": 10939
+				},
+				"js": {
+					"raw": 1302657,
+					"gzip": 410715,
+					"brotli": 362034
+				},
+				"css": {
+					"raw": 157478,
+					"gzip": 26316,
+					"brotli": 21910
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 86,
+				"js_origins": {
+					"Svelte runtime": 77267,
+					"SvelteKit": 58693,
+					"Libraries": 876406,
+					"App": 85984
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 1585379,
+					"gzip": 492265,
+					"brotli": 437112
+				},
+				"html": {
+					"raw": 101021,
+					"gzip": 13512,
+					"brotli": 10947
+				},
+				"js": {
+					"raw": 1278512,
+					"gzip": 404069,
+					"brotli": 355887
+				},
+				"css": {
+					"raw": 157478,
+					"gzip": 26316,
+					"brotli": 21910
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 86,
+				"js_origins": {
+					"Svelte runtime": 53257,
+					"SvelteKit": 58701,
+					"Libraries": 876419,
+					"App": 85979
+				}
+			}
+		},
+		{
+			"label": "Board",
+			"path": "/board",
+			"svelte": {
+				"total": {
+					"raw": 1218002,
+					"gzip": 363392,
+					"brotli": 327043
+				},
+				"html": {
+					"raw": 163657,
+					"gzip": 14910,
+					"brotli": 11716
+				},
+				"js": {
+					"raw": 861641,
+					"gzip": 277124,
+					"brotli": 247824
+				},
+				"css": {
+					"raw": 144336,
+					"gzip": 22990,
+					"brotli": 19135
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 66,
+				"js_origins": {
+					"Svelte runtime": 76693,
+					"SvelteKit": 58693,
+					"Libraries": 515642,
+					"App": 76659
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 1193929,
+					"gzip": 356496,
+					"brotli": 320550
+				},
+				"html": {
+					"raw": 163657,
+					"gzip": 14910,
+					"brotli": 11748
+				},
+				"js": {
+					"raw": 837568,
+					"gzip": 270228,
+					"brotli": 241299
+				},
+				"css": {
+					"raw": 144336,
+					"gzip": 22990,
+					"brotli": 19135
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 66,
+				"js_origins": {
+					"Svelte runtime": 52681,
+					"SvelteKit": 58701,
+					"Libraries": 515649,
+					"App": 76673
+				}
+			}
+		},
+		{
+			"label": "Settings",
+			"path": "/settings/workspace",
+			"svelte": {
+				"total": {
+					"raw": 1078177,
+					"gzip": 343335,
+					"brotli": 310035
+				},
+				"html": {
+					"raw": 71085,
+					"gzip": 11353,
+					"brotli": 9698
+				},
+				"js": {
+					"raw": 814388,
+					"gzip": 260624,
+					"brotli": 232834
+				},
+				"css": {
+					"raw": 144336,
+					"gzip": 22990,
+					"brotli": 19135
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 67,
+				"js_origins": {
+					"Svelte runtime": 72429,
+					"SvelteKit": 58693,
+					"Libraries": 477580,
+					"App": 72001
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 1054098,
+					"gzip": 336432,
+					"brotli": 303473
+				},
+				"html": {
+					"raw": 71085,
+					"gzip": 11354,
+					"brotli": 9691
+				},
+				"js": {
+					"raw": 790309,
+					"gzip": 253720,
+					"brotli": 226279
+				},
+				"css": {
+					"raw": 144336,
+					"gzip": 22990,
+					"brotli": 19135
+				},
+				"font": {
+					"raw": 48368,
+					"gzip": 48368,
+					"brotli": 48368
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 67,
+				"js_origins": {
+					"Svelte runtime": 48419,
+					"SvelteKit": 58701,
+					"Libraries": 477583,
+					"App": 72006
+				}
+			}
+		}
+	],
+	"all_js": {
+		"svelte": {
+			"raw": 1691203,
+			"gzip": 537285,
+			"brotli": 475051
+		},
+		"lite": {
+			"raw": 1667052,
+			"gzip": 531590,
+			"brotli": 469760
+		}
+	}
+}

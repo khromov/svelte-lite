@@ -1,0 +1,597 @@
+{
+	"name": "content",
+	"title": "Wayside, a company site with a blog and docs",
+	"description": "Marketing site with a blog and docs, nearly all prerendered: mdsvex with its plugins, enhanced-img, mode-watcher, Embla, MiniSearch, Lucide icons, two form actions checked with Valibot, scoped CSS and a variable font",
+	"flows": [
+		"landing: sends a test event from the sign",
+		"landing: sections appear when they are scrolled to",
+		"landing: code in another language, remembered in the docs",
+		"landing: testimonials with buttons and dots",
+		"landing: monthly and yearly prices, and the questions",
+		"dark mode is remembered",
+		"mobile menu",
+		"pricing: works out the price for a volume",
+		"pricing: compares one plan at a time on a phone",
+		"blog: filters by tag, opens a post and goes on to the next",
+		"blog: the table of contents follows",
+		"blog: the calculator in a post",
+		"docs: search with the keyboard",
+		"docs: pages, tabs and the copy button",
+		"docs: the list of pages on a phone",
+		"contact: mistakes are explained, then it is sent",
+		"newsletter: from the footer of a static page",
+		"a page that does not exist",
+		"legal pages, feed and sitemap"
+	],
+	"problems": [],
+	"documented": [
+		"Contact form: an input with a spread keeps the `value` attribute that the server rendered"
+	],
+	"written_differently": [],
+	"pages": [
+		{
+			"label": "Landing page",
+			"path": "/",
+			"svelte": {
+				"total": {
+					"raw": 395924,
+					"gzip": 191537,
+					"brotli": 179017
+				},
+				"html": {
+					"raw": 54605,
+					"gzip": 10828,
+					"brotli": 8925
+				},
+				"js": {
+					"raw": 216758,
+					"gzip": 83499,
+					"brotli": 74542
+				},
+				"css": {
+					"raw": 37875,
+					"gzip": 10524,
+					"brotli": 8864
+				},
+				"font": {
+					"raw": 61392,
+					"gzip": 61392,
+					"brotli": 61392
+				},
+				"image": {
+					"raw": 25294,
+					"gzip": 25294,
+					"brotli": 25294
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 27,
+				"js_origins": {
+					"Svelte runtime": 65478,
+					"SvelteKit": 54875,
+					"Libraries": 35497,
+					"App": 24029
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 372475,
+					"gzip": 183172,
+					"brotli": 171305
+				},
+				"html": {
+					"raw": 54605,
+					"gzip": 10830,
+					"brotli": 8905
+				},
+				"js": {
+					"raw": 193309,
+					"gzip": 75132,
+					"brotli": 66850
+				},
+				"css": {
+					"raw": 37875,
+					"gzip": 10524,
+					"brotli": 8864
+				},
+				"font": {
+					"raw": 61392,
+					"gzip": 61392,
+					"brotli": 61392
+				},
+				"image": {
+					"raw": 25294,
+					"gzip": 25294,
+					"brotli": 25294
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 27,
+				"js_origins": {
+					"Svelte runtime": 42116,
+					"SvelteKit": 54854,
+					"Libraries": 35513,
+					"App": 24029
+				}
+			}
+		},
+		{
+			"label": "Pricing",
+			"path": "/pricing",
+			"svelte": {
+				"total": {
+					"raw": 264272,
+					"gzip": 118444,
+					"brotli": 109445
+				},
+				"html": {
+					"raw": 39786,
+					"gzip": 6679,
+					"brotli": 5464
+				},
+				"js": {
+					"raw": 168747,
+					"gzip": 66967,
+					"brotli": 60009
+				},
+				"css": {
+					"raw": 16359,
+					"gzip": 5418,
+					"brotli": 4592
+				},
+				"font": {
+					"raw": 39380,
+					"gzip": 39380,
+					"brotli": 39380
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 23,
+				"js_origins": {
+					"Svelte runtime": 65478,
+					"SvelteKit": 54875,
+					"Libraries": 13264,
+					"App": 14549
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 240905,
+					"gzip": 110121,
+					"brotli": 101808
+				},
+				"html": {
+					"raw": 39786,
+					"gzip": 6681,
+					"brotli": 5460
+				},
+				"js": {
+					"raw": 145380,
+					"gzip": 58642,
+					"brotli": 52376
+				},
+				"css": {
+					"raw": 16359,
+					"gzip": 5418,
+					"brotli": 4592
+				},
+				"font": {
+					"raw": 39380,
+					"gzip": 39380,
+					"brotli": 39380
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 23,
+				"js_origins": {
+					"Svelte runtime": 42116,
+					"SvelteKit": 54854,
+					"Libraries": 13276,
+					"App": 14551
+				}
+			}
+		},
+		{
+			"label": "Blog index",
+			"path": "/blog",
+			"svelte": {
+				"total": {
+					"raw": 279749,
+					"gzip": 147258,
+					"brotli": 139201
+				},
+				"html": {
+					"raw": 27356,
+					"gzip": 6442,
+					"brotli": 5404
+				},
+				"js": {
+					"raw": 166484,
+					"gzip": 63365,
+					"brotli": 56971
+				},
+				"css": {
+					"raw": 12640,
+					"gzip": 4182,
+					"brotli": 3557
+				},
+				"font": {
+					"raw": 39380,
+					"gzip": 39380,
+					"brotli": 39380
+				},
+				"image": {
+					"raw": 33889,
+					"gzip": 33889,
+					"brotli": 33889
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 22,
+				"js_origins": {
+					"Svelte runtime": 65478,
+					"SvelteKit": 54875,
+					"Libraries": 12896,
+					"App": 16348
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 256416,
+					"gzip": 138980,
+					"brotli": 131590
+				},
+				"html": {
+					"raw": 27356,
+					"gzip": 6447,
+					"brotli": 5384
+				},
+				"js": {
+					"raw": 143151,
+					"gzip": 55082,
+					"brotli": 49380
+				},
+				"css": {
+					"raw": 12640,
+					"gzip": 4182,
+					"brotli": 3557
+				},
+				"font": {
+					"raw": 39380,
+					"gzip": 39380,
+					"brotli": 39380
+				},
+				"image": {
+					"raw": 33889,
+					"gzip": 33889,
+					"brotli": 33889
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 22,
+				"js_origins": {
+					"Svelte runtime": 42116,
+					"SvelteKit": 54854,
+					"Libraries": 12908,
+					"App": 16352
+				}
+			}
+		},
+		{
+			"label": "Blog post",
+			"path": "/blog/exactly-once",
+			"svelte": {
+				"total": {
+					"raw": 319901,
+					"gzip": 155364,
+					"brotli": 145284
+				},
+				"html": {
+					"raw": 33883,
+					"gzip": 7934,
+					"brotli": 6655
+				},
+				"js": {
+					"raw": 188058,
+					"gzip": 70238,
+					"brotli": 62913
+				},
+				"css": {
+					"raw": 29522,
+					"gzip": 8754,
+					"brotli": 7278
+				},
+				"font": {
+					"raw": 61392,
+					"gzip": 61392,
+					"brotli": 61392
+				},
+				"image": {
+					"raw": 7046,
+					"gzip": 7046,
+					"brotli": 7046
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 26,
+				"js_origins": {
+					"Svelte runtime": 65478,
+					"SvelteKit": 54875,
+					"Libraries": 13539,
+					"App": 19621
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 296542,
+					"gzip": 147069,
+					"brotli": 137661
+				},
+				"html": {
+					"raw": 33883,
+					"gzip": 7936,
+					"brotli": 6611
+				},
+				"js": {
+					"raw": 164699,
+					"gzip": 61941,
+					"brotli": 55334
+				},
+				"css": {
+					"raw": 29522,
+					"gzip": 8754,
+					"brotli": 7278
+				},
+				"font": {
+					"raw": 61392,
+					"gzip": 61392,
+					"brotli": 61392
+				},
+				"image": {
+					"raw": 7046,
+					"gzip": 7046,
+					"brotli": 7046
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 26,
+				"js_origins": {
+					"Svelte runtime": 42116,
+					"SvelteKit": 54854,
+					"Libraries": 13551,
+					"App": 19626
+				}
+			}
+		},
+		{
+			"label": "Docs page",
+			"path": "/docs/verifying-signatures",
+			"svelte": {
+				"total": {
+					"raw": 324254,
+					"gzip": 150575,
+					"brotli": 140227
+				},
+				"html": {
+					"raw": 39197,
+					"gzip": 7267,
+					"brotli": 6033
+				},
+				"js": {
+					"raw": 191299,
+					"gzip": 72414,
+					"brotli": 64888
+				},
+				"css": {
+					"raw": 32366,
+					"gzip": 9502,
+					"brotli": 7914
+				},
+				"font": {
+					"raw": 61392,
+					"gzip": 61392,
+					"brotli": 61392
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 29,
+				"js_origins": {
+					"Svelte runtime": 65478,
+					"SvelteKit": 55016,
+					"Libraries": 16130,
+					"App": 14121
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 300809,
+					"gzip": 142265,
+					"brotli": 132616
+				},
+				"html": {
+					"raw": 39197,
+					"gzip": 7271,
+					"brotli": 6027
+				},
+				"js": {
+					"raw": 167854,
+					"gzip": 64100,
+					"brotli": 57283
+				},
+				"css": {
+					"raw": 32366,
+					"gzip": 9502,
+					"brotli": 7914
+				},
+				"font": {
+					"raw": 61392,
+					"gzip": 61392,
+					"brotli": 61392
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 29,
+				"js_origins": {
+					"Svelte runtime": 42116,
+					"SvelteKit": 54995,
+					"Libraries": 16142,
+					"App": 14125
+				}
+			}
+		},
+		{
+			"label": "Contact form",
+			"path": "/contact",
+			"svelte": {
+				"total": {
+					"raw": 224991,
+					"gzip": 109552,
+					"brotli": 101905
+				},
+				"html": {
+					"raw": 14000,
+					"gzip": 4043,
+					"brotli": 3308
+				},
+				"js": {
+					"raw": 159190,
+					"gzip": 62064,
+					"brotli": 55745
+				},
+				"css": {
+					"raw": 12421,
+					"gzip": 4065,
+					"brotli": 3472
+				},
+				"font": {
+					"raw": 39380,
+					"gzip": 39380,
+					"brotli": 39380
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 20,
+				"js_origins": {
+					"Svelte runtime": 65478,
+					"SvelteKit": 54875,
+					"Libraries": 12896,
+					"App": 8141
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 201656,
+					"gzip": 101275,
+					"brotli": 94330
+				},
+				"html": {
+					"raw": 14000,
+					"gzip": 4048,
+					"brotli": 3314
+				},
+				"js": {
+					"raw": 135855,
+					"gzip": 53782,
+					"brotli": 48164
+				},
+				"css": {
+					"raw": 12421,
+					"gzip": 4065,
+					"brotli": 3472
+				},
+				"font": {
+					"raw": 39380,
+					"gzip": 39380,
+					"brotli": 39380
+				},
+				"image": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 20,
+				"js_origins": {
+					"Svelte runtime": 42116,
+					"SvelteKit": 54854,
+					"Libraries": 12908,
+					"App": 8145
+				}
+			}
+		}
+	],
+	"all_js": {
+		"svelte": {
+			"raw": 500953,
+			"gzip": 166697,
+			"brotli": 145315
+		},
+		"lite": {
+			"raw": 477469,
+			"gzip": 158314,
+			"brotli": 137638
+		}
+	}
+}

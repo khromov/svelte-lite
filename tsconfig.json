@@ -29,6 +29,8 @@
 		"scripts",
 		"tests",
 		"vite",
+		"realworld/*.ts",
+		"realworld/*/site.ts",
 		"vitest.config.ts"
 	]
 }

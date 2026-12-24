@@ -19,7 +19,7 @@ Before you start:
 bun run setup            # also installs the browser for the browser tests
 bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
 bun run test             # client 2,035, compiler 1,099, server 595
-bun run test:prod        # 619 pass
+bun run test:prod        # 620 pass
 ```
 
 A run fails if tests are missing from it, for example because the browser isn't installed.
@@ -35,7 +35,8 @@ A run fails if tests are missing from it, for example because the browser isn't 
   that the pinned version is one that an app can install.
 - It stops halfway: `bun test` fails until `src/version.ts`, the entry points in `package.json` and
   what the server runtime imports from `src/internal/shared` are updated. Run its steps by hand.
-- `vite/app/package.json` has to get the same version of Svelte (a test says so), and
+- `vite/app/package.json` has to get the same version of Svelte (a test says so), as do the sites in
+  `realworld/` (they do not build otherwise), and
   `vite/syntax.ts` relies on what vite-plugin-svelte 7 exposes of itself: `api` and plugin names.
 - The errors and warnings in `src/internal/shared` take an object with the values of the message,
   because Svelte's server runtime calls them. Those in `src/internal/client` take the values.

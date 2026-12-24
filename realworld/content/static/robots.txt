@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://wayside.example/sitemap.xml

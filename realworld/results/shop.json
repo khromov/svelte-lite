@@ -1,0 +1,600 @@
+{
+	"name": "shop",
+	"title": "Tind, an outdoor clothing shop",
+	"description": "An online shop with 42 products: server-rendered, filters in the URL, a cart in a drawer, a wishlist, reviews and a checkout in steps. Tailwind CSS 4, Lucide icons, Embla Carousel, Zod on the server.",
+	"flows": [
+		"home: tabs, colours on a card, and on to a product",
+		"category: filters, chips and an empty result, all in the URL",
+		"category: price range",
+		"category: a handle of the price range stops at the other one",
+		"category: sorting, pages, and back",
+		"product: variants change the price and what is in stock",
+		"product: gallery, enlarged picture, size guide and accordion",
+		"product: reviews are sorted, checked and added",
+		"product: another one from the related products starts over",
+		"search: suggestions with the keyboard and the mouse",
+		"search: results, and none",
+		"cart: add, change, remove, undo, and still there after a reload",
+		"cart: no more than there is in stock",
+		"cart: discount codes, in the drawer and on the page",
+		"wishlist: from a card and a product, and its page",
+		"checkout: from the cart to the confirmation, with mistakes on the way",
+		"checkout: the card fields refuse letters",
+		"newsletter: a wrong address, a new one, and the same again",
+		"pages that do not exist",
+		"help pages: from one to the next",
+		"on a phone: menu, filters in a drawer, the bar to buy, the folded summary",
+		"without JavaScript the shop still sells"
+	],
+	"problems": [],
+	"documented": [
+		"Checkout: an input with a spread keeps the `value` attribute that the server rendered"
+	],
+	"written_differently": [],
+	"pages": [
+		{
+			"label": "Home",
+			"path": "/",
+			"svelte": {
+				"total": {
+					"raw": 491003,
+					"gzip": 269862,
+					"brotli": 257802
+				},
+				"html": {
+					"raw": 81861,
+					"gzip": 9270,
+					"brotli": 7128
+				},
+				"js": {
+					"raw": 190776,
+					"gzip": 80451,
+					"brotli": 71783
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 124422,
+					"gzip": 124422,
+					"brotli": 124422
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 49,
+				"js_origins": {
+					"Svelte runtime": 70229,
+					"SvelteKit": 55296,
+					"Libraries": 6964,
+					"App": 21762
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 466192,
+					"gzip": 260988,
+					"brotli": 249711
+				},
+				"html": {
+					"raw": 81861,
+					"gzip": 9283,
+					"brotli": 7111
+				},
+				"js": {
+					"raw": 165965,
+					"gzip": 71564,
+					"brotli": 63709
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 124422,
+					"gzip": 124422,
+					"brotli": 124422
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 49,
+				"js_origins": {
+					"Svelte runtime": 45631,
+					"SvelteKit": 55299,
+					"Libraries": 6964,
+					"App": 21757
+				}
+			}
+		},
+		{
+			"label": "Category",
+			"path": "/shop/jackets",
+			"svelte": {
+				"total": {
+					"raw": 428731,
+					"gzip": 193340,
+					"brotli": 180978
+				},
+				"html": {
+					"raw": 91601,
+					"gzip": 9312,
+					"brotli": 7098
+				},
+				"js": {
+					"raw": 197696,
+					"gzip": 82819,
+					"brotli": 73921
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 45490,
+					"gzip": 45490,
+					"brotli": 45490
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 50,
+				"js_origins": {
+					"Svelte runtime": 70229,
+					"SvelteKit": 55296,
+					"Libraries": 6717,
+					"App": 27542
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 403892,
+					"gzip": 184444,
+					"brotli": 172885
+				},
+				"html": {
+					"raw": 91601,
+					"gzip": 9329,
+					"brotli": 7093
+				},
+				"js": {
+					"raw": 172857,
+					"gzip": 73906,
+					"brotli": 65833
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 45490,
+					"gzip": 45490,
+					"brotli": 45490
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 50,
+				"js_origins": {
+					"Svelte runtime": 45631,
+					"SvelteKit": 55299,
+					"Libraries": 6714,
+					"App": 27540
+				}
+			}
+		},
+		{
+			"label": "Product",
+			"path": "/product/rondane-shell",
+			"svelte": {
+				"total": {
+					"raw": 487043,
+					"gzip": 230665,
+					"brotli": 216237
+				},
+				"html": {
+					"raw": 94867,
+					"gzip": 11685,
+					"brotli": 8846
+				},
+				"js": {
+					"raw": 231240,
+					"gzip": 96269,
+					"brotli": 85930
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 66992,
+					"gzip": 66992,
+					"brotli": 66992
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 53,
+				"js_origins": {
+					"Svelte runtime": 70229,
+					"SvelteKit": 55296,
+					"Libraries": 25039,
+					"App": 33403
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 462179,
+					"gzip": 221780,
+					"brotli": 208179
+				},
+				"html": {
+					"raw": 94867,
+					"gzip": 11703,
+					"brotli": 8847
+				},
+				"js": {
+					"raw": 206376,
+					"gzip": 87366,
+					"brotli": 77871
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 66992,
+					"gzip": 66992,
+					"brotli": 66992
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 53,
+				"js_origins": {
+					"Svelte runtime": 45631,
+					"SvelteKit": 55299,
+					"Libraries": 25036,
+					"App": 33397
+				}
+			}
+		},
+		{
+			"label": "Search results",
+			"path": "/search?q=wool",
+			"svelte": {
+				"total": {
+					"raw": 566168,
+					"gzip": 302259,
+					"brotli": 290058
+				},
+				"html": {
+					"raw": 126644,
+					"gzip": 9164,
+					"brotli": 6609
+				},
+				"js": {
+					"raw": 185142,
+					"gzip": 77836,
+					"brotli": 69510
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 158856,
+					"gzip": 158856,
+					"brotli": 158856
+				},
+				"other": {
+					"raw": 1582,
+					"gzip": 684,
+					"brotli": 614
+				},
+				"js_files": 48,
+				"js_origins": {
+					"Svelte runtime": 70229,
+					"SvelteKit": 55296,
+					"Libraries": 6017,
+					"App": 20709
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 541377,
+					"gzip": 293410,
+					"brotli": 281974
+				},
+				"html": {
+					"raw": 126644,
+					"gzip": 9181,
+					"brotli": 6578
+				},
+				"js": {
+					"raw": 160351,
+					"gzip": 68970,
+					"brotli": 61457
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 158856,
+					"gzip": 158856,
+					"brotli": 158856
+				},
+				"other": {
+					"raw": 1582,
+					"gzip": 684,
+					"brotli": 614
+				},
+				"js_files": 48,
+				"js_origins": {
+					"Svelte runtime": 45631,
+					"SvelteKit": 55299,
+					"Libraries": 6017,
+					"App": 20705
+				}
+			}
+		},
+		{
+			"label": "Cart",
+			"path": "/cart",
+			"svelte": {
+				"total": {
+					"raw": 321618,
+					"gzip": 156476,
+					"brotli": 146288
+				},
+				"html": {
+					"raw": 27292,
+					"gzip": 5404,
+					"brotli": 4563
+				},
+				"js": {
+					"raw": 180880,
+					"gzip": 75851,
+					"brotli": 67754
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 19502,
+					"gzip": 19502,
+					"brotli": 19502
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 47,
+				"js_origins": {
+					"Svelte runtime": 70229,
+					"SvelteKit": 55296,
+					"Libraries": 5748,
+					"App": 18243
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 296868,
+					"gzip": 147620,
+					"brotli": 138236
+				},
+				"html": {
+					"raw": 27292,
+					"gzip": 5418,
+					"brotli": 4566
+				},
+				"js": {
+					"raw": 156130,
+					"gzip": 66981,
+					"brotli": 59699
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 19502,
+					"gzip": 19502,
+					"brotli": 19502
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 47,
+				"js_origins": {
+					"Svelte runtime": 45631,
+					"SvelteKit": 55299,
+					"Libraries": 5748,
+					"App": 18239
+				}
+			}
+		},
+		{
+			"label": "Checkout",
+			"path": "/checkout/details",
+			"svelte": {
+				"total": {
+					"raw": 288927,
+					"gzip": 145543,
+					"brotli": 136810
+				},
+				"html": {
+					"raw": 14976,
+					"gzip": 3999,
+					"brotli": 3338
+				},
+				"js": {
+					"raw": 160505,
+					"gzip": 66323,
+					"brotli": 59501
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 19502,
+					"gzip": 19502,
+					"brotli": 19502
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 40,
+				"js_origins": {
+					"Svelte runtime": 70181,
+					"SvelteKit": 55296,
+					"Libraries": 3909,
+					"App": 9606
+				}
+			},
+			"lite": {
+				"total": {
+					"raw": 264286,
+					"gzip": 136741,
+					"brotli": 128830
+				},
+				"html": {
+					"raw": 14976,
+					"gzip": 4014,
+					"brotli": 3343
+				},
+				"js": {
+					"raw": 135864,
+					"gzip": 57506,
+					"brotli": 51516
+				},
+				"css": {
+					"raw": 47192,
+					"gzip": 8967,
+					"brotli": 7717
+				},
+				"font": {
+					"raw": 46752,
+					"gzip": 46752,
+					"brotli": 46752
+				},
+				"image": {
+					"raw": 19502,
+					"gzip": 19502,
+					"brotli": 19502
+				},
+				"other": {
+					"raw": 0,
+					"gzip": 0,
+					"brotli": 0
+				},
+				"js_files": 40,
+				"js_origins": {
+					"Svelte runtime": 45583,
+					"SvelteKit": 55299,
+					"Libraries": 3909,
+					"App": 9604
+				}
+			}
+		}
+	],
+	"all_js": {
+		"svelte": {
+			"raw": 285371,
+			"gzip": 122510,
+			"brotli": 108445
+		},
+		"lite": {
+			"raw": 260407,
+			"gzip": 113457,
+			"brotli": 100252
+		}
+	}
+}

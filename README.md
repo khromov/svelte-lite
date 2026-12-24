@@ -32,7 +32,7 @@ for the browser tests. `TEST_BROWSER=firefox bun run setup` downloads that engin
 | `bun run test:upstream` | The same suite against Svelte itself, as a control and baseline |
 | `bun run test:prod` | Runs the samples of the main runtime suite as production bundles (`--minify` adds terser) |
 | `bun run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `bun test` | Unit tests of the harness, the syntax check and the Vite plugin, and the regression tests in `tests/` |
+| `bun test` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
 | `bun run check` | Type-checks this repo's own code |
 | `bun run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `bun check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
@@ -47,6 +47,7 @@ bun run test runtime-runes                           # one suite
 FILTER=each-dynamic-html bun run test runtime-runes  # one sample, as in the Svelte repo
 FILTER=/each/ bun run test                           # every sample matching a pattern
 TEST_BROWSER=webkit bun run test runtime-browser     # the browser suite in Firefox or WebKit
+SITE=shop bun test realworld                         # one of the SvelteKit sites
 ```
 
 Setting `FILTER` also turns on vitest's default reporter, with the full error and stack trace of
@@ -55,7 +56,7 @@ tests fail with Svelte too, which `harness/browsers.ts` lists. A full run prints
 suite, and lists the failing tests that are in scope in `.results/lite-failing.txt`.
 
 On `main` and on pull requests, GitHub Actions runs the browser suite in all three engines, the
-whole suite, the production samples, and the unit, regression and type tests
+whole suite, the production samples, the unit, regression and type tests, and the SvelteKit sites
 (`.github/workflows/ci.yml`).
 
 ## Size
@@ -437,6 +438,7 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
 | `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream bun test tests` runs them against Svelte |
+| `realworld/` | Four SvelteKit sites that `bun test` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |
 | `.results/` | Results of the last full run of each implementation (not committed) |
