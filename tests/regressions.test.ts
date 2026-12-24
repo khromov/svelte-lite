@@ -290,6 +290,78 @@ const cases: Record<string, Case> = {
 		},
 		steps: ['u', 'button', 'b', 'u'],
 		logs: [0, 2]
+	},
+
+	'an element at the top level of a mounted component plays its intro': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Child from './Child.svelte';
+					let show = $state(true);
+					const play = (node, name) => (console.log(name), {});
+				</script>
+				<Child />
+				<p in:play={'at the top level'}>x</p>
+				{#if show}<p in:play={'in a block'}>x</p>{/if}`,
+			'Child.svelte': `
+				<script>
+					const play = (node, name) => (console.log(name), {});
+				</script>
+				<p transition:play={'of a child'}>x</p>`
+		},
+		steps: [],
+		logs: ['of a child', 'at the top level']
+	},
+
+	'a component that is mounted from inside another one plays its intros': {
+		files: {
+			'App.svelte': `
+				<script>
+					import { mount } from 'svelte';
+					import Child from './Child.svelte';
+					const target = document.createElement('div');
+					const child = (name, intro) => mount(Child, { target, props: { name }, intro });
+					child('from the script');
+					child('without intro', false);
+					$effect(() => {
+						child('from an effect');
+					});
+				</script>
+				<button onclick={() => child('from a handler')}>mount</button>`,
+			'Child.svelte': `
+				<script>
+					let { name } = $props();
+					const play = (node, name) => (console.log(name), {});
+				</script>
+				<p in:play={name}>x</p>`
+		},
+		steps: ['button'],
+		logs: ['from the script', 'from an effect', 'from a handler']
+	},
+
+	'an element at the top level of a component plays its outro at an unmount with `outro`': {
+		files: {
+			'App.svelte': `
+				<script>
+					import { mount, unmount } from 'svelte';
+					import Child from './Child.svelte';
+					const target = document.createElement('div');
+					const child = (name) => mount(Child, { target, props: { name } });
+					const a = child('with outro');
+					const b = child('without outro');
+				</script>
+				<button onclick={() => { unmount(a, { outro: true }); unmount(b); }}>unmount</button>`,
+			'Child.svelte': `
+				<script>
+					let { name } = $props();
+					let show = $state(true);
+					const play = (node, name) => (console.log(name), {});
+				</script>
+				<p out:play={name}>x</p>
+				{#if show}<p out:play={name + ', in a block'}>x</p>{/if}`
+		},
+		steps: ['button'],
+		logs: ['with outro']
 	}
 };
 

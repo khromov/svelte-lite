@@ -2,7 +2,7 @@ import type { Component, ComponentType, MountOptions, SvelteComponent } from '..
 import type { ComponentContext, Effect, EffectNodes, TemplateNode } from './types.ts';
 import { DEV } from 'esm-env';
 import { HYDRATION_END, HYDRATION_ERROR, HYDRATION_START } from '../../constants.ts';
-import { COMMENT_NODE, EFFECT_TRANSPARENT, TEXT_CACHE } from './constants.ts';
+import { COMMENT_NODE, TEXT_CACHE } from './constants.ts';
 import { component_context, mark_as_component, pop, push } from './context.ts';
 import {
 	hydrate_next,
@@ -172,7 +172,11 @@ function _mount<Exports extends Record<string, any>>(
 			(active_effect as Effect).b = { transform_error: transformError };
 		}
 
-		var effect = branch(() => {
+		// Svelte has a transparent block between the root and this branch, which is why the elements
+		// at the top of a component play their transitions when it is mounted and unmounted. Here
+		// `transition` and `pause_children` treat the root as that block, so that an app without
+		// transitions carries nothing for it
+		branch(() => {
 			push({});
 			var ctx = component_context as ComponentContext;
 			if (context) ctx.c = context;
@@ -200,9 +204,6 @@ function _mount<Exports extends Record<string, any>>(
 
 			pop();
 		});
-
-		// the transitions of the elements at the top of the component play when it is unmounted
-		effect.f |= EFFECT_TRANSPARENT;
 
 		return () => {
 			if (anchor_node !== anchor) {
