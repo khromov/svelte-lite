@@ -37,6 +37,7 @@ for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engin
 | `npm run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `node check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
 | `npm run size` | Bundle size of small apps, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
+| `npm run size:features` | What each feature adds to a bundle, for both: writes [FEATURE_SIZE_TABLE.md](FEATURE_SIZE_TABLE.md) and [FEATURES_TABLE.md](FEATURES_TABLE.md) |
 | `npm run borrowed` | Lists the client modules that are still Svelte's |
 | `npm run scope` | Counts the tests that are out of scope, by the feature left out |
 

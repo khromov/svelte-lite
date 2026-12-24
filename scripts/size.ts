@@ -13,25 +13,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
-import type { Plugin } from 'rollup';
-import { RESULTS, UPSTREAM_PKG, get_impl } from '../harness/paths.ts';
-import { bundle, minify, production } from './prod/bundle.ts';
+import { RESULTS, get_impl } from '../harness/paths.ts';
+import { measure, type Scenario, type Size } from './size/measure.ts';
 // plain data modules, taken over from the size study of Svelte
 import features from './size/features.mjs';
 import realistic from './size/realistic.mjs';
-
-interface Scenario {
-	name: string;
-	files: Record<string, string>;
-	entry?: string;
-	compilerOptions?: Record<string, unknown>;
-}
-
-interface Size {
-	min: number;
-	gzip: number;
-}
 
 const HEADLINE = [
 	'static',
@@ -45,61 +31,7 @@ const HEADLINE = [
 	'realistic-app+hydrate'
 ];
 
-const DEFAULT_ENTRY = `import { mount } from 'svelte'; import App from './App.svelte'; mount(App, { target: document.body });`;
-
 const impl = get_impl();
-const runtime = production(impl);
-
-const { compile, compileModule } = await import(
-	impl === 'lite' ? '../src/compiler/index.ts' : path.join(UPSTREAM_PKG, 'src/compiler/index.js')
-);
-
-/** The app's own files live here, as far as the bundler is concerned */
-const APP = '/__app__/';
-
-/** Compiles the files of a scenario and serves them to the bundler */
-function app(scenario: Scenario): Plugin {
-	const files = new Map<string, string>([[`${APP}entry.js`, scenario.entry ?? DEFAULT_ENTRY]]);
-
-	for (const [name, source] of Object.entries(scenario.files)) {
-		const options = { filename: name, generate: 'client', dev: false, ...scenario.compilerOptions };
-
-		if (name.endsWith('.svelte')) {
-			const compiled = compile(source, { discloseVersion: false, css: 'external', ...options });
-			files.set(APP + name, compiled.js.code);
-		} else {
-			files.set(APP + name, name.endsWith('.svelte.js') ? compileModule(source, options).js.code : source);
-		}
-	}
-
-	return {
-		name: 'svelte-lite:size',
-
-		resolveId(id, importer) {
-			if (id === `${APP}entry.js`) return id;
-
-			if (importer?.startsWith(APP) && id.startsWith('.')) {
-				return path.resolve(path.dirname(importer), id);
-			}
-
-			return null;
-		},
-
-		load(id) {
-			return files.get(id) ?? null;
-		}
-	};
-}
-
-async function measure(scenario: Scenario): Promise<Size> {
-	const { chunk } = await bundle(`${APP}entry.js`, [app(scenario), runtime]);
-	const code = await minify(chunk.code);
-
-	return {
-		min: Buffer.byteLength(code),
-		gzip: zlib.gzipSync(code, { level: 9 }).length
-	};
-}
 
 const args = process.argv.slice(2);
 const named = args.filter((arg) => !arg.startsWith('--'));
