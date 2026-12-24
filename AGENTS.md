@@ -39,6 +39,8 @@ thing against Svelte itself. Use it to tell whether a failure is svelte-lite's.
 - Never edit `scope.json` to make a failure go away, by hand or with `bun run scope record`.
   A test goes out of scope only when it fails because of a feature svelte-lite deliberately
   leaves out. Say which test and which feature, and let the person running the session decide.
+- When what is supported changes, change the tables under "What is supported" in README.md too.
+  A row only says ✅ if a test or a run in a browser shows it.
 - Only the client runtime is svelte-lite's own. Do not reimplement the compiler or anything
   under `internal/server`.
 - The compiler is Svelte's, unmodified. Its output imports `svelte/internal/client`, so the

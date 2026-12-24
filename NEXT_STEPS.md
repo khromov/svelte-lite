@@ -65,7 +65,6 @@ A run fails if tests are missing from it, for example because the browser isn't 
 - A README section on SvelteKit: the plugin, `compilerOptions.runes: true`, the pinned version.
 - Events: handlers run before native listeners added further up, and `stopPropagation` stops
   those too, unlike in Svelte. Click-outside helpers are where people will notice.
-- Lists: a focused input loses focus when its row is moved.
 - Spread `autofocus`: only elements created after the first render are affected. The browser
   handles it for server-rendered ones.
 

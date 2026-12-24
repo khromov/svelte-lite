@@ -4,7 +4,8 @@ A lean client runtime for Svelte 5, written in TypeScript. It runs the output of
 compiler, leaves out the features that cost every app bytes whether it uses them or not and the
 API and syntax that Svelte deprecates, and is measured against Svelte's own test suite, run
 unchanged from a pinned checkout of
-[sveltejs/svelte](https://github.com/sveltejs/svelte).
+[sveltejs/svelte](https://github.com/sveltejs/svelte). [What is supported](#what-is-supported)
+lists what works, what works differently and what does not.
 
 Only the client runtime is svelte-lite's own. The compiler and the server runtime never reach
 the browser, so they are Svelte's, reused as they are.
@@ -78,6 +79,103 @@ The savings rely on the bundler dropping what an app does not use, which the tes
 exercises: it loads the modules one by one, with `DEV` on. `bun run test:prod` closes that gap.
 It builds each sample of the runtime-runes suite that can run that way as a production bundle
 and runs it in jsdom. `scripts/prod/skip.json` lists the samples that cannot, with the reason.
+
+## What is supported
+
+Compared with Svelte 5.63.0:
+
+- ✅ works as in Svelte
+- ⚠️ works, with a difference that is described under
+  [Behaviour that differs from Svelte](#behaviour-that-differs-from-svelte)
+- ❌ not supported, and an error unless the note says otherwise. [What is left out](#what-is-left-out)
+  has what to use instead
+- ❔ not tested
+
+**Modes and compiler options**
+
+| | | |
+| --- | :-: | --- |
+| Runes mode | ✅ | Every component is a runes component |
+| Legacy mode | ❌ | Also in libraries |
+| Server-side rendering and hydration | ✅ | The server runtime is Svelte's own |
+| Custom elements (`customElement`) | ✅ | |
+| `css: 'injected'`, `fragments: 'tree'` | ✅ | |
+| Dev mode, with its errors and warnings, and HMR | ✅ | |
+| Errors in production | ⚠️ | A number instead of a name, and misuse is only reported in dev |
+| `experimental.async` | ❌ | |
+| Custom renderers | ❌ | |
+| `compatibility.componentApi: 4` | ❌ | |
+
+**Runes**
+
+| | | |
+| --- | :-: | --- |
+| `$state`, `$state.raw`, `$state.snapshot` | ✅ | |
+| `$derived`, `$derived.by` | ✅ | |
+| `$props`, `$props.id`, `$bindable`, `$host` | ✅ | |
+| `$inspect`, `$inspect.trace` | ✅ | |
+| `$effect`, `$effect.pre`, `$effect.root`, `$effect.tracking` | ⚠️ | When blocks update after a write in an effect, and what a late cleanup reads |
+| `$state.eager`, `$effect.pending` | ⚠️ | The value as it is, and always `0`: both are about `experimental.async` |
+
+**Markup**
+
+| | | |
+| --- | :-: | --- |
+| `{#if}`, `{#key}`, `{#await}`, `{#snippet}`, `{@render}`, `{@html}` | ✅ | |
+| `{let ...}`, `{const ...}`, `{@const}`, `{@debug}` | ✅ | |
+| `{@attach}` | ✅ | |
+| `transition:`, `in:`, `out:`, `animate:` | ✅ | |
+| `class={...}` with objects and arrays, `class:`, `style:` | ✅ | |
+| `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus |
+| `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
+| `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
+| `bind:` | ⚠️ | All of them work. An input keeps what was typed if a `bind:value` setter refuses it |
+| `use:` | ⚠️ | No `update` when the parameter is mutated in place |
+| `await` in markup, in `$derived` and at the top level of a component | ❌ | `{#await}` works |
+| `on:`, `let:`, `slot="..."` | ❌ | |
+| `<slot>` | ❌ | ✅ in a custom element |
+
+**Special elements**
+
+| | | |
+| --- | :-: | --- |
+| `<svelte:window>`, `<svelte:document>`, `<svelte:body>`, `<svelte:head>` | ✅ | |
+| `<svelte:element>` | ✅ | Its attributes count as a spread if they are dynamic |
+| `<svelte:boundary>` with `failed` and `onerror` | ✅ | |
+| `<svelte:boundary>` with `pending` | ❌ | No error: the snippet is never shown |
+| `<svelte:options>` | ✅ | ❌ for `runes={false}`, `accessors`, `immutable` and `customRenderer` |
+| `<svelte:component>`, `<svelte:self>`, `<svelte:fragment>` | ❌ | |
+
+**Modules**
+
+| | | |
+| --- | :-: | --- |
+| `svelte`: `mount`, `hydrate`, `unmount` | ✅ | ❌ for the `events` option, which is only an error in dev |
+| `svelte`: `onMount`, `onDestroy`, `onAnimationFrame`, `tick`, `untrack`, `getAbortSignal`, `createRawSnippet`, and context | ✅ | |
+| `svelte`: `flushSync`, `settled` | ⚠️ | What `flushSync` does inside `$effect.pre`, and `settled` is `tick` |
+| `svelte`: `fork`, `hydratable` | ❌ | They need `experimental.async` in Svelte as well |
+| `svelte`: `beforeUpdate`, `afterUpdate`, `createEventDispatcher` | ❌ | |
+| `svelte/animate`, `svelte/attachments`, `svelte/easing`, `svelte/events`, `svelte/reactivity`, `svelte/reactivity/window`, `svelte/store`, `svelte/transition` | ✅ | |
+| `svelte/action`, `svelte/elements` | ✅ | Types only, as in Svelte |
+| `svelte/motion`: `Spring`, `Tween`, `prefersReducedMotion` | ✅ | |
+| `svelte/motion`: `spring`, `tweened` | ❌ | |
+| `svelte/compiler`, `svelte/server` | ✅ | Svelte's own |
+| `svelte/legacy`, `svelte/renderer` | ❌ | |
+
+**Tools and browsers**
+
+| | | |
+| --- | :-: | --- |
+| Installing it as a package | ❌ | Not yet: it runs from a checkout |
+| Vite 8 with vite-plugin-svelte 7 | ✅ | With the plugin in `vite/index.ts`, and exactly Svelte 5.63.0 |
+| Older versions of Vite | ❌ | With the plugin |
+| SvelteKit 3 | ✅ | A demo app, in dev and as a build |
+| SvelteKit's remote `query` and `command`, service worker, shallow routing, streamed data | ❔ | |
+| Libraries of Svelte components | ✅ | If they use runes and none of the syntax above that is ❌ |
+| Chromium | ✅ | |
+| Firefox, Safari | ❔ | |
+| A strict CSP | ❔ | |
+| Trusted Types | ⚠️ | Needs a `default` policy of the page's own. Not tested |
 
 ## What is left out
 
@@ -245,6 +343,7 @@ no special treatment there. Elements without a spread are not affected by any of
 
 - Reordering a keyed `{#each}` moves more elements than Svelte does. The resulting order is
   the same. Moving the first of n items to the end moves the other n−1, where Svelte moves one.
+  An element that is moved loses focus, so an input can lose it here where it keeps it in Svelte.
 
 **Production builds**
 
