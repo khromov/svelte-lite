@@ -15,20 +15,44 @@ export function bind_value(
 	get: () => unknown,
 	set: (value: unknown) => void = get
 ): void {
-	listen_to_event_and_reset_event(input, 'input', (is_reset) => {
+	listen_to_event_and_reset_event(input, 'input', async (is_reset) => {
 		if (DEV && input.type === 'checkbox') {
 			// TODO should this happen in prod too?
 			e.bind_invalid_checkbox_value();
 		}
 
-		var value = is_reset ? input.defaultValue : input.value;
-		set(is_numberlike_input(input) ? to_number(value) : value);
+		// Up here because the effect below writes to the input during the flush, if the setter
+		// came up with a new value, and that moves the caret to the end
+		var start = input.selectionStart;
+		var end = input.selectionEnd;
+		var length = input.value.length;
 
-		// Svelte waits a tick here, and if `get()` then gives something else than what was
-		// typed (the setter changed or refused it), writes that back to the input and restores
-		// the selection. That is left out, with the `tick` and `flushSync` it needs: the effect
-		// below writes to the input when the bound value changes, and until then the input
-		// keeps what was typed, or the default that a reset gave it
+		var value: any = is_reset ? input.defaultValue : input.value;
+		value = is_numberlike_input(input) ? to_number(value) : value;
+		set(value);
+
+		// Because `{#each ...}` blocks work by updating sources inside the flush, we need to wait
+		// for it before checking to see if we should forcibly update the input. Svelte does that
+		// with `tick`, which brings `flushSync` with it. A microtask is enough here: if `set`
+		// scheduled a flush, that is in the queue already
+		await null;
+
+		// Respect any validation in accessors
+		if (value !== (value = get())) {
+			// the value is coerced on assignment
+			input.value = value ?? '';
+
+			// Restore selection
+			if (end !== null) {
+				var new_length = input.value.length;
+				// If cursor was at end and new input is longer, move cursor to new end
+				if (start === end && end === length && new_length > length) {
+					start = end = new_length;
+				}
+				input.selectionStart = start;
+				input.selectionEnd = Math.min(end, new_length);
+			}
+		}
 	});
 
 	if (
@@ -52,8 +76,8 @@ export function bind_value(
 
 		// Svelte returns here for a focused input while the batch that its own `input` event
 		// started is flushed, so that a pending async batch cannot overwrite what is being
-		// typed. That is left out with async, so a value that the setter coerced is written
-		// below, and the caret ends up at the end of the input
+		// typed. That is left out with async: a value that the setter coerced is written below,
+		// and the handler above puts the caret back
 
 		if (is_numberlike_input(input) && value === to_number(input.value)) {
 			// handles 0 vs 00 case (see https://github.com/sveltejs/svelte/issues/9959)

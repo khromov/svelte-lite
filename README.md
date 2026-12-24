@@ -74,9 +74,9 @@ Gzipped, against Svelte 5.63.0:
 | A counter | 3,011 B | 9,896 B | −70% |
 | The same, hydrated | 3,506 B | 10,468 B | −67% |
 | A keyed list | 5,664 B | 12,886 B | −56% |
-| An element with spread attributes | 6,358 B | 14,812 B | −57% |
-| A TodoMVC-style app, three components | 8,464 B | 16,715 B | −49% |
-| The same with a transition and an animation | 10,858 B | 18,583 B | −42% |
+| An element with spread attributes | 6,390 B | 14,812 B | −57% |
+| A TodoMVC-style app, three components | 8,562 B | 16,715 B | −49% |
+| The same with a transition and an animation | 10,955 B | 18,583 B | −41% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
@@ -136,7 +136,7 @@ Compared with Svelte 5.63.0:
 | `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus |
 | `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
 | `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
-| `bind:` | ⚠️ | All of them work. An input keeps what was typed if a `bind:value` setter refuses it |
+| `bind:` | ✅ | |
 | `use:` | ⚠️ | No `update` when the parameter is mutated in place |
 | `await` in markup, in `$derived` and at the top level of a component | ❌ | `{#await}` works |
 | `on:`, `let:`, `slot="..."` | ❌ | |
@@ -335,14 +335,17 @@ no special treatment there. Elements without a spread are not affected by any of
   or `checked` that becomes `undefined` does not reset the input: pass `''` or `false`.
   When hydrating, the `value` and `checked` attributes the server rendered stay, so a form
   reset goes back to them.
+- A `defaultValue` that becomes `null` or `undefined` leaves the input without a default. In Svelte
+  the default is then the text "null" or "undefined".
+- `value` on an element that has no such property, like an SVG `<text>`, becomes an attribute. Svelte
+  sets a property.
+- `style` is assigned again when hydrating, so that the browser writes it its own way:
+  `padding: 0` becomes `padding: 0px`. It means the same.
 - A custom element is treated like any other element: a string is set as an attribute, also
   when the element has a property of that name.
 
-**Bindings and actions**
+**Actions**
 
-- A `bind:value` setter that refuses or changes what was typed is not written back to the
-  input right away. A setter that produces a new value (`(v) => (text = v.toUpperCase())`)
-  shows it, with the caret at the end of the input.
 - `use:action={param}` calls the action's `update` when the expression gives a different
   value, not when the parameter is mutated in place.
 

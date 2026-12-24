@@ -292,7 +292,8 @@ export function set_custom_element_data(node: HTMLElement, prop: string, value: 
  * Of the elements, `<select>` and `<option>` are treated differently: the `value` and
  * `defaultValue` of a select are for its options, which `attribute_effect` sees to, an option
  * has '' for a value that is `null` or `undefined`, and its `selected` is the attribute.
- * An `<input>` and a custom element are like any other element
+ * An `<input>` and a custom element are like any other element, apart from `defaultValue` and
+ * `defaultChecked`, which are properties of an input
  * @param next New attributes - this function mutates this object
  */
 function set_attributes(
@@ -435,10 +436,22 @@ function set_attributes(
 				(element as any).__value = value;
 			}
 
-			if (value == null) {
+			if (name === 'defaultValue' || name === 'defaultChecked') {
+				// Properties whatever the value is: there are no attributes of these names. (Svelte
+				// assigns `null` and `undefined` too, which an input shows as text)
+				(element as any)[name] = value ?? '';
+			} else if (value == null) {
 				// (the cache of `set_attribute` is by the name it was given, which is `name`)
 				attributes[name] = null;
-				element.removeAttribute(key);
+
+				// The attributes `value` and `checked` are what `defaultValue` and `defaultChecked`
+				// set, so they stay if the spread has those
+				if (
+					!(key === 'value' && 'defaultValue' in next) &&
+					!(key === 'checked' && 'defaultChecked' in next)
+				) {
+					element.removeAttribute(key);
+				}
 			} else if (
 				// `style` goes through its setter also as a string, because a content security
 				// policy can forbid the attribute. So does `value`, because the attribute of an

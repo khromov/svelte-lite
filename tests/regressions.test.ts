@@ -58,6 +58,78 @@ const cases: Record<string, Case> = {
 		logs: ['text', 'b', 'choice', 'b', 'html', 'b', 'content', 'b']
 	},
 
+	'an input shows what the setter of its `bind:value` made of what was typed': {
+		files: {
+			'App.svelte': `
+				<script>
+					let digits = $state('12');
+					let upper = $state('AB');
+					let volume = $state(50);
+					let items = $state(['ab']);
+
+					// what a browser does when something is typed, which leaves the caret behind it
+					function type(value, caret) {
+						const node = document.activeElement;
+						node.value = value;
+						if (caret) node.setSelectionRange(caret, caret);
+						node.dispatchEvent(new Event('input', { bubbles: true }));
+					}
+					const focus = (event) => event.currentTarget.nextElementSibling.focus();
+					function log() {
+						const { value, selectionStart } = document.activeElement;
+						console.log(value, selectionStart);
+					}
+				</script>
+				<button id="refused" onclick={(e) => { focus(e); type('1x2', 2); }}>type</button>
+				<input bind:value={() => digits, (v) => (digits = v.replace(/\\D/g, ''))}>
+				<button id="changed" onclick={(e) => { focus(e); type('AxB', 2); }}>type</button>
+				<input bind:value={() => upper, (v) => (upper = v.toUpperCase())}>
+				{#each items as item, i}
+					<button id="item" onclick={(e) => { focus(e); type('abc', 3); }}>type</button>
+					<input bind:value={() => item, (v) => (items[i] = v.slice(0, 2))}>
+				{/each}
+				<button id="range" onclick={(e) => { focus(e); type(80); }}>type</button>
+				<input type="range" bind:value={() => volume, (v) => (volume = Math.min(v, 50))}>
+				<i onclick={log}>log</i>
+				<b onclick={() => console.log(digits, upper, items[0], volume)}>state</b>`
+		},
+		steps: [
+			...['#refused', 'await', 'i', '#changed', 'await', 'i'],
+			...['#item', 'await', 'i', '#range', 'await', 'i', 'b']
+		],
+		// the caret stays where it was, as far as there is text
+		logs: ['12', 2, 'AXB', 2, 'ab', 2, '50', null, '12', 'AXB', 'ab', 50]
+	},
+
+	'`defaultValue` and `defaultChecked` in a spread are what an input starts with and resets to': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Field from './Field.svelte';
+					const fields = () => [...document.querySelectorAll('input, textarea')];
+					const log = () => console.log(fields().map((f) => (f.type === 'checkbox' ? f.checked : f.value)).join());
+				</script>
+				<button onclick={log}>log</button>
+				<i onclick={() => fields().forEach((f) => { f.value = 'typed'; f.checked = !f.checked; })}>type</i>
+				<b onclick={() => document.querySelector('form').reset()}>reset</b>
+				<form>
+					<Field defaultValue="a" />
+					<Field defaultValue="b" value={undefined} />
+					<Field value="c" defaultValue="d" />
+					<Field area defaultValue="e" />
+					<Field type="checkbox" defaultChecked />
+					<Field type="checkbox" defaultChecked checked={undefined} />
+				</form>`,
+			'Field.svelte': `
+				<script>
+					let { area, ...rest } = $props();
+				</script>
+				{#if area}<textarea {...rest}></textarea>{:else}<input {...rest}>{/if}`
+		},
+		steps: ['button', 'i', 'button', 'b', 'button'],
+		logs: ['a,b,c,e,true,true', 'typed,typed,typed,typed,false,false', 'a,b,d,e,true,true']
+	},
+
 	'the `update` of an action sees the DOM of the same change': {
 		files: {
 			'App.svelte': `
