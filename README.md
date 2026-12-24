@@ -154,7 +154,7 @@ Compared with Svelte 5.63.0:
 | `style:` | ⚠️ | One case, where the `style` attribute sets the same property twice |
 | `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus. Some cases around `{:else}` and outros |
 | `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
-| `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
+| `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements, and a few cases with handlers and the names of properties |
 | `bind:` | ✅ | |
 | `use:` | ⚠️ | No `update` when the parameter is mutated in place |
 | `await` in markup, in `$derived` and at the top level of a component | ❌ | `{#await}` works |
@@ -347,8 +347,9 @@ that any one of them can be reverted.
 
 On an element with a spread (`{...attrs}`, `...rest` props), and on a `<svelte:element>` with
 dynamic attributes, `class`, `style`, attachments, the values of `<select>` and `<option>` and
-the names of attributes are handled as in Svelte. Inputs, `autofocus` and custom elements get
-no special treatment there. Elements without a spread are not affected by any of this.
+the names of attributes are handled as in Svelte, but for the last four points here. Inputs,
+`autofocus` and custom elements get no special treatment there. Elements without a spread are
+not affected by any of this.
 
 - `autofocus` does not focus the element.
 - On an `<input>`, `type` is not set before `value`: the order of the keys decides. A `value`
@@ -363,6 +364,18 @@ no special treatment there. Elements without a spread are not affected by any of
   `padding: 0` becomes `padding: 0px`. It means the same.
 - A custom element is treated like any other element: a string is set as an attribute, also
   when the element has a property of that name.
+- An event handler that becomes `undefined` leaves its listener on the element. It does nothing
+  until there is a handler again, which is then called in the place among the listeners of the
+  element that the first one had.
+- A boolean is assigned as a property whenever its key, in whatever case, is the name of a
+  property that this kind of element has of its own: `nowrap: false` on a `<td>` sets `noWrap`.
+  Svelte does that for twelve names, `readonly` among them, and makes an attribute of any
+  other, here `nowrap="false"`.
+- On a `<select>`, the key `multiple` has to be in lower case.
+- An attachment that goes away and comes back as the same function runs again. In Svelte it
+  does not. And a spread only looks for attachments in an app that calls `createAttachmentKey()`
+  or has an `{@attach}` on a component: a symbol that is made by hand with the same
+  description is not enough.
 
 **Actions**
 
@@ -382,6 +395,9 @@ no special treatment there. Elements without a spread are not affected by any of
   browser gives that control when the property is read from the form, and svelte-lite reads the
   two properties to find its way through a template, where Svelte calls the getters of
   `Node.prototype`. A component with such a form fails when it is created.
+- A `<selectedcontent>` has to be in the markup of a component. If `{@html}` or other code puts
+  one into a `<select>` with a `bind:value` or a spread, the select can go back to the option
+  it had when another one is picked.
 
 **Lists**
 

@@ -3,7 +3,7 @@ import { is_selected, listen_to_event_and_reset_event } from './shared.ts';
 import { is } from '../../../proxy.ts';
 import { is_array } from '../../../../shared/utils.ts';
 import * as w from '../../../warnings.ts';
-import { has_default_values, set_has_default_values } from '../../../flags.ts';
+import { has_default_values, has_selectedcontent, set_has_default_values } from '../../../flags.ts';
 
 /**
  * `__value` is the value that was last set or bound, which compiled code and attribute
@@ -130,7 +130,7 @@ export function init_select(select: Select): void {
 		// Reacting to them could revert a user-initiated selection change, because the
 		// records are delivered as soon as any listener returns (e.g. a delegated `input`
 		// handler), which can happen before the `change` handler has updated `__value`
-		if (entries.every(is_selectedcontent_mutation)) return;
+		if (has_selectedcontent && entries.every(is_selectedcontent_mutation)) return;
 
 		if (has_default_values && '__defaultValue' in select) {
 			apply_default_select_value(select, false);

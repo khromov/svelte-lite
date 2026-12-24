@@ -616,6 +616,44 @@ const cases: Record<string, Case> = {
 		logs: ['in', true, 'a,z,y', true]
 	},
 
+	'a spread takes an attribute away that it has as `undefined`, whoever set it': {
+		files: {
+			'App.svelte': `
+				<script>
+					let n = $state(0);
+					const elsewhere = (node) => node.setAttribute('title', 'elsewhere');
+					const read = () => {
+						const p = document.querySelector('p');
+						console.log(p.getAttribute('title'), p.getAttribute('lang'), p.getAttribute('data-n'));
+					};
+				</script>
+				<button onclick={() => n++}>next</button>
+				<i onclick={read}>read</i>
+				<p {...{ title: undefined, lang: n ? undefined : 'en', 'data-n': n }} {@attach elsewhere}>x</p>`
+		},
+		steps: ['i', 'button', 'i'],
+		logs: ['elsewhere', 'en', '0', null, null, '1']
+	},
+
+	'a spread finds the property of a boolean in whatever case its key is written': {
+		files: {
+			'App.svelte': `
+				<script>
+					let on = $state(true);
+					const read = () => {
+						const input = document.querySelector('input');
+						const form = document.querySelector('form');
+						console.log(input.readOnly, input.hasAttribute('readonly'), form.noValidate, input.required);
+					};
+				</script>
+				<button onclick={() => (on = !on)}>toggle</button>
+				<i onclick={read}>read</i>
+				<form {...{ NOVALIDATE: on }}><input {...{ readonly: on, REQUIRED: !on }} /></form>`
+		},
+		steps: ['i', 'button', 'i'],
+		logs: [true, true, true, false, false, false, false, true]
+	},
+
 	'an `xlink:` attribute is in its namespace, also when its name comes from a spread': {
 		files: {
 			'App.svelte': `

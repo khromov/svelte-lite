@@ -115,6 +115,28 @@ export function set_has_default_values(): void {
 	has_default_values = true;
 }
 
+/**
+ * Whether anything has made a key for an attachment: `createAttachmentKey`, which is also what
+ * the compiler emits for `{@attach ...}` on a component. Nothing else sets this, so that a bundler
+ * can tell that an app without either never has an attachment in a spread to look for
+ */
+export let has_attachment_keys = false;
+
+export function set_has_attachment_keys(): void {
+	has_attachment_keys = true;
+}
+
+/**
+ * Whether the app has a `<selectedcontent>` in a template. Compiled code calls `selectedcontent`
+ * for each, which sets this, so that a bundler can tell that an app without one has no changes
+ * to a `<selectedcontent>` for `init_select` to tell apart from changes to the options
+ */
+export let has_selectedcontent = false;
+
+export function set_has_selectedcontent(): void {
+	has_selectedcontent = true;
+}
+
 /** Whether `flushSync` is running. Nothing but `flushSync` sets this */
 export let is_flushing_sync = false;
 

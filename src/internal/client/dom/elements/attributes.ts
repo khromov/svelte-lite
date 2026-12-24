@@ -1,9 +1,8 @@
 import { DEV } from 'esm-env';
-import type { Effect } from '../../types.ts';
-import { ATTACHMENT_KEY, NAMESPACE_HTML, UNINITIALIZED } from '../../../../constants.ts';
-import { is_capture_event, normalize_attribute } from '../../../../utils.ts';
+import { ATTACHMENT_KEY, NAMESPACE_HTML } from '../../../../constants.ts';
+import { is_capture_event } from '../../../../utils.ts';
 import { clsx, to_class } from '../../../shared/attributes.ts';
-import { get_descriptors, get_prototype_of } from '../../../shared/utils.ts';
+import { get_descriptor, get_prototype_of } from '../../../shared/utils.ts';
 import {
 	ATTRIBUTES_CACHE,
 	FORM_RESET_HANDLER,
@@ -25,7 +24,6 @@ import {
 } from '../../runtime.ts';
 import * as w from '../../warnings.ts';
 import { queue_micro_task } from '../task.ts';
-import { attach } from './attachments.ts';
 import {
 	init_select,
 	select_option,
@@ -36,7 +34,8 @@ import { set_class } from './class.ts';
 import { create_event } from './events.ts';
 import { add_form_reset_listener } from './misc.ts';
 import { set_style } from './style.ts';
-import { hydrating, set_hydrating } from '../../flags.ts';
+import { set_attribute as set_attribute_op } from '../operations.ts';
+import { has_attachment_keys, hydrating, set_hydrating } from '../../flags.ts';
 
 /**
  * What a spread is given: attributes by name, plus `CLASS`, `STYLE` and attachments
@@ -139,7 +138,7 @@ export function set_multiple(select: HTMLSelectElement, value: any): void {
 	var attributes = get_attributes(select);
 	if (attributes.multiple === multiple) return;
 
-	var initial = !hydrating && attributes.multiple === undefined;
+	var initial = hydrating ? false : attributes.multiple === undefined;
 	attributes.multiple = multiple;
 
 	if (select.multiple === multiple) return;
@@ -211,7 +210,7 @@ export function set_attribute(
 
 	if (value == null) {
 		element.removeAttribute(attribute);
-	} else if (typeof value !== 'string' && get_setters(element).has(attribute)) {
+	} else if (typeof value !== 'string' && has_setter(element, attribute)) {
 		(element as any)[attribute] = value;
 	} else if (
 		// while hydrating, skip a number or boolean whose string the server already rendered
@@ -271,11 +270,10 @@ export function set_custom_element_data(node: HTMLElement, prop: string, value: 
 			// Don't compute setters for custom elements while they aren't registered yet,
 			// because during their upgrade/instantiation they might add more setters.
 			// Instead, fall back to a simple "an object, then set as property" heuristic.
-			(setters_cache.has(node.getAttribute('is') || node.nodeName) ||
 			// customElements may not be available in browser extension contexts
-			!customElements ||
+			(!customElements ||
 			customElements.get(node.getAttribute('is') || node.nodeName.toLowerCase())
-				? get_setters(node).has(prop)
+				? has_setter(node, prop)
 				: value && typeof value === 'object')
 		) {
 			(node as any)[prop] = value;
@@ -295,7 +293,7 @@ export function set_custom_element_data(node: HTMLElement, prop: string, value: 
 }
 
 /**
- * Spreads attributes onto a DOM element, taking into account the currently set attributes.
+ * Spreads attributes onto a DOM element.
  * A key is an event handler (`on...`), a property (if the element has a setter for it and the
  * value is not a string) or an attribute, and `null` or `undefined` removes the attribute.
  * Of the keys, `class`, `style` and `value` are treated differently. `class` can be an object or
@@ -306,203 +304,11 @@ export function set_custom_element_data(node: HTMLElement, prop: string, value: 
  * name where there is one: `readonly`, `readOnly` and `READONLY` are all the `readOnly` property.
  * Elsewhere (SVG, MathML) it is used as it is written.
  * Of the elements, `<select>` and `<option>` are treated differently: the `value` and
- * `defaultValue` of a select are for its options, which `attribute_effect` sees to, an option
+ * `defaultValue` of a select are for its options, which `select_from_spread` sees to, an option
  * has '' for a value that is `null` or `undefined`, and its `selected` is the attribute.
  * An `<input>` and a custom element are like any other element, apart from `defaultValue` and
  * `defaultChecked`, which are properties of an input
- * @param next New attributes - this function mutates this object
- */
-function set_attributes(
-	element: Element & ElementCSSInlineStyle,
-	prev: Attributes | undefined,
-	next: Attributes,
-	is_html: boolean,
-	is_select: boolean,
-	css_hash?: string,
-	skip_warning = false
-): Attributes {
-	var attributes = get_attributes(element);
-	var current = prev || {};
-
-	for (var key in prev) {
-		// don't null our internal $$onX listeners
-		if (!(key in next) && key[0] + key[1] !== '$$') {
-			next[key] = null;
-		}
-	}
-
-	var classes = class_key && next[class_key];
-
-	if (next.class) {
-		next.class = clsx(next.class);
-	} else if (css_hash || classes) {
-		next.class = null; /* so that the loop gets to `class` */
-	}
-
-	var styles = style_key && next[style_key];
-
-	if (styles) {
-		next.style ??= null; /* so that the loop gets to `style` */
-	}
-
-	var setters = get_setters(element);
-	var is_option = is_html && element.localName === 'option';
-	var multiple: unknown;
-
-	// since key is captured we use const
-	for (const key in next) {
-		// let instead of var because referenced in a closure
-		let value = next[key];
-
-		// Up here because we want to do this for the initial value, too, even if it's undefined,
-		// and this wouldn't be reached in case of undefined because of the equality check below
-		if (is_option && key === 'value' && value == null) {
-			// Removing the `value` attribute of an `<option>` makes its text its value, and
-			// setting it to `null` or `undefined` gives the string "null" or "undefined". An
-			// option without a spread gets '' for those, and so does this one
-			(element as any).__value = (element as HTMLOptionElement).value = '';
-			current[key] = value;
-			continue;
-		}
-
-		if (is_select && key.toLowerCase() === 'multiple') {
-			multiple = value;
-			continue;
-		}
-
-		if (key === 'class') {
-			if (classes) {
-				// (`attribute_effect` puts what is under a symbol into `current`, which `prev` is)
-				set_class(element, is_html, value, css_hash, prev?.[class_key!], classes);
-				current[key] = value;
-				continue;
-			}
-
-			// Without directives there is nothing to toggle, and the string with the hash in it
-			// is an attribute like any other: `null`, which is what '' gives, removes it
-			value = to_class(value, css_hash);
-		}
-
-		// Without directives there is nothing to merge, and `style` is assigned as the string
-		// it is, further down
-		if (key === 'style' && styles) {
-			set_style(element, value, prev?.[style_key!], styles);
-			current[key] = value;
-			continue;
-		}
-
-		var prev_value = current[key];
-
-		// Skip if value is unchanged, unless it's `undefined` and the element still has the attribute
-		if (value === prev_value && !(value === undefined && element.hasAttribute(key))) {
-			continue;
-		}
-
-		current[key] = value;
-
-		var prefix = key[0] + key[1]; // this is faster than key.slice(0, 2)
-		if (prefix === '$$') continue;
-
-		// omit event handler attributes regardless of casing, matching SSR
-		if (prefix !== 'on' && key.length > 2 && prefix.toLowerCase() === 'on') continue;
-
-		if (prefix === 'on') {
-			const opts: { capture?: true } = {};
-			const event_handle_key = '$$' + key;
-			let event_name = key.slice(2);
-
-			if (is_capture_event(event_name)) {
-				event_name = event_name.slice(0, -7);
-				opts.capture = true;
-			}
-
-			if (prev_value) {
-				// Listening to same event but different handler -> our handle function below takes care of this
-				// If we were to remove and add listeners in this case, it could happen that the event is "swallowed"
-				// (the browser seems to not know yet that a new one exists now) and doesn't reach the handler
-				// https://github.com/sveltejs/svelte/issues/11903
-				if (value != null) continue;
-
-				element.removeEventListener(event_name, current[event_handle_key], opts);
-				current[event_handle_key] = null;
-			}
-
-			if (value != null) {
-				function handle(this: any, ...args: any[]) {
-					current[key].apply(this, args);
-				}
-
-				current[event_handle_key] = create_event(event_name, element, handle, opts);
-			}
-		} else if (key === 'selected' && is_option) {
-			set_selected(element as HTMLOptionElement, value);
-		} else {
-			// `{ readonly: false }` has to end up as the `readOnly` property: as an attribute it
-			// would be `readonly="false"`, which is read-only
-			var name = is_html ? normalize_attribute(key) : key;
-
-			// A select's default value is represented by selected options, not a property.
-			if (is_select && name === 'defaultValue') continue;
-
-			// The value as it was given, which need not be a string. `bind:group` compares with
-			// that of an input, a `<select bind:value>` with that of its options, and
-			// `init_select` selects by a select's own again when its options change. Other
-			// elements are left alone: a custom element may keep something of its own there
-			if (key === 'value' && (is_select || is_option || element.localName === 'input')) {
-				(element as any).__value = value;
-			}
-
-			if (name === 'defaultValue' || name === 'defaultChecked') {
-				// Properties whatever the value is: there are no attributes of these names. (Svelte
-				// assigns `null` and `undefined` too, which an input shows as text)
-				(element as any)[name] = attributes[name] = value ?? '';
-			} else if (value == null) {
-				// (the cache of `set_attribute` is by the name it was given, which is `name`)
-				attributes[name] = null;
-
-				// The attributes `value` and `checked` are what `defaultValue` and `defaultChecked`
-				// set, so they stay if the spread has those
-				if (
-					!(name === 'value' && attributes.defaultValue) &&
-					!(name === 'checked' && attributes.defaultChecked)
-				) {
-					element.removeAttribute(key);
-				}
-			} else if (
-				// `style` goes through its setter also as a string, because a content security
-				// policy can forbid the attribute. So does `value`, because the attribute of an
-				// input is only where it starts
-				(typeof value !== 'string' || key === 'style' || key === 'value') &&
-				setters.has(name)
-			) {
-				// a string that the element has as its `value` already is not assigned again:
-				// `1e` typed into a number input reads as '', and assigning '' would clear it. The
-				// first one is, for a `defaultValue` that comes later not to take its place
-				if (
-					prev_value == null ||
-					key !== 'value' ||
-					(element as any).value !== value ||
-					typeof value !== 'string'
-				) {
-					(element as any)[name] = value;
-					// remove it from attributes's cache
-					if (name in attributes) attributes[name] = UNINITIALIZED;
-				}
-			} else if (typeof value !== 'function') {
-				set_attribute_or_xlink(element, name, value, skip_warning);
-			}
-		}
-	}
-
-	if (is_select) {
-		// The template includes `multiple` even when the spread omits it.
-		set_multiple(element as unknown as HTMLSelectElement, multiple);
-	}
-
-	return current;
-}
-
-/**
+ *
  * `async` and `blockers` only have content with `experimental.async`, which svelte-lite leaves
  * out, and `should_remove_defaults` asks for something a spread does not do here. They are in
  * the signature because the compiler passes the arguments after them by position.
@@ -515,13 +321,20 @@ export function attribute_effect(
 	blockers?: unknown,
 	css_hash?: string,
 	should_remove_defaults?: boolean,
-	skip_warning = false
+	skip_warning?: boolean
 ): void {
 	// only with expressions to memoize, so that an app whose spreads have none, and which has
 	// no other use for deriveds, does not get them from here
 	var values = sync && expressions(sync);
-	var prev: Attributes | undefined = undefined;
-	var effects: Record<symbol, Effect> = {};
+
+	/** What the element was given the last time, by key */
+	var current: Attributes = {};
+
+	/** The listeners by key, and the effects of attachments by symbol */
+	var attached: Record<string | symbol, any> = {};
+
+	/** The `defaultValue` and the `defaultChecked` that the element was given */
+	var defaults: Record<string, any> = {};
 
 	var is_html = element.namespaceURI === NAMESPACE_HTML;
 
@@ -529,36 +342,186 @@ export function attribute_effect(
 	// with a spread has what follows from this. (`localName` is in lower case in an XHTML
 	// document too, where `nodeName` is not in upper case)
 	var is_select = is_html && element.localName === 'select';
+	var is_option = is_html && element.localName === 'option';
 	var select = element as unknown as HTMLSelectElement;
+	var mounted = false;
 
 	managed(() => {
 		var next = values ? fn(...values.map(get)) : fn();
-		var current = set_attributes(element, prev, next, is_html, is_select, css_hash, skip_warning);
 
-		// (the first time, the options are not there yet: see below)
-		if (is_select && prev) {
-			select_from_spread(select, next);
+		for (var removed in current) {
+			if (!(removed in next)) next[removed] = null;
 		}
+
+		var classes = class_key && next[class_key];
+		var styles = style_key && next[style_key];
+
+		if (next.class) {
+			next.class = clsx(next.class);
+		} else if (css_hash || classes) {
+			next.class = null; /* so that the loop gets to `class` */
+		}
+
+		if (styles) {
+			next.style ??= null; /* so that the loop gets to `style` */
+		}
+
+		// The template includes `multiple` even when the spread omits it, so that parsing it selects
+		// all the options that are `selected`. Without it the last of them is the one to stay
+		// selected, where turning `multiple` off keeps the first. Only when the select is created
+		if (is_select) next.multiple ??= false;
+		var last = hydrating || !is_select || mounted ? undefined : [...select.selectedOptions].pop();
+
+		// since key is captured we use const
+		for (const key in next) {
+			// let instead of var because referenced in a closure
+			let value = next[key];
+
+			var prefix = key[0] + key[1]; // this is faster than key.slice(0, 2)
+			if (prefix === '$$') continue;
+
+			if (key === 'class') {
+				if (classes) {
+					set_class(element, is_html, value, css_hash, current[class_key!], classes);
+					continue;
+				}
+
+				// Without directives there is nothing to toggle, and the string with the hash in it
+				// is an attribute like any other: `null`, which is what '' gives, removes it
+				value = to_class(value, css_hash);
+			}
+
+			// Without directives there is nothing to merge, and `style` is assigned as the string
+			// it is, further down
+			if (key === 'style' && styles) {
+				set_style(element, value, current[style_key!], styles);
+				continue;
+			}
+
+			// Removing the `value` attribute of an `<option>` makes its text its value, and
+			// setting it to `null` or `undefined` gives the string "null" or "undefined". An
+			// option without a spread gets '' for those, and so does this one
+			if (key === 'value' && is_option) value ??= '';
+
+			var prev = current[key];
+
+			// Skip if value is unchanged, unless it's `undefined` and the element still has the attribute
+			if (value === prev && !(value === undefined && element.hasAttribute(key))) {
+				continue;
+			}
+
+			current[key] = value;
+
+			// omit event handler attributes regardless of casing, matching SSR
+			if (prefix !== 'on' && key.length > 2 && prefix.toLowerCase() === 'on') continue;
+
+			if (prefix === 'on') {
+				// One listener per key, which calls the handler of the moment. Svelte removes it when
+				// there is no handler anymore. Here it stays, and does nothing until there is one
+				// again. (It is not replaced when the handler changes in Svelte either: an event
+				// could be "swallowed", as the browser seems to not know yet that a new one exists
+				// https://github.com/sveltejs/svelte/issues/11903)
+				if (value != null && !attached[key]) {
+					var event_name = key.slice(2);
+					var capture = is_capture_event(event_name);
+
+					attached[key] = create_event(
+						capture ? event_name.slice(0, -7) : event_name,
+						element,
+						function (this: Element, ...args: unknown[]) {
+							current[key]?.apply(this, args);
+						},
+						{ capture }
+					);
+				}
+			} else if (key === 'selected' && is_option) {
+				set_selected(element as HTMLOptionElement, value);
+			} else {
+				// `{ readonly: false }` has to end up as the `readOnly` property: as an attribute it
+				// would be `readonly="false"`, which is read-only
+				var name = is_html ? get_property_name(element, key, value) : key;
+
+				// A select's default value is represented by selected options, not a property.
+				if (is_select && name === 'defaultValue') continue;
+
+				// The value as it was given, which need not be a string. `bind:group` compares with
+				// that of an input, a `<select bind:value>` with that of its options, and
+				// `init_select` selects by a select's own again when its options change. Other
+				// elements are left alone: a custom element may keep something of its own there
+				if (key === 'value' && (is_select || is_option || element.localName === 'input')) {
+					(element as any).__value = value;
+				}
+
+				var is_string = typeof value === 'string';
+
+				if (name === 'defaultValue' || name === 'defaultChecked') {
+					// Properties whatever the value is: there are no attributes of these names. (Svelte
+					// assigns `null` and `undefined` too, which an input shows as text)
+					(element as any)[name] = defaults[name] = value ?? '';
+				} else if (value == null) {
+					// The attributes `value` and `checked` are what `defaultValue` and `defaultChecked`
+					// set, so they stay if the spread has those
+					if (
+						!(name === 'value' && defaults.defaultValue) &&
+						!(name === 'checked' && defaults.defaultChecked)
+					) {
+						element.removeAttribute(key);
+					}
+				} else if (
+					// `style` goes through its setter also as a string, because a content security
+					// policy can forbid the attribute. So does `value`, because the attribute of an
+					// input is only where it starts. (The `value` of an option is its attribute)
+					(!is_string || key === 'style' || (key === 'value' && !is_option)) &&
+					has_setter(element, name)
+				) {
+					// a string that the element has as its `value` already is not assigned again:
+					// `1e` typed into a number input reads as '', and assigning '' would clear it. The
+					// first one is, for a `defaultValue` that comes later not to take its place
+					if (!is_string || prev == null || (element as any)[key] !== value) {
+						(element as any)[name] = value;
+					}
+				} else if (typeof value !== 'function') {
+					// (`set_attribute` leaves what the server rendered where it can. Once the app is
+					// running, `current` knows what the element has, and the cache of `set_attribute`
+					// would only repeat that)
+					(hydrating ? set_attribute_or_xlink : set_attribute_op)(element, name, value, skip_warning);
+				}
+			}
+		}
+
+		if (is_select) {
+			if (last) {
+				// This does not dirty the option: a subsequent `defaultValue` must still win
+				last.defaultSelected = false;
+				last.defaultSelected = true;
+			}
+
+			// (the first time, the options are not there yet: see below)
+			if (mounted) select_from_spread(select, next);
+			mounted = true;
+		}
+
+		// the directives, for the next time
+		if (class_key) current[class_key] = classes;
+		if (style_key) current[style_key] = styles;
 
 		// An attachment arrives under a `createAttachmentKey()` symbol: `{@attach ...}` on a
 		// component that spreads its props onto the element, or an object made to be spread,
-		// such as SvelteKit's remote `form()`. Each runs until it is replaced or goes away
-		for (let symbol of Object.getOwnPropertySymbols(effects)) {
-			if (!next[symbol]) destroy_effect(effects[symbol]);
-		}
+		// such as SvelteKit's remote `form()`. Each runs until it is replaced or goes away.
+		// (Only in an app that makes such a key, see `has_attachment_keys`)
+		if (has_attachment_keys) {
+			for (let symbol of Object.getOwnPropertySymbols({ ...current, ...next })) {
+				let attachment = next[symbol];
 
-		for (let symbol of Object.getOwnPropertySymbols(next)) {
-			var n = next[symbol];
+				if (symbol.description === ATTACHMENT_KEY && attachment !== current[symbol]) {
+					if (attached[symbol]) destroy_effect(attached[symbol]);
 
-			if (symbol.description === ATTACHMENT_KEY && (!prev || n !== prev[symbol])) {
-				if (effects[symbol]) destroy_effect(effects[symbol]);
-				effects[symbol] = branch(() => attach(element, () => n));
+					// (what `attach` does for an attachment that does not change)
+					attached[symbol] = attachment && branch(() => void effect(() => attachment(element)));
+					current[symbol] = attachment;
+				}
 			}
-
-			current[symbol] = n;
 		}
-
-		prev = current;
 	});
 
 	if (is_select) {
@@ -566,7 +529,7 @@ export function attribute_effect(
 		// and come after its attributes, are in place. Compiled code leaves `init_select` to
 		// the spread, also for a `bind:value` on the select
 		effect(() => {
-			select_from_spread(select, prev as Attributes, true);
+			select_from_spread(select, current, true);
 			init_select(select);
 		});
 	}
@@ -577,7 +540,7 @@ export function attribute_effect(
  * its `defaultValue` asks for, which a form reset goes back to. When `mounting`, a select
  * without a `value` keeps the selection it has
  */
-function select_from_spread(select: HTMLSelectElement, attrs: Attributes, mounting = false) {
+function select_from_spread(select: HTMLSelectElement, attrs: Attributes, mounting?: boolean) {
 	if ('defaultValue' in attrs) {
 		set_default_select_value(select, attrs.defaultValue);
 	}
@@ -591,49 +554,48 @@ function get_attributes(element: Element): Attributes {
 	return ((element as any)[ATTRIBUTES_CACHE] ??= {});
 }
 
-var setters_cache = new Map<string, Set<string>>();
+/**
+ * The property that `key` stands for on an HTML element, in whatever case it is written:
+ * `readonly` is `readOnly`. Svelte has a list of the twelve names that it knows this of. Here a
+ * name with a capital in it is looked for among the properties that only this kind of element
+ * has, and only for a boolean or an object, which is what the twelve are for: `readonly={false}`
+ * as an attribute would be `readonly="false"`, which is read-only, and `srcObject` has no attribute.
+ * `defaultValue` and `defaultChecked` have no attribute either, so they are known by name
+ */
+function get_property_name(element: Element, key: string, value: unknown): string {
+	var name = key.toLowerCase();
 
-function get_setters(element: Element): Set<string> {
-	var cache_key = element.getAttribute('is') || element.nodeName;
-	var setters = setters_cache.get(cache_key);
-	if (setters) return setters;
-	setters = new Set();
+	// (these two are properties for a string as well: there are no attributes of these names)
+	if (name === 'defaultvalue') return 'defaultValue';
+	if (name === 'defaultchecked') return 'defaultChecked';
 
-	// an unregistered custom element can gain setters when it upgrades
-	if (
-		!cache_key.includes('-') ||
-		// customElements may not be available in browser extension contexts
-		!customElements ||
-		customElements.get(cache_key.toLowerCase())
-	) {
-		setters_cache.set(cache_key, setters);
-	}
-
-	var descriptors;
-	var proto = element; // In the case of custom elements there might be setters on the instance
-	var element_proto = Element.prototype;
-
-	// Stop at Element, from there on there's only unnecessary (and dangerous, like innerHTML) setters we're not interested in
-	// Do not use constructor.name here as that's unreliable in some browser environments
-	while (element_proto !== proto) {
-		descriptors = get_descriptors(proto);
-
-		for (var key in descriptors) {
-			if (
-				descriptors[key].set &&
-				// better safe than sorry, we don't want spread attributes to mess with HTML content
-				key !== 'innerHTML' &&
-				key !== 'textContent' &&
-				key !== 'innerText'
-			) {
-				setters.add(key);
+	if (!has_setter(element, name) && (typeof value === 'boolean' || typeof value === 'object')) {
+		for (var proto = element; proto !== HTMLElement.prototype; proto = get_prototype_of(proto)) {
+			for (var property of Object.keys(proto)) {
+				if (property.toLowerCase() === name) return property;
 			}
 		}
-
-		proto = get_prototype_of(proto);
 	}
 
-	return setters;
+	return name;
+}
+
+/**
+ * Whether `key` is a property of the element that can be assigned. Svelte collects these once per
+ * kind of element. Looking one up takes well under a microsecond, for a value that is not a
+ * string and that changed, and there is no cache to keep right for custom elements, which can
+ * gain setters when they upgrade
+ */
+function has_setter(element: Element, key: string): boolean {
+	// better safe than sorry, we don't want spread attributes to mess with HTML content
+	if (key === 'innerHTML' || key === 'textContent' || key === 'innerText') return false;
+
+	// Stop at Element, from there on there's only unnecessary (and dangerous, like innerHTML) setters we're not interested in
+	for (var proto = element; proto !== Element.prototype; proto = get_prototype_of(proto)) {
+		if (get_descriptor(proto, key)?.set) return true;
+	}
+
+	return false;
 }
 
 function check_src_in_dev_hydration(element: any, attribute: string, value: string) {
