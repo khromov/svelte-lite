@@ -137,6 +137,9 @@ const child = (script: string, markup: string) => ({ 'Child.svelte': script ? `<
 
 const CHILD = `import Child from './Child.svelte';`;
 
+/** A child with a text that changes and does not come from a prop, for the pages without one */
+const TEXT_CHILD = { script: CHILD, markup: `<Child />`, files: child(`let value = Math.random();`, `<p>{value}</p>`) };
+
 /** Calls the function `f` of the script, so that it is not dropped */
 const TICK = `<button onclick={f}>f</button>`;
 
@@ -231,16 +234,16 @@ export const GROUPS: Group[] = [
 		const plain = { markup: `<Child />`, files: child('', `<p>x</p>`) };
 
 		feature('A second component', plain, { script: '', markup: `<p>x</p>` });
-		feature('`$props`', { markup: `<Child value={count} />`, files: child(`let { value } = $props();`, `<p>{value}</p>`) }, plain);
+		feature('`$props`', { markup: `<Child value={count} />`, files: child(`let { value } = $props();`, `<p>{value}</p>`) }, TEXT_CHILD);
 		feature(
 			'`$props` with a fallback that is a constant',
 			{ markup: `<Child value={count} />`, files: child(`let { value = 5 } = $props();`, `<p>{value}</p>`) },
-			plain
+			TEXT_CHILD
 		);
 		feature(
 			'`$props` with a fallback that is an object or a call',
 			{ markup: `<Child value={count} />`, files: child(`let { value = [] } = $props();`, `<p>{value}</p>`) },
-			plain
+			TEXT_CHILD
 		);
 		feature(
 			'`$props` with a rest element, `...rest`',
@@ -297,7 +300,7 @@ export const GROUPS: Group[] = [
 			[`const p = Promise.resolve(1);`, `{#await p}<p>x</p>{:then v}<p>{v}</p>{:catch e}<p>{e}</p>{/await}`],
 			[`const p = Promise.resolve(1); p.then(console.log);`, `<p>x</p><p>{count}</p><p>{count}</p>`]
 		);
-		feature('`{#snippet}` and `{@render}`', `{#snippet s(n)}<p>{n}</p>{/snippet}{@render s(count)}`, `<p>{count}</p>`);
+		feature('`{#snippet}` and `{@render}` in the same component', `{#snippet s(n)}<p>{n}</p>{/snippet}{@render s(count)}`, `<p>{count}</p>`);
 		feature(
 			'`{@render children?.()}` in a component',
 			{ script: CHILD, markup: `<Child><b>x</b></Child>`, files: child(`let { children } = $props();`, `<p>{@render children?.()}</p>`) },
@@ -320,7 +323,7 @@ export const GROUPS: Group[] = [
 		feature('A property that changes, `disabled={...}`', `<button disabled={count > 1}>x</button>`, `<button>x</button>`);
 		feature(
 			'`{...spread}`',
-			[`let o = $state.raw({ title: 'x' });`, `<button {...o} onclick={() => (o = { title: 'y' })}>x</button>`],
+			[`let o = $state.raw({ title: 'x' });`, `<button {...o} onclick={() => (o = { title: 'y' })}>{o.title}</button>`],
 			[`let o = $state.raw({ title: 'x' });`, `<button onclick={() => (o = { title: 'y' })}>{o.title}</button>`]
 		);
 		feature('A property or attribute of a custom element, `<my-tag title={...}>`', `<my-tag title={count}></my-tag>`, `<my-tag></my-tag>`);
@@ -370,7 +373,7 @@ export const GROUPS: Group[] = [
 			[`const act = (node, n) => {};`, `<p>x</p>${TICK.replaceAll('f', 'act')}`]
 		);
 		feature('`{@attach}`', [`const act = (node) => {};`, `<p {@attach act}>x</p>${TICK.replaceAll('f', 'act')}`], [`const act = (node) => {};`, `<p>x</p>${TICK.replaceAll('f', 'act')}`]);
-		feature('Scoped CSS in a file', `<p>x</p><style>p { color: red }</style>`, `<p>x</p>`);
+		feature('Scoped CSS in a file of its own. Only its class names in the JavaScript count here', `<p>x</p><style>p { color: red }</style>`, `<p>x</p>`);
 		feature("Scoped CSS in the bundle, `css: 'injected'`", { markup: `<p>x</p><style>p { color: red }</style>`, options: { css: 'injected' } }, `<p>x</p>`);
 	}),
 
@@ -508,7 +511,7 @@ export const GROUPS: Group[] = [
 			`<svelte:boundary><p>x</p>{#snippet failed(error, reset)}<button onclick={reset}>y</button>{/snippet}</svelte:boundary>`,
 			`<p>x</p><button onclick={() => count++}>y</button>`
 		);
-		feature('`<svelte:boundary>` with `onerror`', `<svelte:boundary onerror={() => count++}><p>x</p></svelte:boundary>`, `<p onclick={() => count++}>x</p>`);
+		feature('`<svelte:boundary>` with `onerror`', `<svelte:boundary onerror={() => count++}><p>x</p></svelte:boundary>`, `<p>x</p>`);
 	}),
 
 	group('Functions of `svelte`', undefined, {}, (feature) => {
@@ -750,14 +753,14 @@ export const GROUPS: Group[] = [
 
 			feature('Legacy mode itself', {}, { options: undefined, page: runes_page });
 			feature('`$:`', [`let d; $: d = count * 2;`, `<p>{d}</p>`], `<p>{count * 2}</p>`);
-			feature('`export let`', { script: CHILD, markup: `<Child value={count} />`, files: child(`export let value;`, `<p>{value}</p>`) }, plain);
+			feature('`export let`', { script: CHILD, markup: `<Child value={count} />`, files: child(`export let value;`, `<p>{value}</p>`) }, TEXT_CHILD);
 			feature(
 				'`bind:value` on a component, on top of `export let`',
 				{ script: CHILD, markup: `<Child bind:value={count} />`, files: child(`export let value;`, `<button onclick={() => value++}>{value}</button>`) },
 				{ script: CHILD, markup: `<Child value={count} />`, files: child(`export let value;`, `<button onclick={() => value++}>{value}</button>`) }
 			);
-			feature('`$$props`', { script: CHILD, markup: `<Child value={count} />`, files: child('', `<p>{$$props.value}</p>`) }, plain);
-			feature('`$$restProps`', { script: CHILD, markup: `<Child value={count} />`, files: child('', `<p>{$$restProps.value}</p>`) }, plain);
+			feature('`$$props`', { script: CHILD, markup: `<Child value={count} />`, files: child('', `<p>{$$props.value}</p>`) }, TEXT_CHILD);
+			feature('`$$restProps`', { script: CHILD, markup: `<Child value={count} />`, files: child('', `<p>{$$restProps.value}</p>`) }, TEXT_CHILD);
 			feature(
 				'`on:click`, in place of `onclick`',
 				{ page: on_page, markup: `<button on:click={() => count++}>x</button>` },
@@ -768,7 +771,11 @@ export const GROUPS: Group[] = [
 				{ page: on_page, markup: `<button on:click|preventDefault={() => count++}>x</button>` },
 				{ page: on_page, markup: `<button on:click={() => count++}>x</button>` }
 			);
-			feature('`on:click` without a handler (forwarding)', { ...button, files: child('', `<button on:click>x</button>`) }, button);
+			feature(
+				'`on:click` without a handler (forwarding), on top of `on:click`',
+				{ ...button, page: on_page, files: child('', `<button on:click>x</button>`) },
+				{ ...button, page: on_page }
+			);
 			feature(
 				'`createEventDispatcher` and `on:done` on a component',
 				{ script: CHILD, markup: `<Child on:done={() => count++} />`, files: child(`import { createEventDispatcher } from 'svelte'; const send = createEventDispatcher();`, `<button onclick={() => send('done')}>x</button>`) },

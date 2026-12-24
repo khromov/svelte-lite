@@ -119,7 +119,8 @@ const row = (...values: string[]) => `| ${values.join(' | ')} |`;
 const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const version = JSON.parse(fs.readFileSync(path.join(UPSTREAM_PKG, 'package.json'), 'utf8')).version;
 const changed = git('status', '--porcelain', '--', 'src') !== '';
-const commit = git('rev-parse', '--short', 'HEAD') + (changed ? ', with uncommitted changes in `src/`' : '');
+// the last one that changed the runtime: `HEAD` can be a commit of a branch that is gone once it is merged
+const commit = git('log', '-1', '--format=%h', '--', 'src') + (changed ? ', with uncommitted changes in `src/`' : '');
 
 // ---------------------------------------------------------------- FEATURE_SIZE_TABLE.md
 
@@ -141,7 +142,7 @@ const sum = (impl: Impl) => n(TOGETHER.parts.reduce((sum, name) => sum + cost(im
 const together = (impl: Impl) => n(total(impl, all) - total(impl, none));
 
 /** What a feature is a form of: `{#each}` with a key and `{#each}` with an index are one feature here */
-const kind = ({ name }: Feature) => (name.split(', on top of')[0].match(/`[^`]+`/)?.[0] ?? name).replace(/^`(transition|in|out):.*/, 'transition');
+const kind = ({ name }: Feature) => (name.includes('counts as a spread') ? '`{...spread}`' : name.split(', on top of')[0].match(/`[^`]+`/)?.[0] ?? name).replace(/^`(transition|in|out):.*/, 'transition');
 const largest = [...needed.lite]
 	.sort((a, b) => cost('lite', b).gzip - cost('lite', a).gzip)
 	.filter((feature, i, all) => all.findIndex((other) => kind(other) === kind(feature)) === i)
@@ -157,7 +158,7 @@ const sizes = `${GENERATED}
 
 # What each feature costs in the bundle
 
-How many bytes a production bundle grows by when an app starts to use a feature: with Svelte
+How many bytes of JavaScript a production bundle grows by when an app starts to use a feature: with Svelte
 ${version}, and with svelte-lite at ${commit}. \`npm run size:features\` measures it again.
 
 Each feature is measured with two pages that are the same except for the feature. Both are built
@@ -251,7 +252,8 @@ What is shown goes into this page, scripts below \`setup()\` and markup at the e
 <button onclick={() => (count = count * 2)}>double</button>
 \`\`\`
 
-Pages in legacy mode have \`let count = 0\` instead. "Nothing" means the page as it is.
+It is \`App.svelte\`, and mounted with \`mount(App, { target: document.body })\` unless a row shows
+something else. Pages in legacy mode have \`let count = 0\` instead. "Nothing" means the page as it is.
 
 **What it calls** is what the compiled page needs of Svelte's runtime that the other one does not:
 functions of \`svelte/internal/client\` (\`$\`), and imports from \`svelte\`. If it is empty, the feature

@@ -2,8 +2,8 @@
 
 # What each feature costs in the bundle
 
-How many bytes a production bundle grows by when an app starts to use a feature: with Svelte
-5.63.0, and with svelte-lite at 50413f2. `npm run size:features` measures it again.
+How many bytes of JavaScript a production bundle grows by when an app starts to use a feature: with Svelte
+5.63.0, and with svelte-lite at d8905a7. `npm run size:features` measures it again.
 
 Each feature is measured with two pages that are the same except for the feature. Both are built
 like `npm run size` does it (rollup with tree-shaking, `DEV` off, terser, gzip), and the table has
@@ -49,8 +49,7 @@ Of features that come in several forms, the most expensive one.
 
 | | Svelte, min | Svelte, gzip | svelte-lite, min | svelte-lite, gzip | includes |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `{...spread}` | 9,606 | 3,802 | 6,023 | 2,375 |  |
-| An attribute that changes, on top of `<svelte:element>`. It counts as a spread | 9,588 | 3,809 | 5,993 | 2,362 |  |
+| `{...spread}` | 9,660 | 3,845 | 6,076 | 2,395 |  |
 | `bind:value` on a `<select>` | 2,832 | 1,117 | 5,069 | 2,044 | proxy |
 | `$bindable` and `bind:value` on a component | 672 | 280 | 4,988 | 1,956 | proxy, derived |
 | `$derived.deep` | 81 | 30 | 4,557 | 1,764 | proxy, derived |
@@ -59,6 +58,7 @@ Of features that come in several forms, the most expensive one.
 | `transition:` with a function of your own, on top of `{#if}` | 2,665 | 1,139 | 3,525 | 1,513 |  |
 | `bind:this` on a component | 423 | 191 | 3,441 | 1,360 | proxy |
 | `<svelte:window bind:scrollY>`, `bind:scrollX` | 547 | 193 | 3,417 | 1,359 | proxy |
+| `animate:` with a function of your own, on top of `{#each}` with a key | 3,232 | 1,313 | 3,218 | 1,347 |  |
 
 ## Runes
 
@@ -88,9 +88,9 @@ Of features that come in several forms, the most expensive one.
 | | Svelte, min | Svelte, gzip | svelte-lite, min | svelte-lite, gzip | includes |
 | --- | ---: | ---: | ---: | ---: | --- |
 | A second component | 103 | 31 | 99 | 37 |  |
-| `$props` | 104 | 65 | 119 | 45 |  |
-| `$props` with a fallback that is a constant | 229 | 123 | 244 | 103 |  |
-| `$props` with a fallback that is an object or a call | 244 | 123 | 2,312 | 891 | derived |
+| `$props` | 16 | 4 | 16 | 1 |  |
+| `$props` with a fallback that is a constant | 141 | 62 | 141 | 59 |  |
+| `$props` with a fallback that is an object or a call | 156 | 62 | 2,209 | 847 | derived |
 | `$props` with a rest element, `...rest` | 428 | 142 | 432 | 180 |  |
 | A function that a component exports | 45 | 29 | 20 | 18 |  |
 | A prop that the component itself assigns to | 315 | 116 | 2,339 | 898 | derived |
@@ -112,7 +112,7 @@ Of features that come in several forms, the most expensive one.
 | `{#each}` with `{:else}` | 5,185 | 1,946 | 4,325 | 1,665 | derived |
 | `{#key}` | 2,302 | 802 | 915 | 367 |  |
 | `{#await}` with `{:then}` and `{:catch}` | 3,233 | 1,171 | 1,575 | 604 |  |
-| `{#snippet}` and `{@render}` | 123 | 61 | 141 | 50 |  |
+| `{#snippet}` and `{@render}` in the same component | 123 | 61 | 141 | 50 |  |
 | `{@render children?.()}` in a component | 2,289 | 811 | 914 | 373 |  |
 | `{@html}` | 617 | 254 | 592 | 231 |  |
 | `{const ...}` | 38 | 28 | 48 | 22 |  |
@@ -128,7 +128,7 @@ Of features that come in several forms, the most expensive one.
 | A text with a function call in it, `{f()}` | 15 | 6 | 2,176 | 831 | derived |
 | An attribute that changes, `title={...}` | 915 | 383 | 716 | 313 |  |
 | A property that changes, `disabled={...}` | 42 | 12 | 43 | 30 |  |
-| `{...spread}` | 9,606 | 3,802 | 6,023 | 2,375 |  |
+| `{...spread}` | 9,660 | 3,845 | 6,076 | 2,395 |  |
 | A property or attribute of a custom element, `<my-tag title={...}>` | 1,174 | 463 | 1,010 | 368 |  |
 | `class="a {...}"`, which is always a string | 216 | 88 | 217 | 97 |  |
 | `class={...}`, which can be an object or array | 901 | 372 | 720 | 303 |  |
@@ -152,7 +152,7 @@ Of features that come in several forms, the most expensive one.
 | `use:` | 121 | 50 | 674 | 256 |  |
 | `use:` with a parameter | 948 | 331 | 844 | 338 |  |
 | `{@attach}` | 186 | 63 | 719 | 272 |  |
-| Scoped CSS in a file | 22 | 14 | 22 | 15 |  |
+| Scoped CSS in a file of its own. Only its class names in the JavaScript count here | 22 | 14 | 22 | 15 |  |
 | Scoped CSS in the bundle, `css: 'injected'` | 410 | 171 | 875 | 365 |  |
 
 ## Events
@@ -247,7 +247,7 @@ Where a row names several, the first one is measured. The others differ from it 
 | `<svelte:element>` | 2,787 | 961 | 1,305 | 530 |  |
 | An attribute that changes, on top of `<svelte:element>`. It counts as a spread | 9,588 | 3,809 | 5,993 | 2,362 |  |
 | `<svelte:boundary>` with `failed` | 856 | 255 | 1,651 | 646 |  |
-| `<svelte:boundary>` with `onerror` | 766 | 215 | 1,551 | 602 |  |
+| `<svelte:boundary>` with `onerror` | 815 | 231 | 1,608 | 619 |  |
 
 ## Functions of `svelte`
 
@@ -349,13 +349,13 @@ svelte-lite [does not support](README.md#what-is-left-out) any of these.
 | --- | ---: | ---: |
 | Legacy mode itself | 1,873 | 674 |
 | `$:` | 347 | 162 |
-| `export let` | 797 | 345 |
+| `export let` | 709 | 301 |
 | `bind:value` on a component, on top of `export let` | 34 | 15 |
-| `$$props` | 1,221 | 441 |
-| `$$restProps` | 1,259 | 457 |
+| `$$props` | 1,133 | 397 |
+| `$$restProps` | 1,171 | 413 |
 | `on:click`, in place of `onclick` | 402 | 117 |
 | `on:click\|preventDefault`, on top of `on:click` | 68 | 36 |
-| `on:click` without a handler (forwarding) | 697 | 231 |
+| `on:click` without a handler (forwarding), on top of `on:click` | 172 | 70 |
 | `createEventDispatcher` and `on:done` on a component | 441 | 180 |
 | `<slot>` | 317 | 144 |
 | `<slot name="...">` | 453 | 207 |

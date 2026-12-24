@@ -24,7 +24,7 @@ export interface Size {
 export interface Build extends Size {
 	/** What the app's own files look like after compiling, by name */
 	compiled: Record<string, string>;
-	/** What rollup kept of the runtime's modules, as `module.ts#export` */
+	/** What rollup kept of the runtime's modules, as `module.ts#export`. Terser can still drop some of it */
 	kept: string[];
 }
 

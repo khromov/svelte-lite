@@ -18,7 +18,8 @@ What is shown goes into this page, scripts below `setup()` and markup at the end
 <button onclick={() => (count = count * 2)}>double</button>
 ```
 
-Pages in legacy mode have `let count = 0` instead. "Nothing" means the page as it is.
+It is `App.svelte`, and mounted with `mount(App, { target: document.body })` unless a row shows
+something else. Pages in legacy mode have `let count = 0` instead. "Nothing" means the page as it is.
 
 **What it calls** is what the compiled page needs of Svelte's runtime that the other one does not:
 functions of `svelte/internal/client` (`$`), and imports from `svelte`. If it is empty, the feature
@@ -55,9 +56,9 @@ behaves differently.
 | Feature | With it | Without it | What it calls | svelte-lite |
 | --- | --- | --- | --- | :-: |
 | A second component | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` | `<p>x</p>` |  | ✅ |
-| `$props` | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value } = $props();</script><p>{value}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` |  | ✅ |
-| `$props` with a fallback that is a constant | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value = 5 } = $props();</script><p>{value}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` | `$.prop` | ✅ |
-| `$props` with a fallback that is an object or a call | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value = [] } = $props();</script><p>{value}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` | `$.prop` | ✅ |
+| `$props` | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value } = $props();</script><p>{value}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = Math.random();</script><p>{value}</p>` |  | ✅ |
+| `$props` with a fallback that is a constant | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value = 5 } = $props();</script><p>{value}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = Math.random();</script><p>{value}</p>` | `$.prop` | ✅ |
+| `$props` with a fallback that is an object or a call | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value = [] } = $props();</script><p>{value}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = Math.random();</script><p>{value}</p>` | `$.prop` | ✅ |
 | `$props` with a rest element, `...rest` | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { ...rest } = $props();</script><button onclick={() => console.log(rest)}>x</button>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <button onclick={() => console.log(1)}>x</button>` | `$.rest_props` | ✅ |
 | A function that a component exports | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>export function f() { console.log(1); }</script><button onclick={f}>x</button>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>function f() { console.log(1); }</script><button onclick={f}>x</button>` |  | ✅ |
 | A prop that the component itself assigns to | `import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>let { value } = $props();</script><button onclick={() => value++}>{value}</button>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = $state(0);</script><button onclick={() => value++}>{value}</button>` | `$.prop`, `$.update_prop` | ✅ |
@@ -79,7 +80,7 @@ behaves differently.
 | `{#each}` with `{:else}` | `let items = $state([{ id: 1 }, { id: 2 }]);`<br>`<ul>{#each items as item}<li>{item.id}</li>{:else}<li>x</li>{/each}</ul>` | `let items = $state([{ id: 1 }, { id: 2 }]);`<br>`<ul><li>{items[0].id}</li><li>x</li></ul>` | `$.each`, `$.index` | ✅ |
 | `{#key}` | `{#key count}<p>x</p>{/key}` | `<p>x</p>` | `$.key` | ✅ |
 | `{#await}` with `{:then}` and `{:catch}` | `const p = Promise.resolve(1);`<br>`{#await p}<p>x</p>{:then v}<p>{v}</p>{:catch e}<p>{e}</p>{/await}` | `const p = Promise.resolve(1); p.then(console.log);`<br>`<p>x</p><p>{count}</p><p>{count}</p>` | `$.await` | ✅ |
-| `{#snippet}` and `{@render}` | `{#snippet s(n)}<p>{n}</p>{/snippet}{@render s(count)}` | `<p>{count}</p>` | `$.noop` | ✅ |
+| `{#snippet}` and `{@render}` in the same component | `{#snippet s(n)}<p>{n}</p>{/snippet}{@render s(count)}` | `<p>{count}</p>` | `$.noop` | ✅ |
 | `{@render children?.()}` in a component | `import Child from './Child.svelte';`<br>`<Child><b>x</b></Child>`<br>`Child.svelte: <script>let { children } = $props();</script><p>{@render children?.()}</p>` | `import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p><b>x</b></p>` | `$.child`, `$.snippet`, `$.noop`, `$.reset` | ✅ |
 | `{@html}` | `<div>{@html count}</div>` | `<div>{count}</div>` | `$.html`, `$.reset` | ✅ |
 | `{const ...}` | `<div>{const n = count * 2}{n}</div>` | `<div>{count * 2}</div>` |  | ✅ |
@@ -95,7 +96,7 @@ behaves differently.
 | A text with a function call in it, `{f()}` | `const f = () => count;`<br>`<p>{f()}</p><button onclick={f}>f</button>` | `const f = () => count;`<br>`<p>{count}</p><button onclick={f}>f</button>` |  | ✅ |
 | An attribute that changes, `title={...}` | `<p title={count}>x</p>` | `<p>x</p>` | `$.set_attribute` | ✅ |
 | A property that changes, `disabled={...}` | `<button disabled={count > 1}>x</button>` | `<button>x</button>` |  | ✅ |
-| `{...spread}` | `let o = $state.raw({ title: 'x' });`<br>`<button {...o} onclick={() => (o = { title: 'y' })}>x</button>` | `let o = $state.raw({ title: 'x' });`<br>`<button onclick={() => (o = { title: 'y' })}>{o.title}</button>` | `$.attribute_effect` | ✅ |
+| `{...spread}` | `let o = $state.raw({ title: 'x' });`<br>`<button {...o} onclick={() => (o = { title: 'y' })}>{o.title}</button>` | `let o = $state.raw({ title: 'x' });`<br>`<button onclick={() => (o = { title: 'y' })}>{o.title}</button>` | `$.attribute_effect` | ✅ |
 | A property or attribute of a custom element, `<my-tag title={...}>` | `<my-tag title={count}></my-tag>` | `<my-tag></my-tag>` | `$.set_custom_element_data` | ✅ |
 | `class="a {...}"`, which is always a string | `<p class="a {count}">x</p>` | `<p>x</p>` | `$.set_class` | ✅ |
 | `class={...}`, which can be an object or array | `<p class={{ a: count }}>x</p>` | `<p>x</p>` | `$.set_class`, `$.clsx` | ✅ |
@@ -119,7 +120,7 @@ behaves differently.
 | `use:` | `const act = (node) => {};`<br>`<p use:act>x</p><button onclick={act}>act</button>` | `const act = (node) => {};`<br>`<p>x</p><button onclick={act}>act</button>` | `$.action` | ✅ |
 | `use:` with a parameter | `const act = (node, n) => {};`<br>`<p use:act={count}>x</p><button onclick={act}>act</button>` | `const act = (node, n) => {};`<br>`<p>x</p><button onclick={act}>act</button>` | `$.action` | ✅ |
 | `{@attach}` | `const act = (node) => {};`<br>`<p {@attach act}>x</p><button onclick={act}>act</button>` | `const act = (node) => {};`<br>`<p>x</p><button onclick={act}>act</button>` | `$.attach` | ✅ |
-| Scoped CSS in a file | `<p>x</p><style>p { color: red }</style>` | `<p>x</p>` |  | ✅ |
+| Scoped CSS in a file of its own. Only its class names in the JavaScript count here | `<p>x</p><style>p { color: red }</style>` | `<p>x</p>` |  | ✅ |
 | Scoped CSS in the bundle, `css: 'injected'` | `compiler options: {"css":"injected"}`<br>`<p>x</p><style>p { color: red }</style>` | `<p>x</p>` | `$.append_styles` | ✅ |
 
 ## Events
@@ -214,7 +215,7 @@ Where a row names several, the first one is measured. The others differ from it 
 | `<svelte:element>` | `<svelte:element this={count ? 'p' : 'b'}>x</svelte:element>` | `<p>x</p>` | `$.element`, `$.text` | ✅ |
 | An attribute that changes, on top of `<svelte:element>`. It counts as a spread | `<svelte:element this={count ? 'p' : 'b'} title={count}>x</svelte:element>` | `<svelte:element this={count ? 'p' : 'b'}>x</svelte:element>` | `$.attribute_effect` | ✅ |
 | `<svelte:boundary>` with `failed` | `<svelte:boundary><p>x</p>{#snippet failed(error, reset)}<button onclick={reset}>y</button>{/snippet}</svelte:boundary>` | `<p>x</p><button onclick={() => count++}>y</button>` | `$.noop`, `$.boundary` | ✅ |
-| `<svelte:boundary>` with `onerror` | `<svelte:boundary onerror={() => count++}><p>x</p></svelte:boundary>` | `<p onclick={() => count++}>x</p>` | `$.boundary` | ✅ |
+| `<svelte:boundary>` with `onerror` | `<svelte:boundary onerror={() => count++}><p>x</p></svelte:boundary>` | `<p>x</p>` | `$.boundary` | ✅ |
 
 ## Functions of `svelte`
 
@@ -312,13 +313,13 @@ The first row is what legacy mode costs a page that does nothing else with it. T
 | --- | --- | --- | --- | :-: |
 | Legacy mode itself | `compiler options: {"runes":false}` | nothing | `$.mutable_source`, `$.init`, `svelte/internal/flags/legacy` | ❌ |
 | `$:` | `compiler options: {"runes":false}`<br>`let d; $: d = count * 2;`<br>`<p>{d}</p>` | `compiler options: {"runes":false}`<br>`<p>{count * 2}</p>` | `$.legacy_pre_effect`, `$.legacy_pre_effect_reset` | ❌ |
-| `export let` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>export let value;</script><p>{value}</p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` | `$.prop` | ❌ |
+| `export let` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>export let value;</script><p>{value}</p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = Math.random();</script><p>{value}</p>` | `$.prop` | ❌ |
 | `bind:value` on a component, on top of `export let` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child bind:value={count} />`<br>`Child.svelte: <script>export let value;</script><button onclick={() => value++}>{value}</button>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <script>export let value;</script><button onclick={() => value++}>{value}</button>` |  | ❌ |
-| `$$props` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <p>{$$props.value}</p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` | `$.legacy_rest_props`, `$.deep_read_state`, `$.untrack` | ❌ |
-| `$$restProps` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <p>{$$restProps.value}</p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p>x</p>` | `$.legacy_rest_props`, `$.deep_read_state`, `$.untrack` | ❌ |
+| `$$props` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <p>{$$props.value}</p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = Math.random();</script><p>{value}</p>` | `$.legacy_rest_props`, `$.deep_read_state`, `$.untrack` | ❌ |
+| `$$restProps` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child value={count} />`<br>`Child.svelte: <p>{$$restProps.value}</p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <script>let value = Math.random();</script><p>{value}</p>` | `$.legacy_rest_props`, `$.deep_read_state`, `$.untrack` | ❌ |
 | `on:click`, in place of `onclick` | `compiler options: {"runes":false}`<br>`<button on:click={() => count++}>x</button>` | `compiler options: {"runes":false}`<br>`<button onclick={() => count++}>x</button>` | `$.event` | ❌ |
 | `on:click\|preventDefault`, on top of `on:click` | `compiler options: {"runes":false}`<br>`<button on:click\|preventDefault={() => count++}>x</button>` | `compiler options: {"runes":false}`<br>`<button on:click={() => count++}>x</button>` | `$.preventDefault` | ❌ |
-| `on:click` without a handler (forwarding) | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <button on:click>x</button>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <button>x</button>` | `$.event`, `$.bubble_event` | ❌ |
+| `on:click` without a handler (forwarding), on top of `on:click` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <button on:click>x</button>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <button>x</button>` | `$.bubble_event` | ❌ |
 | `createEventDispatcher` and `on:done` on a component | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child on:done={() => count++} />`<br>`Child.svelte: <script>import { createEventDispatcher } from 'svelte'; const send = createEventDispatcher();</script><button onclick={() => send('done')}>x</button>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <button onclick={() => console.log('done')}>x</button>` | `createEventDispatcher` | ❌ |
 | `<slot>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child><b>x</b></Child>`<br>`Child.svelte: <p><slot /></p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p><b>x</b></p>` | `$.child`, `$.slot`, `$.reset` | ❌ |
 | `<slot name="...">` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child><b slot="a">x</b></Child>`<br>`Child.svelte: <p><slot name="a" /></p>` | `compiler options: {"runes":false}`<br>`import Child from './Child.svelte';`<br>`<Child />`<br>`Child.svelte: <p><b>x</b></p>` | `$.child`, `$.slot`, `$.reset` | ❌ |
