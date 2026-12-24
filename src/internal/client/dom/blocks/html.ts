@@ -62,10 +62,13 @@ function assign_locations(effect: Effect, parent: DevStackEntry | null, loc: Loc
 export function html(
 	node: Element | Text | Comment,
 	get_value: () => string | TrustedHTML,
-	is_controlled = false,
-	svg = false,
-	mathml = false,
-	skip_warning = false,
+	// (No default values for these: a bundler works out that no `{@html}` of an app passes one only
+	// for a parameter without, and then leaves out what it is for. That is the wrapper in the
+	// namespace of an `<svg>` or `<math>` for most apps. Rollup does this, rolldown does not)
+	is_controlled?: boolean,
+	svg?: boolean,
+	mathml?: boolean,
+	skip_warning?: boolean,
 	location?: Location
 ): void {
 	var anchor = node;
