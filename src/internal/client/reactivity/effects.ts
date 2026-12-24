@@ -609,7 +609,9 @@ function pause_children(effect: Effect, transitions: TransitionManager[], local:
 					// If this is a branch effect without a block effect parent,
 					// it means the parent block effect was pruned. In that case,
 					// transparency information was transferred to the branch effect.
-					((child.f & BRANCH_EFFECT) !== 0 && (effect.f & BLOCK_EFFECT) !== 0));
+					// (or it is the branch of `mount`, right below its root, where Svelte has
+					// a transparent block in between, see `_mount`)
+					((child.f & BRANCH_EFFECT) !== 0 && (effect.f & (BLOCK_EFFECT | ROOT_EFFECT)) !== 0));
 			// TODO we don't need to call pause_children recursively with a linked list in place
 			// it's slightly more involved though as we have to account for `transparent` changing
 			// through the tree.

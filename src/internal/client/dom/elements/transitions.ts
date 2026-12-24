@@ -13,7 +13,7 @@ import { active_effect, untrack } from '../../runtime.ts';
 import { loop } from '../../loop.ts';
 import { should_intro } from '../../render.ts';
 import { TRANSITION_GLOBAL, TRANSITION_IN, TRANSITION_OUT } from '../../../../constants.ts';
-import { BLOCK_EFFECT, REACTION_RAN, EFFECT_TRANSPARENT } from '../../constants.ts';
+import { BLOCK_EFFECT, REACTION_RAN, EFFECT_TRANSPARENT, ROOT_EFFECT } from '../../constants.ts';
 import { queue_micro_task } from '../task.ts';
 import { without_reactive_context } from './bindings/shared.ts';
 import { set_has_animations } from '../blocks/each.ts';
@@ -327,7 +327,9 @@ export function transition<P>(
 		var block = e.parent as Effect | null;
 
 		// skip over transparent blocks (e.g. snippets, else-if blocks)
-		while (block && (block.f & EFFECT_TRANSPARENT) !== 0) {
+		// (and over a root: the branch of `mount` is right below one, where Svelte has
+		// a transparent block in between, see `_mount`)
+		while (block && (block.f & (EFFECT_TRANSPARENT | ROOT_EFFECT)) !== 0) {
 			while ((block = block.parent)) {
 				if ((block.f & BLOCK_EFFECT) !== 0) break;
 			}
