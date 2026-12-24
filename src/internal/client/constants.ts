@@ -1,58 +1,62 @@
 import { DEV } from 'esm-env';
 
+// The flags of signals and effects, in `f`. The names and what they mean are Svelte's. The bits are
+// not: the ones that most code tests have the low numbers, which are the short ones in a bundle
+// (`f&1` for `CLEAN`, where it was `f&1024`). Nothing outside the runtime sees the numbers.
+
 // General flags
-export const DERIVED = 1 << 1;
-export const EFFECT = 1 << 2;
+export const DERIVED = 1 << 5;
+export const EFFECT = 1 << 8;
 /**
  * An effect that does not destroy its child effects when it reruns.
  * Runs as part of render effects, i.e. not eagerly as part of tree traversal or effect flushing.
  */
-export const MANAGED_EFFECT = 1 << 24;
+export const MANAGED_EFFECT = 1 << 17;
 /**
  * An effect that does not destroy its child effects when it reruns (like MANAGED_EFFECT).
  * Runs eagerly as part of tree traversal or effect flushing.
  */
-export const BLOCK_EFFECT = 1 << 4;
-export const BRANCH_EFFECT = 1 << 5;
-export const ROOT_EFFECT = 1 << 6;
-export const BOUNDARY_EFFECT = 1 << 7;
+export const BLOCK_EFFECT = 1 << 6;
+export const BRANCH_EFFECT = 1 << 4;
+export const ROOT_EFFECT = 1 << 9;
+export const BOUNDARY_EFFECT = 1 << 18;
 /**
  * Set on the effect that `pause_effect` was called on, i.e. the root of a paused subtree,
  * as opposed to its descendants which are merely `INERT`. This allows `resume_effect` on
  * an ancestor to skip subtrees that were paused for their own reasons (such as a block
  * whose condition is still false) rather than resurrecting them.
  */
-export const PAUSED = 1 << 8;
+export const PAUSED = 1 << 19;
 /**
  * Indicates that a reaction is connected to an effect root — either it is an effect,
  * or it is a derived that is depended on by at least one effect. If a derived has
  * no dependents, we can disconnect it from the graph, allowing it to either be
  * GC'd or reconnected later if an effect comes to depend on it again
  */
-export const CONNECTED = 1 << 9;
-export const CLEAN = 1 << 10;
-export const DIRTY = 1 << 11;
-export const MAYBE_DIRTY = 1 << 12;
-export const INERT = 1 << 13;
-export const DESTROYED = 1 << 14;
+export const CONNECTED = 1 << 7;
+export const CLEAN = 1 << 0;
+export const DIRTY = 1 << 1;
+export const MAYBE_DIRTY = 1 << 2;
+export const INERT = 1 << 11;
+export const DESTROYED = 1 << 3;
 /** Set once a reaction has run for the first time */
-export const REACTION_RAN = 1 << 15;
+export const REACTION_RAN = 1 << 10;
 /** Effect is in the process of getting destroyed. Can be observed in child teardown functions */
-export const DESTROYING = 1 << 25;
+export const DESTROYING = 1 << 16;
 
 // Flags exclusive to effects
 /**
  * 'Transparent' effects do not create a transition boundary.
  * This is on a block effect 99% of the time but may also be on a branch effect if its parent block effect was pruned
  */
-export const EFFECT_TRANSPARENT = 1 << 16;
-export const EAGER_EFFECT = 1 << 17;
-export const EFFECT_PRESERVED = 1 << 19;
+export const EFFECT_TRANSPARENT = 1 << 14;
+export const EAGER_EFFECT = 1 << 22;
+export const EFFECT_PRESERVED = 1 << 13;
 /**
  * An item of an each block that was created by a later run, until it is moved into place.
  * (Svelte gives this the bit of `DESTROYING`. One is free here)
  */
-export const EFFECT_OFFSCREEN = 1 << 26;
+export const EFFECT_OFFSCREEN = 1 << 21;
 
 /**
  * An effect that renders nothing itself and has to see the DOM up to date: what calls the `update`
@@ -61,15 +65,15 @@ export const EFFECT_OFFSCREEN = 1 << 26;
 export const EFFECT_POST_COMMIT = 1 << 20;
 
 /** Set while a reaction is running */
-export const REACTION_IS_UPDATING = 1 << 21;
+export const REACTION_IS_UPDATING = 1 << 15;
 /**
  * The value or error of an `{#await}` block, which `$inspect.trace` reports as `$derived`.
  * Only set in dev mode
  */
-export const ASYNC = 1 << 22;
+export const ASYNC = 1 << 23;
 
 /** The value of a derived is the error that its last run threw, which `get` throws again */
-export const ERROR_VALUE = 1 << 23;
+export const ERROR_VALUE = 1 << 12;
 
 export const STATE_SYMBOL = Symbol(DEV ? '$state' : '');
 /** Marks component export objects, so that `proxy(...)` leaves them untouched */
