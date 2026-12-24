@@ -176,6 +176,8 @@ describe('guarding against real Svelte', () => {
 
 		expect(is_reused(upstream_src('compiler/phases/1-parse/index.js'))).toBe(true);
 		expect(is_reused(upstream_src('index-client.js'))).toBe(false);
+		expect(is_reused(path.join(UPSTREAM_PKG, 'elements.d.ts'))).toBe(true);
+		expect(is_reused(path.join(UPSTREAM_PKG, 'svelte-html.d.ts'))).toBe(false);
 	});
 
 	test('what the compiler imports from the rest of Svelte is allowed once it does', () => {
@@ -374,7 +376,9 @@ describe('package.json', () => {
 			.filter((file) => file !== './package.json');
 
 		for (const file of files) {
-			expect([file, path.resolve(ROOT, file).startsWith(own('src') + path.sep)]).toEqual([file, true]);
+			// `svelte/elements` is Svelte's own file
+			const ships = file.startsWith('./src/') || is_reused(path.resolve(ROOT, file));
+			expect([file, ships]).toEqual([file, true]);
 		}
 	});
 });

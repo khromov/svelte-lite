@@ -113,7 +113,8 @@ export function require_compat(upstream_file: string, importer?: string) {
 
 /**
  * The parts of Svelte that svelte-lite uses as they are: the compiler and the server
- * runtime never reach the browser, so there is nothing to gain from replacing them.
+ * runtime never reach the browser, so there is nothing to gain from replacing them. The same
+ * goes for `svelte/elements`, which only has types and sits next to `src/`.
  */
 const REUSED = [
 	'compiler/',
@@ -122,7 +123,8 @@ const REUSED = [
 	'index-server.js',
 	'reactivity/index-server.js',
 	'renderer/index-server.js',
-	'store/index-server.js'
+	'store/index-server.js',
+	'../elements.d.ts'
 ];
 
 export function is_reused(upstream_file: string) {

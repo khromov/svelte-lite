@@ -35,7 +35,7 @@
 			"default": "./src/easing/index.ts"
 		},
 		"./elements": {
-			"types": "./src/elements.ts"
+			"types": "./vendor/svelte/packages/svelte/elements.d.ts"
 		},
 		"./internal": {
 			"default": "./src/internal/index.ts"
