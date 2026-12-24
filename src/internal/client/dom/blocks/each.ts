@@ -62,8 +62,18 @@ export function index(_: any, i: number) {
 }
 
 function destroy_effects(to_destroy: Effect[], remove_dom = true) {
-	for (var i = 0; i < to_destroy.length; i++) {
-		destroy_effect(to_destroy[i], remove_dom);
+	var effect: Effect;
+
+	// Out of the tree first, all of them. The teardown of one can write to state and call
+	// `flushSync`, and that flush must not run the effects of the ones that are still to be
+	// destroyed. In Svelte they are paused by now, which without transitions nothing ever is here
+	for (effect of to_destroy) {
+		link(effect.parent as Effect, effect.prev, effect.next);
+		effect.prev = effect.next = null;
+	}
+
+	for (effect of to_destroy) {
+		destroy_effect(effect, remove_dom);
 	}
 }
 

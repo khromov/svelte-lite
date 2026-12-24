@@ -501,6 +501,34 @@ const cases: Record<string, Case> = {
 		},
 		steps: ['button'],
 		logs: ['with outro']
+	},
+
+	'a flush from the teardown of a list item does not run the items that go with it': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Item from './Item.svelte';
+					let items = $state([1, 2, 3]);
+					let gone = $state(0);
+				</script>
+				<button onclick={() => (items = [])}>clear</button>
+				{#each items as item (item)}<Item {item} {gone} ongone={() => gone++} />{/each}`,
+			'Item.svelte': `
+				<script>
+					import { flushSync } from 'svelte';
+					let { item, gone, ongone } = $props();
+					$effect(() => {
+						console.log('effect', item, gone);
+						return () => {
+							console.log('cleanup', item);
+							ongone();
+							flushSync();
+						};
+					});
+				</script>`
+		},
+		steps: ['button'],
+		logs: ['effect', 1, 0, 'effect', 2, 0, 'effect', 3, 0, 'cleanup', 1, 'cleanup', 2, 'cleanup', 3]
 	}
 };
 

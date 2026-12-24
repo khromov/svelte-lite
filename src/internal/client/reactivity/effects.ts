@@ -100,7 +100,8 @@ function create_effect(type: number, fn: null | (() => void | (() => void))): Ef
 		}
 	}
 
-	if (parent !== null && (parent.f & INERT) !== 0) {
+	// (only what is transitioning out is ever inert, see `pause_effect`)
+	if (has_transitions && parent !== null && (parent.f & INERT) !== 0) {
 		type |= INERT;
 	}
 
@@ -527,50 +528,55 @@ export function unlink_effect(effect: Effect): void {
  * A paused effect does not update, and the DOM subtree becomes inert.
  */
 export function pause_effect(effect: Effect, callback?: () => void, destroy = true): void {
-	var transitions: TransitionManager[] = [];
-
-	effect.f |= PAUSED;
-	pause_children(effect, transitions, true);
-
 	var fn = () => {
 		if (destroy) destroy_effect(effect);
 		if (callback) callback();
 	};
 
-	var remaining = transitions.length;
+	// In an app without transitions nothing is ever paused: there is no outro to wait for, so the
+	// effect is destroyed right here, and `PAUSED` and `INERT` are never set. What reads them
+	// (`resume_effect`, `create_effect`, the flush) is behind the flag as well
+	if (has_transitions) {
+		var transitions: TransitionManager[] = [];
 
-	// (without transitions there is nothing to wait for, and pausing is synchronous)
-	if (has_transitions && remaining > 0) {
-		var check = () => {
-			if (--remaining === 0) {
-				fn();
+		effect.f |= PAUSED;
+		pause_children(effect, transitions, true);
 
-				// flushes pass over what is outroing, and with it over a `$effect.root` that was created
-				// in there. That is on its own now, and may have something to run
-				schedule_flush();
+		var remaining = transitions.length;
+
+		if (remaining > 0) {
+			var check = () => {
+				if (--remaining === 0) {
+					fn();
+
+					// flushes pass over what is outroing, and with it over a `$effect.root` that was created
+					// in there. That is on its own now, and may have something to run
+					schedule_flush();
+				}
+			};
+
+			for (var transition of transitions) {
+				transition.out(check);
 			}
-		};
 
-		for (var transition of transitions) {
-			transition.out(check);
+			return;
 		}
-	} else {
-		fn();
 	}
+
+	fn();
 }
 
+/** (Only called where there are transitions, see `pause_effect`) */
 function pause_children(effect: Effect, transitions: TransitionManager[], local: boolean): void {
 	if ((effect.f & INERT) !== 0) return;
 	effect.f ^= INERT;
 
-	if (has_transitions) {
-		var t = effect.nodes && effect.nodes.t;
+	var t = effect.nodes && effect.nodes.t;
 
-		if (t !== null) {
-			for (const transition of t) {
-				if (transition.is_global || local) {
-					transitions.push(transition);
-				}
+	if (t !== null) {
+		for (const transition of t) {
+			if (transition.is_global || local) {
+				transitions.push(transition);
 			}
 		}
 	}
@@ -584,15 +590,14 @@ function pause_children(effect: Effect, transitions: TransitionManager[], local:
 		// is destroyed, it should therefore not become inert nor partake in transitions.
 		if ((child.f & ROOT_EFFECT) === 0) {
 			// (`local` only says which transitions take part)
-			var transparent = has_transitions
-				? (child.f & EFFECT_TRANSPARENT) !== 0 ||
-					// If this is a branch effect without a block effect parent,
-					// it means the parent block effect was pruned. In that case,
-					// transparency information was transferred to the branch effect.
-					// (or it is the branch of `mount`, right below its root, where Svelte has
-					// a transparent block in between, see `_mount`)
-					((child.f & BRANCH_EFFECT) !== 0 && (effect.f & (BLOCK_EFFECT | ROOT_EFFECT)) !== 0)
-				: false;
+			var transparent =
+				(child.f & EFFECT_TRANSPARENT) !== 0 ||
+				// If this is a branch effect without a block effect parent,
+				// it means the parent block effect was pruned. In that case,
+				// transparency information was transferred to the branch effect.
+				// (or it is the branch of `mount`, right below its root, where Svelte has
+				// a transparent block in between, see `_mount`)
+				((child.f & BRANCH_EFFECT) !== 0 && (effect.f & (BLOCK_EFFECT | ROOT_EFFECT)) !== 0);
 			// TODO we don't need to call pause_children recursively with a linked list in place
 			// it's slightly more involved though as we have to account for `transparent` changing
 			// through the tree.
@@ -608,8 +613,11 @@ function pause_children(effect: Effect, transitions: TransitionManager[], local:
  * `x` becomes falsy then truthy: `{#if x}...{/if}`
  */
 export function resume_effect(effect: Effect): void {
-	effect.f &= ~PAUSED;
-	resume_children(effect, true);
+	// (without transitions nothing was paused)
+	if (has_transitions) {
+		effect.f &= ~PAUSED;
+		resume_children(effect, true);
+	}
 }
 
 function resume_children(effect: Effect, local: boolean): void {
@@ -634,10 +642,7 @@ function resume_children(effect: Effect, local: boolean): void {
 
 	while (child !== null) {
 		var sibling = child.next;
-		var transparent =
-			has_transitions
-				? (child.f & EFFECT_TRANSPARENT) !== 0 || (child.f & BRANCH_EFFECT) !== 0
-				: false;
+		var transparent = (child.f & (EFFECT_TRANSPARENT | BRANCH_EFFECT)) !== 0;
 		// TODO we don't need to call resume_children recursively with a linked list in place
 		// it's slightly more involved though as we have to account for `transparent` changing
 		// through the tree.
@@ -645,14 +650,12 @@ function resume_children(effect: Effect, local: boolean): void {
 		child = sibling;
 	}
 
-	if (has_transitions) {
-		var t = effect.nodes && effect.nodes.t;
+	var t = effect.nodes && effect.nodes.t;
 
-		if (t !== null) {
-			for (const transition of t) {
-				if (transition.is_global || local) {
-					transition.in();
-				}
+	if (t !== null) {
+		for (const transition of t) {
+			if (transition.is_global || local) {
+				transition.in();
 			}
 		}
 	}

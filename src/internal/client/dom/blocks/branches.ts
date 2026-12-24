@@ -1,16 +1,20 @@
 import type { Effect, TemplateNode } from '../../types.ts';
 import { branch, destroy_effect, pause_effect, resume_effect } from '../../reactivity/effects.ts';
-import { hydrate_node } from '../hydration.ts';
-import { hydrating } from '../../flags.ts';
+import { hydrate_node, set_hydrate_node, skip_nodes } from '../hydration.ts';
+import { has_transitions, hydrating, set_hydrating } from '../../flags.ts';
 
 /**
- * Keeps the branches of a block (`{#if}`, `{#key}`, `{#await}`, `{@render}`, `<svelte:component>`,
- * `<svelte:element>`) by key, and shows the one that was selected last. A selection applies right
- * away: the new branch is rendered in front of the anchor, and the others transition out.
+ * Keeps the branches of a block (`{#if}`, `{#key}`, `{#await}`, `{@render}`, a dynamic component,
+ * `<svelte:element>`) by key. What it returns selects one: the new branch is rendered in front of
+ * the anchor right away, and the others transition out.
+ *
+ * In Svelte this is a class, `BranchManager`. A bundler keeps the methods and the private fields
+ * of a class by name, and can do neither with a function and its variables.
+ *
+ * @param transition Whether to pause (i.e. outro) on change, or destroy immediately.
+ * This is necessary for `<svelte:element>`
  */
-export class BranchManager<Key> {
-	anchor: TemplateNode;
-
+export function branch_manager<Key>(anchor: TemplateNode, transition = true) {
 	/**
 	 * The branches that are in the DOM. For
 	 * ```
@@ -18,40 +22,40 @@ export class BranchManager<Key> {
 	 * ```
 	 * this can hold a branch for each of the two keys, while one of them is outroing
 	 */
-	#branches = new Map<Key, Effect>();
+	var branches = new Map<Key, Effect>();
 
-	/** Keys of the branches that are currently outroing */
-	#outroing = new Set<Key>();
+	/** Keys of the branches that are currently outroing. Without transitions, nothing ever is */
+	var outroing = new Set<Key>();
 
 	/**
-	 * Whether to pause (i.e. outro) on change, or destroy immediately.
-	 * This is necessary for `<svelte:element>`
+	 * @param mismatch Whether the server rendered another branch than this one. Then what it
+	 * rendered is skipped, and the branch is created from scratch
 	 */
-	#transition: boolean;
+	function ensure(key: Key, fn: null | ((target: TemplateNode) => void), mismatch?: boolean): void {
+		if (hydrating && mismatch) {
+			set_hydrate_node((anchor = skip_nodes()));
 
-	constructor(anchor: TemplateNode, transition = true) {
-		this.anchor = anchor;
-		this.#transition = transition;
-	}
+			set_hydrating(false);
+			ensure(key, fn);
+			set_hydrating(true);
 
-	ensure(key: Key, fn: null | ((target: TemplateNode) => void)) {
-		var branches = this.#branches;
-		var outroing = this.#outroing;
+			return;
+		}
 
 		if (fn && !branches.has(key)) {
 			branches.set(
 				key,
-				branch(() => fn(this.anchor))
+				branch(() => fn(anchor))
 			);
 		}
 
 		if (hydrating) {
-			this.anchor = hydrate_node;
+			anchor = hydrate_node;
 		}
 
 		var selected = branches.get(key);
 
-		if (selected) {
+		if (has_transitions && selected) {
 			// abort any current outro
 			resume_effect(selected);
 			outroing.delete(key);
@@ -60,15 +64,18 @@ export class BranchManager<Key> {
 		// outro/destroy all other branches...
 		for (const [k, effect] of branches) {
 			// ...except those that are already outroing (else the transition is aborted and the effect destroyed right away)
-			if (k === key || outroing.has(k)) continue;
+			// (compared by effect and not by key, as `NaN`, which `{#key}` can have, is not equal to itself)
+			if (effect === selected || (has_transitions && outroing.has(k))) continue;
 
 			const on_destroy = () => {
-				destroy_effect(effect);
-				outroing.delete(k);
+				// (before the effect is destroyed: a teardown that calls `flushSync` can run the block
+				// again, which must not find the branch here and destroy it a second time)
 				branches.delete(k);
+				destroy_effect(effect);
+				if (has_transitions) outroing.delete(k);
 			};
 
-			if (this.#transition || !selected) {
+			if (has_transitions && (transition || !selected)) {
 				outroing.add(k);
 				pause_effect(effect, on_destroy, false);
 			} else {
@@ -76,4 +83,6 @@ export class BranchManager<Key> {
 			}
 		}
 	}
+
+	return ensure;
 }

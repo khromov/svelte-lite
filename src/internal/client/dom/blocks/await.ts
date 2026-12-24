@@ -11,7 +11,7 @@ import { internal_set, source } from '../../reactivity/sources.ts';
 import { active_effect, set_active_effect, set_active_reaction } from '../../runtime.ts';
 import { hydrate_next, set_hydrate_node, skip_nodes } from '../hydration.ts';
 import { queue_micro_task } from '../task.ts';
-import { BranchManager } from './branches.ts';
+import { branch_manager } from './branches.ts';
 import { hydrating, is_flushing_sync, set_hydrating } from '../../flags.ts';
 
 const PENDING = 0;
@@ -43,7 +43,7 @@ export function await_block<V>(
 		error.label = '{#await ...} error';
 	}
 
-	var branches = new BranchManager<AwaitState>(node);
+	var ensure = branch_manager<AwaitState>(node);
 
 	/** The latest run of the block. A promise that settles after a later run is ignored */
 	var current = {};
@@ -128,13 +128,13 @@ export function await_block<V>(
 				(v) => {
 					resolve(() => {
 						internal_set(value, v as V);
-						branches.ensure(THEN, then_fn && ((target) => then_fn(target, value)));
+						ensure(THEN, then_fn && ((target) => then_fn(target, value)));
 					});
 				},
 				(e) => {
 					resolve(() => {
 						internal_set(error, e);
-						branches.ensure(CATCH, catch_fn && ((target) => catch_fn(target, error)));
+						ensure(CATCH, catch_fn && ((target) => catch_fn(target, error)));
 
 						if (!catch_fn) {
 							// Rethrow the error if no catch block exists
@@ -147,21 +147,21 @@ export function await_block<V>(
 			sync = false;
 
 			if (hydrating) {
-				branches.ensure(PENDING, pending_fn);
+				ensure(PENDING, pending_fn);
 			} else {
 				// Wait a microtask before checking if we should show the pending state as
 				// the promise might have resolved by then
 				queue_micro_task(() => {
 					if (!resolved) {
 						resolve(() => {
-							branches.ensure(PENDING, pending_fn);
+							ensure(PENDING, pending_fn);
 						});
 					}
 				});
 			}
 		} else {
 			internal_set(value, input);
-			branches.ensure(THEN, then_fn && ((target) => then_fn(target, value)));
+			ensure(THEN, then_fn && ((target) => then_fn(target, value)));
 		}
 
 		if (mismatch) {

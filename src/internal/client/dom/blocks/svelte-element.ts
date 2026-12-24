@@ -14,7 +14,7 @@ import { set_animation_effect_override } from '../elements/transitions.ts';
 import { hydrate_next, hydrate_node, set_hydrate_node } from '../hydration.ts';
 import { create_comment, create_element, create_text, get_first_child } from '../operations.ts';
 import { assign_nodes } from '../template.ts';
-import { BranchManager } from './branches.ts';
+import { branch_manager } from './branches.ts';
 import { hydrating, set_hydrating } from '../../flags.ts';
 
 /**
@@ -51,7 +51,7 @@ export function element(
 	 */
 	var parent_effect = active_effect as Effect;
 
-	var branches = new BranchManager<string | null>(anchor, false);
+	var ensure = branch_manager<string | null>(anchor, false);
 
 	block(() => {
 		const next_tag = get_tag() || null;
@@ -62,12 +62,12 @@ export function element(
 				: undefined;
 
 		if (next_tag === null) {
-			branches.ensure(null, null);
+			ensure(null, null);
 			set_should_intro(true);
 			return;
 		}
 
-		branches.ensure(next_tag, (anchor) => {
+		ensure(next_tag, (anchor) => {
 			if (next_tag) {
 				var is_hydrating = !!hydrating;
 				element = hydrating ? (element as Element) : create_element(next_tag, ns);

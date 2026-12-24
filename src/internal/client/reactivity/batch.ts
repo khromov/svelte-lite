@@ -33,6 +33,7 @@ import {
 	has_abort_signals,
 	has_action_effects,
 	has_effects,
+	has_transitions,
 	is_flushing_sync,
 	set_is_flushing_sync
 } from '../flags.ts';
@@ -215,7 +216,7 @@ function traverse(root: Effect, effects: Effect[]): void {
 		var is_branch = (flags & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
 
 		// a clean branch has nothing scheduled inside, and what is paused does not update
-		if (!(is_branch && (flags & CLEAN) !== 0) && (flags & INERT) === 0) {
+		if (!(is_branch && (flags & CLEAN) !== 0) && !(has_transitions && (flags & INERT) !== 0)) {
 			if (is_branch) {
 				effect.f |= CLEAN;
 			} else if ((flags & (EFFECT | EFFECT_POST_COMMIT)) !== 0) {
