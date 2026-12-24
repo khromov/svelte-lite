@@ -73,6 +73,8 @@ All paths are under `src/internal/client/`.
   `$effect` makes dirty runs right after that effect, not at the end of the flush.
 - **Hydration** (`dom/hydration.ts`): the same code creates and hydrates. `hydrating` says
   which, and `hydrate_node` is a cursor over the server-rendered nodes.
+- **Flags** (`flags.ts`): `hydrating` and the `has_*` flags that keep a feature's code out of
+  an app without it. See "Keeping the bundle small".
 - **Errors** (`errors.ts`, `../shared/errors.ts`): production builds throw numbers. The table
   in `errors.ts` covers both files. A new error takes the next free number, and a number is
   never reused.
@@ -137,11 +139,29 @@ is decided by what a bundler can prove unused, so:
 - A feature that needs a hook in a hot path gets a module-level flag that only the feature's
   own entry point sets. With nothing importing that entry point, the bundler folds the flag
   to a constant and drops what it guards. `has_deriveds`, `has_effects`, `has_transitions`,
-  `has_animations`, `has_boundaries`, `has_stores` and `has_abort_signals` work this way.
+  `has_animations`, `has_boundaries`, `has_stores` and `has_abort_signals` work this way, and
+  so does `hydrating`.
+- Vite 8 builds with rolldown and minifies with oxc, and that pair folds a flag only if all of
+  this holds. Rollup does not care, so only the Vite 8 column of `npm run size` shows a slip:
+  - The flag is declared in `src/internal/client/flags.ts`, which imports nothing, and every
+    module that reads it imports it from there. Not through a re-export, and not from a
+    module of its own next to its feature: with the cycles between `runtime.ts`, `effects.ts`
+    and `batch.ts`, the declaration can end up below a reader, and then it is not a constant.
+  - It is read as a condition: `if (flag)`, `flag ? a : b`, `!!flag`. Not as a value:
+    `var is_animated = has_animations && ...` and `var was_hydrating = hydrating` keep the flag.
+  - The code that it guards does not write it. `set_hydrating` is a variable for that reason.
+
+  `vite/size.test.ts` builds apps with the flags they never set turned into constants by hand,
+  and fails if that makes a difference. A new flag is covered once it is in `flags.ts`.
+- oxc keeps code at the top level of a module that rollup drops: an array literal with a
+  spread, `new` of a class expression, a property read from a global. Such a statement is in
+  every app, used or not. Make it a call with `/* @__PURE__ */` in front, like `IS_XHTML`.
 - Some code is shaped for the bundler and looks like it could be tidied up. An optional
   parameter without a default value (`should_proxy` in `set`, `fallback_fn` in `each`) and a
   `try` around a call instead of inside the function (`flush_effects`) are deliberate. The
-  comment next to each says why.
+  comment next to each says why. The parameters only help with rollup: rolldown does not look
+  at what the callers of a function pass, so on Vite 8 a counter carries the proxy and the
+  deriveds. Do not give a helper that every app calls a parameter that few callers pass.
 - Code behind `DEV` (from `esm-env`) is free in production builds.
 - `npm run size` measures the result, as rollup and as Vite 8 build it. A change that is meant
   to save bytes is not done until it shows there, in both.
@@ -161,6 +181,7 @@ is decided by what a bundler can prove unused, so:
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
   tree-shaking. After touching a flag or anything behind `DEV`, run `npm run test:prod` too, and
   `npm run test:prod -- --rolldown`: Vite 8 does not fold and drop the same code as rollup.
+  Neither hydrates. `tests/hydration.test.ts` does that with production builds of both.
 - CI (`.github/workflows/ci.yml`) runs all of this on pull requests and on `main`, and the browser
   suite in Chromium, Firefox and WebKit.
 - The suite writes compiled samples into `vendor/svelte/.../_output`. Those are ignored by

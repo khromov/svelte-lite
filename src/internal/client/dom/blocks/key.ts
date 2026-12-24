@@ -1,7 +1,8 @@
 import type { TemplateNode } from '../../types.ts';
 import { block } from '../../reactivity/effects.ts';
-import { hydrate_next, hydrating } from '../hydration.ts';
+import { hydrate_next } from '../hydration.ts';
 import { BranchManager } from './branches.ts';
+import { hydrating } from '../../flags.ts';
 
 const NAN = Symbol('NaN');
 

@@ -1,7 +1,8 @@
-import { hydrating, reset, set_hydrate_node, set_hydrating } from '../hydration.ts';
+import { reset, set_hydrate_node } from '../hydration.ts';
 import { create_comment, create_element } from '../operations.ts';
 import { create_trusted_html } from '../reconciler.ts';
 import { attach } from './attachments.ts';
+import { hydrating, set_hydrating } from '../../flags.ts';
 
 let supported: boolean | null = null;
 
@@ -75,7 +76,7 @@ export function customizable_select(
 	element: HTMLOptionElement | HTMLOptGroupElement | HTMLSelectElement,
 	rich_fn: () => void
 ): void {
-	var was_hydrating = hydrating;
+	var was_hydrating = !!hydrating;
 
 	if (!is_supported()) {
 		// only when there is something to turn off: an unconditional call is a write to

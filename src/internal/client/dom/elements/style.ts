@@ -1,6 +1,6 @@
 import { to_style } from '../../../shared/attributes.ts';
 import { STYLE_CACHE } from '../../constants.ts';
-import { hydrating } from '../hydration.ts';
+import { hydrating } from '../../flags.ts';
 
 type Styles = Record<string, any>;
 

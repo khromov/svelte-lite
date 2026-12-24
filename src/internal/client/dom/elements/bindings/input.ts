@@ -4,8 +4,8 @@ import { is_selected, listen_to_event_and_reset_event } from './shared.ts';
 import * as e from '../../../errors.ts';
 import { is } from '../../../proxy.ts';
 import { queue_micro_task } from '../../task.ts';
-import { hydrating } from '../../hydration.ts';
 import { untrack } from '../../../runtime.ts';
+import { hydrating } from '../../../flags.ts';
 
 /** `__value` is where compiled code and attribute spreading keep the `value` of an input, as it was given */
 type Input = HTMLInputElement & { __value?: unknown };

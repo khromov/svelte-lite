@@ -19,7 +19,6 @@ import {
 	remove_reactions,
 	increment_write_version,
 	write_version,
-	has_abort_signals,
 	abort_signal
 } from '../runtime.ts';
 import { equals, safe_equals } from './equality.ts';
@@ -33,16 +32,11 @@ import { component_context } from '../context.ts';
 import { UNINITIALIZED } from '../../../constants.ts';
 import { includes, noop } from '../../shared/utils.ts';
 import { set_signal_status, update_derived_status } from './status.ts';
-
-/**
- * Whether a derived has been created. Nothing but `derived` sets this, so that a bundler can
- * tell that an app without deriveds never gets to the code that keeps them up to date
- */
-export let has_deriveds = false;
+import { has_abort_signals, set_has_deriveds } from '../flags.ts';
 
 /*#__NO_SIDE_EFFECTS__*/
 export function derived<V>(fn: () => V): Derived<V> {
-	has_deriveds = true;
+	set_has_deriveds();
 
 	if (active_effect !== null) {
 		// Since deriveds are evaluated lazily, any effects created inside them are

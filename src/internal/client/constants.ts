@@ -86,16 +86,23 @@ export const FORM_RESET_HANDLER = Symbol('form reset');
 /** An anchor might change, via this symbol on the original anchor we can tell HMR about the updated anchor */
 export const HMR_ANCHOR = Symbol('hmr anchor');
 
-/** allow users to ignore aborted signal errors if `reason.name === 'StaleReactionError` */
-export const STALE_REACTION = new (class StaleReactionError extends Error {
+/**
+ * allow users to ignore aborted signal errors if `reason.name === 'StaleReactionError`
+ * (marked as pure for oxc, which otherwise keeps it in an app without `getAbortSignal()`)
+ */
+export const STALE_REACTION = /* @__PURE__ */ new (class StaleReactionError extends Error {
 	name = 'StaleReactionError';
 	message = 'The reaction that called `getAbortSignal()` was re-run or destroyed';
 })();
 
-export const IS_XHTML =
-	// We gotta write it like this because after downleveling the pure comment may end up in the wrong location
-	!!globalThis.document?.contentType &&
-	/* @__PURE__ */ globalThis.document.contentType.includes('xml');
+// (a call, so that the comment covers all of it. In front of `.includes()` it covered that call
+// alone, and oxc kept the reads of `document` before it in every app)
+export const IS_XHTML = /* @__PURE__ */ is_xhtml();
+
+function is_xhtml(): boolean {
+	return !!globalThis.document?.contentType?.includes('xml');
+}
+
 export const ELEMENT_NODE = 1;
 export const TEXT_NODE = 3;
 export const COMMENT_NODE = 8;

@@ -24,7 +24,6 @@ import {
 	set_active_reaction
 } from '../../runtime.ts';
 import * as w from '../../warnings.ts';
-import { hydrating, set_hydrating } from '../hydration.ts';
 import { set_attribute as set_attribute_op } from '../operations.ts';
 import { queue_micro_task } from '../task.ts';
 import { attach } from './attachments.ts';
@@ -38,6 +37,7 @@ import { set_class } from './class.ts';
 import { create_event } from './events.ts';
 import { add_form_reset_listener } from './misc.ts';
 import { set_style } from './style.ts';
+import { hydrating, set_hydrating } from '../../flags.ts';
 
 /**
  * What a spread is given: attributes by name, plus `CLASS`, `STYLE` and attachments
@@ -240,7 +240,7 @@ export function set_custom_element_data(node: HTMLElement, prop: string, value: 
 
 	// If we're hydrating but the custom element is from Svelte, and it already scaffolded,
 	// then it might run block logic in hydration mode, which we have to prevent.
-	let was_hydrating = hydrating;
+	let was_hydrating = !!hydrating;
 	if (hydrating) {
 		set_hydrating(false);
 	}

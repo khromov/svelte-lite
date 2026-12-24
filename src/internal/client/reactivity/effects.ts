@@ -17,7 +17,6 @@ import {
 	set_teardown_version,
 	teardown_version,
 	untracking,
-	has_abort_signals,
 	abort_signal
 } from '../runtime.ts';
 import {
@@ -52,28 +51,16 @@ import {
 	schedule_effect,
 	schedule_flush
 } from './batch.ts';
-import { derived, has_deriveds } from './deriveds.ts';
+import { derived } from './deriveds.ts';
 import { set_signal_status } from './status.ts';
-
-/**
- * Whether an effect that waits for the DOM to be up to date (`$effect`, and what bindings, actions
- * and transitions use) has been created. Nothing but the functions that create one set this, so
- * that a bundler can tell that an app without such effects never has one to schedule or to run
- */
-export let has_effects = false;
-
-/**
- * Whether an element with a `transition:`, `in:` or `out:` directive has been created. Nothing but
- * `transition` sets this, before it gives an effect its first transition, so that a bundler can
- * tell that an app without those directives never has a transition to play, to stop or to wait
- * for. Until it is set, `nodes.t` is `null` on every effect. (`animate:` has a flag of its own,
- * `has_animations` in each.ts)
- */
-export let has_transitions = false;
-
-export function set_has_transitions(): void {
-	has_transitions = true;
-}
+import {
+	has_abort_signals,
+	has_deriveds,
+	has_effects,
+	has_transitions,
+	set_has_action_effects,
+	set_has_effects
+} from '../flags.ts';
 
 /**
  * Checks that a rune that creates an effect is used where it can. Only called in dev mode
@@ -219,7 +206,7 @@ export function user_effect(fn: () => void | (() => void)): void | Effect {
 		});
 	}
 
-	has_effects = true;
+	set_has_effects();
 
 	// Non-nested `$effect(...)` in a component should be deferred
 	// until the component is mounted
@@ -286,21 +273,15 @@ export function component_root(fn: () => void | (() => void)): Effect {
 	return create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
 }
 
-/**
- * Whether an action with an `update` has been created. Nothing but `action_effect` sets this, so
- * that a bundler can tell that an app without one has no such effects to put in order
- */
-export let has_action_effects = false;
-
 /** The effect that calls the `update` of an action, see `EFFECT_POST_COMMIT` */
 export function action_effect(fn: () => void): Effect {
-	has_action_effects = true;
+	set_has_action_effects();
 
 	return create_effect(EFFECT_POST_COMMIT, fn);
 }
 
 export function effect(fn: () => void | (() => void)): Effect {
-	has_effects = true;
+	set_has_effects();
 
 	return create_effect(EFFECT, fn);
 }
@@ -328,7 +309,7 @@ export function deferred_template_effect(
 	fn: (...expressions: any) => void | (() => void),
 	sync?: Array<() => any>
 ): void {
-	has_effects = true;
+	set_has_effects();
 
 	create_effect(EFFECT, sync ? with_expressions(fn, sync) : fn);
 }
@@ -603,15 +584,15 @@ function pause_children(effect: Effect, transitions: TransitionManager[], local:
 		// is destroyed, it should therefore not become inert nor partake in transitions.
 		if ((child.f & ROOT_EFFECT) === 0) {
 			// (`local` only says which transitions take part)
-			var transparent =
-				has_transitions &&
-				((child.f & EFFECT_TRANSPARENT) !== 0 ||
+			var transparent = has_transitions
+				? (child.f & EFFECT_TRANSPARENT) !== 0 ||
 					// If this is a branch effect without a block effect parent,
 					// it means the parent block effect was pruned. In that case,
 					// transparency information was transferred to the branch effect.
 					// (or it is the branch of `mount`, right below its root, where Svelte has
 					// a transparent block in between, see `_mount`)
-					((child.f & BRANCH_EFFECT) !== 0 && (effect.f & (BLOCK_EFFECT | ROOT_EFFECT)) !== 0));
+					((child.f & BRANCH_EFFECT) !== 0 && (effect.f & (BLOCK_EFFECT | ROOT_EFFECT)) !== 0)
+				: false;
 			// TODO we don't need to call pause_children recursively with a linked list in place
 			// it's slightly more involved though as we have to account for `transparent` changing
 			// through the tree.
@@ -654,8 +635,9 @@ function resume_children(effect: Effect, local: boolean): void {
 	while (child !== null) {
 		var sibling = child.next;
 		var transparent =
-			has_transitions &&
-			((child.f & EFFECT_TRANSPARENT) !== 0 || (child.f & BRANCH_EFFECT) !== 0);
+			has_transitions
+				? (child.f & EFFECT_TRANSPARENT) !== 0 || (child.f & BRANCH_EFFECT) !== 0
+				: false;
 		// TODO we don't need to call resume_children recursively with a linked list in place
 		// it's slightly more involved though as we have to account for `transparent` changing
 		// through the tree.

@@ -12,7 +12,7 @@ import {
 	HYDRATION_START_FAILED
 } from '../../../../constants.ts';
 import { component_context, set_component_context } from '../../context.ts';
-import { invoke_error_boundary, set_has_boundaries } from '../../error-handling.ts';
+import { invoke_error_boundary } from '../../error-handling.ts';
 import { block, branch, destroy_effect, pause_effect } from '../../reactivity/effects.ts';
 import {
 	active_effect,
@@ -23,16 +23,15 @@ import {
 import {
 	hydrate_next,
 	hydrate_node,
-	hydrating,
 	next,
 	read_hydration_instruction,
 	skip_nodes,
-	set_hydrate_node,
-	set_hydrating
+	set_hydrate_node
 } from '../hydration.ts';
 import { queue_micro_task } from '../task.ts';
 import * as e from '../../errors.ts';
 import * as w from '../../warnings.ts';
+import { hydrating, set_has_boundaries, set_hydrating } from '../../flags.ts';
 
 type BoundaryProps = {
 	onerror?: ((error: unknown, reset: () => void) => void) | null;
@@ -86,7 +85,7 @@ export function boundary(
 	}
 
 	function render(): void {
-		var was_hydrating = hydrating;
+		var was_hydrating = !!hydrating;
 
 		try {
 			main_effect = branch(() => {

@@ -25,7 +25,6 @@ import {
 } from './constants.ts';
 import {
 	freeze_derived_effects,
-	has_deriveds,
 	unfreeze_derived_effects,
 	update_derived
 } from './reactivity/deriveds.ts';
@@ -41,10 +40,11 @@ import {
 	set_dev_stack
 } from './context.ts';
 import { flushSync } from './reactivity/batch.ts';
-import { handle_error, has_boundaries } from './error-handling.ts';
+import { handle_error } from './error-handling.ts';
 import { UNINITIALIZED } from '../../constants.ts';
 import { set_signal_status, update_derived_status } from './reactivity/status.ts';
 import { without_reactive_context } from './dom/elements/bindings/shared.ts';
+import { has_abort_signals, has_boundaries, has_deriveds, set_has_abort_signals } from './flags.ts';
 
 // The signal graph: sources, deriveds and effects, and how a reaction (a derived or an effect)
 // finds out what it depends on and whether it has to run again. When the effects run is decided
@@ -160,18 +160,11 @@ export function increment_write_version(): number {
 }
 
 /**
- * Whether `getAbortSignal()` has been called. Only then does a reaction have a signal to abort
- * when it runs again or is destroyed. Nothing else sets this, so that a bundler can tell that
- * an app without `getAbortSignal()` never gets to `abort_signal`, and leaves it out
- */
-export let has_abort_signals = false;
-
-/**
  * The signal of the run of `reaction` that is in progress, which aborts when the
  * reaction runs again or is destroyed (see `getAbortSignal`)
  */
 export function get_abort_signal(reaction: Reaction): AbortSignal {
-	has_abort_signals = true;
+	set_has_abort_signals();
 
 	return (reaction.ac ??= new AbortController()).signal;
 }
@@ -205,7 +198,7 @@ export function is_dirty(reaction: Reaction): boolean {
 	if ((flags & MAYBE_DIRTY) !== 0) {
 		var version = write_version;
 		// (nothing was written since a derived was found to be up to date, see below)
-		var checked = has_deriveds && (reaction as Derived).mv === -version;
+		var checked = has_deriveds ? (reaction as Derived).mv === -version : false;
 		var deps = reaction.deps;
 
 		if (deps !== null && !checked) {

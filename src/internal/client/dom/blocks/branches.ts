@@ -1,6 +1,7 @@
 import type { Effect, TemplateNode } from '../../types.ts';
 import { branch, destroy_effect, pause_effect, resume_effect } from '../../reactivity/effects.ts';
-import { hydrate_node, hydrating } from '../hydration.ts';
+import { hydrate_node } from '../hydration.ts';
+import { hydrating } from '../../flags.ts';
 
 /**
  * Keeps the branches of a block (`{#if}`, `{#key}`, `{#await}`, `{@render}`, `<svelte:component>`,

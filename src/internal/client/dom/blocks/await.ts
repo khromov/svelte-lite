@@ -5,19 +5,14 @@ import { is_promise } from '../../../shared/utils.ts';
 import { ASYNC, DESTROYED, EFFECT_PRESERVED } from '../../constants.ts';
 import { component_context, dev_stack, set_component_context, set_dev_stack } from '../../context.ts';
 import { invoke_error_boundary } from '../../error-handling.ts';
-import { flushSync, is_flushing_sync } from '../../reactivity/batch.ts';
+import { flushSync } from '../../reactivity/batch.ts';
 import { block } from '../../reactivity/effects.ts';
 import { internal_set, source } from '../../reactivity/sources.ts';
 import { active_effect, set_active_effect, set_active_reaction } from '../../runtime.ts';
-import {
-	hydrate_next,
-	hydrating,
-	set_hydrate_node,
-	set_hydrating,
-	skip_nodes
-} from '../hydration.ts';
+import { hydrate_next, set_hydrate_node, skip_nodes } from '../hydration.ts';
 import { queue_micro_task } from '../task.ts';
 import { BranchManager } from './branches.ts';
+import { hydrating, is_flushing_sync, set_hydrating } from '../../flags.ts';
 
 const PENDING = 0;
 const THEN = 1;
@@ -59,7 +54,9 @@ export function await_block<V>(
 		var run = (current = {});
 
 		/** Whether or not there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
-		let mismatch = hydrating && is_promise(input) === (node.nodeValue === HYDRATION_START_ELSE);
+		let mismatch = hydrating
+			? is_promise(input) === (node.nodeValue === HYDRATION_START_ELSE)
+			: false;
 
 		if (mismatch) {
 			// Hydration mismatch: remove everything inside the anchor and start fresh

@@ -11,7 +11,8 @@ import {
 } from '../constants.ts';
 import { init_array_prototype_warnings } from '../dev/equality.ts';
 import * as e from '../errors.ts';
-import { hydrate_node, hydrating, reset, set_hydrate_node } from './hydration.ts';
+import { hydrate_node, reset, set_hydrate_node } from './hydration.ts';
+import { hydrating } from '../flags.ts';
 
 // export these for reference in the compiled code, making global name deduplication unnecessary
 export var $window: Window;

@@ -1,5 +1,5 @@
 // Stands in for upstream src/internal/client/error-handling.js
-import { set_has_boundaries } from '../../../src/internal/client/error-handling.ts';
+import { set_has_boundaries } from '../../../src/internal/client/flags.ts';
 
 export * from '../../../src/internal/client/error-handling.ts';
 

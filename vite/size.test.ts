@@ -1,10 +1,16 @@
 /**
+ * What the sizes in the README rest on.
+ *
  * `npm run size` and `npm run test:prod -- --rolldown` build with rolldown directly, with the options
- * that Vite 8 passes to it (`bundle_as_vite` in scripts/prod/bundle.ts). This holds that against
- * what the Vite of `vite/app` itself builds from the same app, with vite-plugin-svelte and the
- * plugin of svelte-lite, so that the sizes in the README are the sizes of an app.
+ * that Vite 8 passes to it (`bundle_as_vite` in scripts/prod/bundle.ts). The first half holds
+ * that against what the Vite of `vite/app` itself builds from the same app, with
+ * vite-plugin-svelte and the plugin of svelte-lite, so that the sizes are the sizes of an app.
+ *
+ * The second half is about the flags in src/internal/client/flags.ts, which keep the code of a
+ * feature out of an app that does not use it. That only works where the bundler takes a flag
+ * that nothing sets for a constant, and oxc is easily kept from it.
  */
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -12,7 +18,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import type * as Vite from 'vite';
 import { ROOT } from '../harness/paths.ts';
-import { build as build_directly, production } from '../scripts/prod/bundle.ts';
+import { BUNDLERS, build as build_directly, production, type Bundler } from '../scripts/prod/bundle.ts';
 import { DEFAULT_ENTRY, ENTRY, app, scenarios } from '../scripts/size/app.ts';
 import * as compiler from '../src/compiler/index.ts';
 import { svelteLite } from './index.ts';
@@ -87,3 +93,73 @@ test.each(['counter', 'realistic-app', 'realistic-app+hydrate', 'realistic-app+t
 		expect(Math.abs(gzip(direct) - gzip(vite))).toBeLessThanOrEqual(10);
 	}
 );
+
+const FLAGS = path.join(ROOT, 'src/internal/client/flags.ts');
+const flags_source = fs.readFileSync(FLAGS, 'utf8');
+const flags = [...flags_source.matchAll(/^export let (\w+) = false;$/gm)].map((match) => match[1]);
+
+/**
+ * The flags that each of these apps sets. A counter is not among the apps: it has no derived, but
+ * `template_effect` creates one if it is given expressions, and rolldown does not see that no
+ * call in the app gives it any. So `has_deriveds` stays there, for 0.7 kB, which rollup drops
+ */
+const SETS: Record<string, string[]> = {
+	static: [],
+	'realistic-app': ['has_effects', 'has_deriveds'],
+	'realistic-app+hydrate': ['has_effects', 'has_deriveds', 'hydrating'],
+	'realistic-app+transitions': ['has_effects', 'has_deriveds', 'has_transitions', 'has_animations']
+};
+
+/** flags.ts with these flags as constants that nothing writes: what a bundler should make of them */
+function constants(names: string[]) {
+	let code = flags_source;
+
+	for (const name of names) {
+		const declared = code.replace(`export let ${name} = false;`, `export const ${name} = false;`);
+		const unwritten = declared.replace(new RegExp(`^\\t+${name} = \\w+;\\n`, 'm'), '');
+
+		// (or this compares a build with itself)
+		expect(declared).not.toBe(code);
+		expect(unwritten).not.toBe(declared);
+
+		code = unwritten;
+	}
+
+	return code;
+}
+
+async function build_app(bundler: Bundler, name: string, constant: string[] = []) {
+	const scenario = scenarios.find((scenario) => scenario.name === name)!;
+	const flags_module = constants(constant);
+
+	return build_directly(bundler, ENTRY, [
+		app(scenario, compiler),
+		{ name: 'constant-flags', load: (id) => (id === FLAGS ? flags_module : null) },
+		production('lite')
+	]);
+}
+
+describe.each(Object.keys(BUNDLERS) as Bundler[])('built by %s', (bundler) => {
+	test('there are flags', () => {
+		expect(flags).toContain('hydrating');
+		expect(flags.length).toBeGreaterThan(9);
+	});
+
+	test.each(Object.keys(SETS))('%s has nothing of the features that it does not use', async (name) => {
+		const unused = flags.filter((flag) => !SETS[name].includes(flag));
+
+		expect(await build_app(bundler, name)).toBe(await build_app(bundler, name, unused));
+	});
+
+	// the other way around, so that the test above is known to notice
+	test.each(Object.keys(SETS).filter((name) => SETS[name].length > 0))(
+		'%s has the features that it does use',
+		async (name) => {
+			const built = await build_app(bundler, name);
+
+			for (const flag of SETS[name]) {
+				expect(await build_app(bundler, name, [flag])).not.toBe(built);
+			}
+		}
+	);
+});

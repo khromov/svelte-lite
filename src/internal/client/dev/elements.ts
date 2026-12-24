@@ -1,10 +1,10 @@
 import type { DevStackEntry, SourceLocation } from '../types.ts';
 import { COMMENT_NODE, DOCUMENT_FRAGMENT_NODE, ELEMENT_NODE } from '../constants.ts';
 import { HYDRATION_END, HYDRATION_START } from '../../../constants.ts';
-import { hydrating } from '../dom/hydration.ts';
 import { component_context, dev_stack } from '../context.ts';
 import { get_first_child, get_next_sibling } from '../dom/operations.ts';
 import { define_property } from '../../shared/utils.ts';
+import { hydrating } from '../flags.ts';
 
 export function set_dev_metadata(
 	element: Element,

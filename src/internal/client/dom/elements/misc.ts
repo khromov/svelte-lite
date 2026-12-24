@@ -1,7 +1,7 @@
 import { FORM_RESET_HANDLER } from '../../constants.ts';
-import { hydrating } from '../hydration.ts';
 import { clear_text_content, get_first_child } from '../operations.ts';
 import { queue_micro_task } from '../task.ts';
+import { hydrating } from '../../flags.ts';
 
 export function autofocus(dom: HTMLElement, value: boolean): void {
 	if (value) {

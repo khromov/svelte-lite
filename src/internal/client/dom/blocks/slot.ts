@@ -1,8 +1,9 @@
 import { DEV } from 'esm-env';
 import { set_dev_metadata } from '../../dev/elements.ts';
-import { hydrate_next, hydrating } from '../hydration.ts';
+import { hydrate_next } from '../hydration.ts';
 import { create_element, create_text } from '../operations.ts';
 import { append } from '../template.ts';
+import { hydrating } from '../../flags.ts';
 
 /**
  * @param location the filename, line and column of the slot

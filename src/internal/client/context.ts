@@ -1,11 +1,12 @@
 import type { ComponentContext, DevStackEntry, Effect } from './types.ts';
 import { DEV } from 'esm-env';
 import { active_effect } from './runtime.ts';
-import { create_user_effect, has_effects } from './reactivity/effects.ts';
+import { create_user_effect } from './reactivity/effects.ts';
 import { FILENAME } from '../../constants.ts';
 import { COMPONENT_SYMBOL } from './constants.ts';
 import { define_property } from '../shared/utils.ts';
 import { create_context, get_or_init_context_map } from '../shared/context.ts';
+import { has_effects } from './flags.ts';
 
 export let component_context: ComponentContext | null = null;
 

@@ -12,11 +12,12 @@ import {
 import { set_dev_metadata } from '../../dev/elements.ts';
 import { block, teardown } from '../../reactivity/effects.ts';
 import * as w from '../../warnings.ts';
-import { hydrate_next, hydrate_node, hydrating } from '../hydration.ts';
+import { hydrate_next, hydrate_node } from '../hydration.ts';
 import { get_first_child, get_next_sibling } from '../operations.ts';
 import { create_fragment_from_html } from '../reconciler.ts';
 import { assign_nodes } from '../template.ts';
 import { BranchManager } from './branches.ts';
+import { hydrating } from '../../flags.ts';
 
 export function snippet<SnippetFn extends (node: TemplateNode, ...args: any[]) => void>(
 	node: TemplateNode,

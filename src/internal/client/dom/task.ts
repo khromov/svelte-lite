@@ -1,5 +1,5 @@
 import { run_all } from '../../shared/utils.ts';
-import { is_flushing_sync } from '../reactivity/batch.ts';
+import { is_flushing_sync } from '../flags.ts';
 
 let micro_tasks: Array<() => void> = [];
 

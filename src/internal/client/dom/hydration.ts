@@ -9,16 +9,7 @@ import {
 import { COMMENT_NODE } from '../constants.ts';
 import * as w from '../warnings.ts';
 import { get_next_sibling } from './operations.ts';
-
-/**
- * Use this variable to guard everything related to hydration code so it can be treeshaken out
- * if the user doesn't use the `hydrate` method and these code paths are therefore not needed.
- */
-export let hydrating = false;
-
-export function set_hydrating(value: boolean): void {
-	hydrating = value;
-}
+import { hydrating } from '../flags.ts';
 
 /**
  * The node that is currently being hydrated. This starts out as the first node inside the opening

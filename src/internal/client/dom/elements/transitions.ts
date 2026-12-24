@@ -8,7 +8,7 @@ import type {
 	TransitionManager
 } from '../../types.ts';
 import { noop, is_function } from '../../../shared/utils.ts';
-import { effect, set_has_transitions } from '../../reactivity/effects.ts';
+import { effect } from '../../reactivity/effects.ts';
 import { active_effect, untrack } from '../../runtime.ts';
 import { loop } from '../../loop.ts';
 import { should_intro } from '../../render.ts';
@@ -16,7 +16,7 @@ import { TRANSITION_GLOBAL, TRANSITION_IN, TRANSITION_OUT } from '../../../../co
 import { BLOCK_EFFECT, REACTION_RAN, EFFECT_TRANSPARENT, ROOT_EFFECT } from '../../constants.ts';
 import { queue_micro_task } from '../task.ts';
 import { without_reactive_context } from './bindings/shared.ts';
-import { set_has_animations } from '../blocks/each.ts';
+import { set_has_animations, set_has_transitions } from '../../flags.ts';
 
 /** What a transition function returns: the config, or a function that gives it once the DOM is updated */
 type AnimationOptions = AnimationConfig | ((opts: { direction: 'in' | 'out' }) => AnimationConfig);

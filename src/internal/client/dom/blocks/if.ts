@@ -4,13 +4,12 @@ import { block } from '../../reactivity/effects.ts';
 import {
 	hydrate_next,
 	hydrate_node,
-	hydrating,
 	read_hydration_instruction,
 	set_hydrate_node,
-	set_hydrating,
 	skip_nodes
 } from '../hydration.ts';
 import { BranchManager } from './branches.ts';
+import { hydrating, set_hydrating } from '../../flags.ts';
 
 /**
  * @param elseif True if this is an `{:else if ...}` block rather than an `{#if ...}`, as that affects which transitions are considered 'local'

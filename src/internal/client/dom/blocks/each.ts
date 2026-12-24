@@ -18,11 +18,9 @@ import {
 import {
 	hydrate_next,
 	hydrate_node,
-	hydrating,
 	read_hydration_instruction,
 	skip_nodes,
-	set_hydrate_node,
-	set_hydrating
+	set_hydrate_node
 } from '../hydration.ts';
 import {
 	clear_text_content,
@@ -34,7 +32,6 @@ import {
 	block,
 	branch,
 	destroy_effect,
-	has_transitions,
 	pause_effect,
 	resume_effect
 } from '../../reactivity/effects.ts';
@@ -54,6 +51,7 @@ import { DEV } from 'esm-env';
 import { derived_safe_equal } from '../../reactivity/deriveds.ts';
 import * as e from '../../errors.ts';
 import { tag } from '../../dev/tracing.ts';
+import { has_animations, has_transitions, hydrating, set_hydrating } from '../../flags.ts';
 
 // When making substantive changes to this file, validate them with the each block stress test:
 // https://svelte.dev/playground/1972b2cf46564476ad8c8c6405b23b7b
@@ -71,19 +69,6 @@ function destroy_effects(to_destroy: Effect[], remove_dom = true) {
 
 /** Where items that are created after the first run render to, until `reconcile` moves them into place */
 var offscreen_anchor: Text | undefined;
-
-/**
- * Whether an element with an `animate:` directive has been created. Nothing but `animation` sets
- * this, before it gives an item its animation, so that a bundler can tell that an app without the
- * directive never has an item to animate, whatever the flags of its each blocks. Until it is set,
- * `nodes.a` is `null` on every effect. (It is not `has_transitions`: an app with one of the two
- * does not pay for the other)
- */
-export let has_animations = false;
-
-export function set_has_animations(): void {
-	has_animations = true;
-}
 
 /**
  * @param node The next sibling node, or the parent node if this is a 'controlled' block
@@ -228,7 +213,7 @@ export function each<V>(
 	 * item that is not where the walk has got to in front of what is there
 	 */
 	function reconcile(array: V[]): void {
-		var is_animated = has_animations && (flags & EACH_IS_ANIMATED) !== 0;
+		var is_animated = has_animations ? (flags & EACH_IS_ANIMATED) !== 0 : false;
 
 		var length = array.length;
 		var current = skip_to_branch(each_effect.first);

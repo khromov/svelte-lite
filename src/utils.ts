@@ -170,8 +170,8 @@ export function normalize_attribute(name: string) {
 	return ATTRIBUTE_ALIASES.find((alias) => alias.toLowerCase() === name) ?? name;
 }
 
-const DOM_PROPERTIES = [
-	...DOM_BOOLEAN_ATTRIBUTES,
+// (not an array literal with a spread, which oxc keeps in every app, 0.3 kB)
+const DOM_PROPERTIES = /* @__PURE__ */ DOM_BOOLEAN_ATTRIBUTES.concat([
 	'formNoValidate',
 	'isMap',
 	'noModule',
@@ -186,7 +186,7 @@ const DOM_PROPERTIES = [
 	'allowFullscreen',
 	'disablePictureInPicture',
 	'disableRemotePlayback'
-];
+]);
 
 export function is_dom_property(name: string) {
 	return DOM_PROPERTIES.includes(name);

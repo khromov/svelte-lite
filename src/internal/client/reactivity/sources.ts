@@ -30,8 +30,9 @@ import { tag_proxy } from '../dev/tracing.ts';
 import { get_error } from '../../shared/dev.ts';
 import { eager_block_effects, schedule_effect, schedule_flush, source_stacks } from './batch.ts';
 import { proxy } from '../proxy.ts';
-import { execute_derived, has_deriveds } from './deriveds.ts';
+import { execute_derived } from './deriveds.ts';
 import { set_signal_status, update_derived_status } from './status.ts';
+import { has_deriveds } from '../flags.ts';
 
 /**
  * The effects of `$inspect`, which run as soon as what they read is written rather than with the
