@@ -45,10 +45,11 @@ export interface Site {
 	/** Elements whose content may differ between two loads (a clock), left out of the comparison */
 	volatile?: string[];
 	/**
-	 * Differences in the DOM that README.md describes under "Behaviour that differs from Svelte".
-	 * They are reported, but are not a problem: `pattern` (global) is cut from the DOM of both
+	 * Attributes that only svelte-lite leaves on an element, which README.md describes under
+	 * "Behaviour that differs from Svelte". They are reported, but are not a problem. An attribute
+	 * that both have, with another value, is one
 	 */
-	documented?: Array<{ why: string; pattern: RegExp }>;
+	documented?: Array<{ why: string; element: string; attribute: string }>;
 }
 
 export type Runtime = 'svelte' | 'lite';
@@ -155,11 +156,15 @@ export async function open(browser: Browser, base: string, storageState?: State)
 	}
 
 	// When the network is idle the scripts are there, but a slow machine may still be hydrating with
-	// them, and until that is done a click does nothing
+	// them, and until that is done a click does nothing. (The limit is for Chromium on Linux, where
+	// a page that has nothing to draw may never be called back)
 	const goto = page.goto.bind(page);
 	page.goto = async (url, options) => {
 		const response = await goto(url, options);
-		await page.evaluate(() => new Promise((done) => requestIdleCallback(() => requestIdleCallback(done))));
+		await page.evaluate(() => {
+			const limit = { timeout: 500 };
+			return new Promise((done) => requestIdleCallback(() => requestIdleCallback(done, limit), limit));
+		});
 		return response;
 	};
 
@@ -176,7 +181,8 @@ export async function open(browser: Browser, base: string, storageState?: State)
 	page.on('console', (message) => {
 		const text = message.text();
 		if (/^Failed to load resource: .* status of 4\d\d/.test(text) && may_refuse.has(message.location().url)) return;
-		if (message.type() === 'error' || /hydration/i.test(text)) errors.push(`${text} ${message.location().url}`);
+		// (`Failed to hydrate` is a warning, after which everything is made anew and works)
+		if (message.type() === 'error' || /hydrat/i.test(text)) errors.push(`${text} ${message.location().url}`);
 	});
 	return { page, errors, close: () => context.close() };
 }
@@ -238,12 +244,20 @@ function first_difference(a: string, b: string) {
 /** Compares the DOM of a page with both runtimes */
 export function compare(site: Site, { svelte, lite }: Record<Runtime, Dom>) {
 	const documented: string[] = [];
-	let [a, b] = [svelte.same_styles, lite.same_styles];
+	const a = svelte.same_styles;
+	let b = lite.same_styles;
 
-	for (const { why, pattern } of site.documented ?? []) {
-		const found = [a, b].map((html) => html.match(pattern)?.length ?? 0);
-		if (found[0] !== found[1]) documented.push(why);
-		[a, b] = [a, b].map((html) => html.replace(pattern, ''));
+	for (const { why, element, attribute } of site.documented ?? []) {
+		const tag = new RegExp(`<${element}(?=[\\s>])(?:[^>"]|"[^"]*")*>`, 'g');
+		const extra = new RegExp(` ${attribute}="[^"]*"`);
+		const tags = a.match(tag) ?? [];
+		let i = 0;
+		const without = b.replace(tag, (found) => {
+			const other = tags[i++];
+			return other === undefined || extra.test(other) ? found : found.replace(extra, '');
+		});
+		if (without !== b) documented.push(why);
+		b = without;
 	}
 
 	const styles = (html: string) => (html.match(/ style="[^"]*"/g) ?? []).join();
@@ -288,7 +302,8 @@ export async function run_flows(
 		return result;
 	};
 
-	await Promise.all(
+	// all of them to their end, for no server to be left when one fails
+	const groups = await Promise.allSettled(
 		Array.from({ length: GROUPS }, (_, group) =>
 			with_server(name, site, runtime, group + 1, async (base) => {
 				for (const flow of site.flows.filter((_, i) => i % GROUPS === group)) {
@@ -297,4 +312,5 @@ export async function run_flows(
 			})
 		)
 	);
+	for (const group of groups) if (group.status === 'rejected') throw group.reason;
 }

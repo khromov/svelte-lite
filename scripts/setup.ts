@@ -2,7 +2,7 @@
  * Gets a fresh clone ready to run the suite. Uses nothing that has to be installed first.
  *
  *   bun run setup
- *   TEST_BROWSER=firefox bun run setup    with that engine for the browser suite, not Chromium
+ *   TEST_BROWSER=firefox bun run setup    with that engine for the browser suite as well
  */
 import path from 'node:path';
 import { $ } from 'bun';
@@ -26,8 +26,8 @@ await Promise.all(
 	SITES.map((name) => $`bun install --frozen-lockfile`.cwd(path.join(root, 'realworld', name)).quiet())
 );
 
-// the runtime-browser suite runs in a headless browser, and so do the sites
+// The runtime-browser suite runs in a headless browser. The sites always do so in Chromium
 const browser = get_browser();
-const flags = browser === 'chromium' ? ['--only-shell'] : [];
 
-await $`bunx playwright install ${browser} ${flags}`;
+await $`bunx playwright install chromium --only-shell`;
+if (browser !== 'chromium') await $`bunx playwright install ${browser}`;

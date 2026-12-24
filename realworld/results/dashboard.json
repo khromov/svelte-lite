@@ -97,19 +97,19 @@
 			},
 			"lite": {
 				"total": {
-					"raw": 482034,
-					"gzip": 177496,
-					"brotli": 162148
+					"raw": 482115,
+					"gzip": 177517,
+					"brotli": 162187
 				},
 				"html": {
 					"raw": 21405,
-					"gzip": 5004,
-					"brotli": 4253
+					"gzip": 4999,
+					"brotli": 4259
 				},
 				"js": {
-					"raw": 268214,
-					"gzip": 101283,
-					"brotli": 90493
+					"raw": 268295,
+					"gzip": 101309,
+					"brotli": 90526
 				},
 				"css": {
 					"raw": 144047,
@@ -133,7 +133,7 @@
 				},
 				"js_files": 33,
 				"js_origins": {
-					"Svelte runtime": 48178,
+					"Svelte runtime": 48259,
 					"SvelteKit": 52095,
 					"Libraries": 116178,
 					"App": 17833
@@ -189,19 +189,19 @@
 			},
 			"lite": {
 				"total": {
-					"raw": 1394803,
-					"gzip": 434604,
-					"brotli": 386072
+					"raw": 1394884,
+					"gzip": 434646,
+					"brotli": 385976
 				},
 				"html": {
 					"raw": 94969,
 					"gzip": 13577,
-					"brotli": 11271
+					"brotli": 11242
 				},
 				"js": {
-					"raw": 1094277,
-					"gzip": 346492,
-					"brotli": 304624
+					"raw": 1094358,
+					"gzip": 346534,
+					"brotli": 304557
 				},
 				"css": {
 					"raw": 157189,
@@ -225,7 +225,7 @@
 				},
 				"js_files": 80,
 				"js_origins": {
-					"Svelte runtime": 53257,
+					"Svelte runtime": 53338,
 					"SvelteKit": 49706,
 					"Libraries": 735482,
 					"App": 70344
@@ -281,19 +281,19 @@
 			},
 			"lite": {
 				"total": {
-					"raw": 1171658,
-					"gzip": 346669,
-					"brotli": 311055
+					"raw": 1171739,
+					"gzip": 346703,
+					"brotli": 311111
 				},
 				"html": {
 					"raw": 188348,
-					"gzip": 19026,
-					"brotli": 14891
+					"gzip": 19021,
+					"brotli": 14888
 				},
 				"js": {
-					"raw": 790606,
-					"gzip": 256285,
-					"brotli": 228661
+					"raw": 790687,
+					"gzip": 256324,
+					"brotli": 228720
 				},
 				"css": {
 					"raw": 144336,
@@ -317,7 +317,7 @@
 				},
 				"js_files": 67,
 				"js_origins": {
-					"Svelte runtime": 48419,
+					"Svelte runtime": 48500,
 					"SvelteKit": 58701,
 					"Libraries": 482390,
 					"App": 73060
@@ -373,19 +373,19 @@
 			},
 			"lite": {
 				"total": {
-					"raw": 1585379,
-					"gzip": 492265,
-					"brotli": 437112
+					"raw": 1585460,
+					"gzip": 492311,
+					"brotli": 437059
 				},
 				"html": {
 					"raw": 101021,
-					"gzip": 13512,
-					"brotli": 10947
+					"gzip": 13510,
+					"brotli": 10958
 				},
 				"js": {
-					"raw": 1278512,
-					"gzip": 404069,
-					"brotli": 355887
+					"raw": 1278593,
+					"gzip": 404117,
+					"brotli": 355823
 				},
 				"css": {
 					"raw": 157478,
@@ -409,7 +409,7 @@
 				},
 				"js_files": 86,
 				"js_origins": {
-					"Svelte runtime": 53257,
+					"Svelte runtime": 53338,
 					"SvelteKit": 58701,
 					"Libraries": 876419,
 					"App": 85979
@@ -465,19 +465,19 @@
 			},
 			"lite": {
 				"total": {
-					"raw": 1193929,
-					"gzip": 356496,
-					"brotli": 320550
+					"raw": 1194010,
+					"gzip": 356534,
+					"brotli": 320554
 				},
 				"html": {
 					"raw": 163657,
-					"gzip": 14910,
-					"brotli": 11748
+					"gzip": 14904,
+					"brotli": 11700
 				},
 				"js": {
-					"raw": 837568,
-					"gzip": 270228,
-					"brotli": 241299
+					"raw": 837649,
+					"gzip": 270272,
+					"brotli": 241351
 				},
 				"css": {
 					"raw": 144336,
@@ -501,7 +501,7 @@
 				},
 				"js_files": 66,
 				"js_origins": {
-					"Svelte runtime": 52681,
+					"Svelte runtime": 52762,
 					"SvelteKit": 58701,
 					"Libraries": 515649,
 					"App": 76673
@@ -557,19 +557,19 @@
 			},
 			"lite": {
 				"total": {
-					"raw": 1054098,
-					"gzip": 336432,
-					"brotli": 303473
+					"raw": 1054179,
+					"gzip": 336474,
+					"brotli": 303470
 				},
 				"html": {
 					"raw": 71085,
 					"gzip": 11354,
-					"brotli": 9691
+					"brotli": 9658
 				},
 				"js": {
-					"raw": 790309,
-					"gzip": 253720,
-					"brotli": 226279
+					"raw": 790390,
+					"gzip": 253762,
+					"brotli": 226309
 				},
 				"css": {
 					"raw": 144336,
@@ -593,7 +593,7 @@
 				},
 				"js_files": 67,
 				"js_origins": {
-					"Svelte runtime": 48419,
+					"Svelte runtime": 48500,
 					"SvelteKit": 58701,
 					"Libraries": 477583,
 					"App": 72006
@@ -608,9 +608,9 @@
 			"brotli": 475051
 		},
 		"lite": {
-			"raw": 1667052,
-			"gzip": 531590,
-			"brotli": 469760
+			"raw": 1667133,
+			"gzip": 531633,
+			"brotli": 469694
 		}
 	}
 }

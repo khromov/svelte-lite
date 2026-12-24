@@ -150,8 +150,8 @@ is decided by what a bundler can prove unused, so:
 - `bun test` builds the SvelteKit sites in `realworld/` and uses them in a browser, which takes most
   of its time: `bun test harness check vite tests` is the rest. A failure there that
   `SVELTE_IMPL=upstream bun test realworld` does not have is svelte-lite's. Reduce it to a case in
-  `tests/regressions.test.ts`, and do not change the site. Two runs at the same time in the same
-  checkout get in each other's way, and `measure.ts` is one too.
+  `tests/regressions.test.ts`, and do not change the site. Two runs at the same time get in each
+  other's way, also in different checkouts, as the ports are fixed. `measure.ts` is one too.
 - A bug that Svelte's suite has no test for gets a case in `tests/regressions.test.ts`. It has to
   pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or

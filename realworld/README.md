@@ -25,29 +25,29 @@ CSS, fonts and images. `results/*.json` has the rest, with brotli and where the 
 
 | Site | Page | JavaScript, Svelte | svelte-lite | Saved | | Whole page |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| conduit | Home | 47.6 kB | 40.2 kB | 7.4 kB | −15.6% | −2.5% |
-| conduit | Home, signed in | 47.6 kB | 40.2 kB | 7.4 kB | −15.6% | −2.6% |
-| conduit | Article | 48.5 kB | 41.0 kB | 7.4 kB | −15.3% | −2.5% |
-| conduit | Profile | 48.3 kB | 40.8 kB | 7.4 kB | −15.4% | −2.9% |
-| conduit | Editor | 46.2 kB | 38.8 kB | 7.4 kB | −16.1% | −3.2% |
-| content | Landing page | 83.5 kB | 75.1 kB | 8.4 kB | −10.0% | −4.4% |
-| content | Pricing | 67.0 kB | 58.6 kB | 8.3 kB | −12.4% | −7.0% |
-| content | Blog index | 63.4 kB | 55.1 kB | 8.3 kB | −13.1% | −5.6% |
-| content | Blog post | 70.2 kB | 61.9 kB | 8.3 kB | −11.8% | −5.3% |
-| content | Docs page | 72.4 kB | 64.1 kB | 8.3 kB | −11.5% | −5.5% |
-| content | Contact form | 62.1 kB | 53.8 kB | 8.3 kB | −13.3% | −7.6% |
+| conduit | Home | 47.6 kB | 40.2 kB | 7.4 kB | −15.5% | −2.4% |
+| conduit | Home, signed in | 47.6 kB | 40.2 kB | 7.4 kB | −15.5% | −2.6% |
+| conduit | Article | 48.5 kB | 41.1 kB | 7.4 kB | −15.2% | −2.5% |
+| conduit | Profile | 48.3 kB | 40.9 kB | 7.4 kB | −15.3% | −2.8% |
+| conduit | Editor | 46.2 kB | 38.8 kB | 7.4 kB | −16.0% | −3.2% |
+| content | Landing page | 83.5 kB | 75.2 kB | 8.3 kB | −10.0% | −4.3% |
+| content | Pricing | 67.0 kB | 58.7 kB | 8.3 kB | −12.4% | −7.0% |
+| content | Blog index | 63.4 kB | 55.1 kB | 8.3 kB | −13.0% | −5.6% |
+| content | Blog post | 70.2 kB | 62.0 kB | 8.3 kB | −11.8% | −5.3% |
+| content | Docs page | 72.4 kB | 64.1 kB | 8.3 kB | −11.4% | −5.5% |
+| content | Contact form | 62.1 kB | 53.8 kB | 8.3 kB | −13.3% | −7.5% |
 | shop | Home | 80.5 kB | 71.6 kB | 8.9 kB | −11.0% | −3.3% |
-| shop | Category | 82.8 kB | 73.9 kB | 8.9 kB | −10.8% | −4.6% |
-| shop | Product | 96.3 kB | 87.4 kB | 8.9 kB | −9.2% | −3.9% |
-| shop | Search results | 77.8 kB | 69.0 kB | 8.9 kB | −11.4% | −2.9% |
-| shop | Cart | 75.9 kB | 67.0 kB | 8.9 kB | −11.7% | −5.7% |
-| shop | Checkout | 66.3 kB | 57.5 kB | 8.8 kB | −13.3% | −6.0% |
+| shop | Category | 82.8 kB | 73.9 kB | 8.9 kB | −10.7% | −4.6% |
+| shop | Product | 96.3 kB | 87.4 kB | 8.9 kB | −9.2% | −3.8% |
+| shop | Search results | 77.8 kB | 69.0 kB | 8.8 kB | −11.4% | −2.9% |
+| shop | Cart | 75.9 kB | 67.0 kB | 8.8 kB | −11.7% | −5.6% |
+| shop | Checkout | 66.3 kB | 57.5 kB | 8.8 kB | −13.2% | −6.0% |
 | dashboard | Sign-in | 109.5 kB | 101.3 kB | 8.2 kB | −7.5% | −4.4% |
 | dashboard | Overview | 353.3 kB | 346.5 kB | 6.8 kB | −1.9% | −1.5% |
-| dashboard | Customers | 263.2 kB | 256.3 kB | 6.9 kB | −2.6% | −2.0% |
+| dashboard | Customers | 263.2 kB | 256.3 kB | 6.9 kB | −2.6% | −1.9% |
 | dashboard | Customer | 410.7 kB | 404.1 kB | 6.6 kB | −1.6% | −1.3% |
-| dashboard | Board | 277.1 kB | 270.2 kB | 6.9 kB | −2.5% | −1.9% |
-| dashboard | Settings | 260.6 kB | 253.7 kB | 6.9 kB | −2.6% | −2.0% |
+| dashboard | Board | 277.1 kB | 270.3 kB | 6.9 kB | −2.5% | −1.9% |
+| dashboard | Settings | 260.6 kB | 253.8 kB | 6.9 kB | −2.6% | −2.0% |
 
 - `content` is a marketing site with a blog and docs, `shop` an online shop, `dashboard` the admin of
   a SaaS product made with shadcn-svelte, and `conduit` the clone of Medium of the RealWorld project.

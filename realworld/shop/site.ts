@@ -74,7 +74,8 @@ export default {
 	documented: [
 		{
 			why: 'an input with a spread keeps the `value` attribute that the server rendered',
-			pattern: /(?<=<input\b[^>]*) value="[^"]*"/g
+			element: 'input',
+			attribute: 'value'
 		}
 	],
 	pages: [

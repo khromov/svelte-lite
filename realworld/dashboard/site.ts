@@ -65,11 +65,13 @@ export default {
 	documented: [
 		{
 			why: 'an <input> with a spread keeps the `value` attribute that the server rendered',
-			pattern: /(?<=<input [^>]*?) value="[^"]*"/g
+			element: 'input',
+			attribute: 'value'
 		},
 		{
 			why: '`value` in a spread on an SVG <text> of layerchart is an attribute, and not a property',
-			pattern: /(?<=<text\b[^>]*?) value="[^"]*"/g
+			element: 'text',
+			attribute: 'value'
 		}
 	],
 	pages: [
