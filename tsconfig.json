@@ -30,6 +30,7 @@
 		"scripts",
 		"tests",
 		"vite",
-		"vitest.config.ts"
+		"vitest.config.ts",
+		"vitest.unit.config.ts"
 	]
 }

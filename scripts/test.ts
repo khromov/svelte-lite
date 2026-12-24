@@ -16,11 +16,14 @@ import { run_passed } from '../harness/reporter.ts';
 const last_run = path.join(RESULTS, 'last-run.json');
 fs.rmSync(last_run, { force: true });
 
-const { status } = spawnSync(
+const { status, error } = spawnSync(
 	path.join(ROOT, 'node_modules/.bin/vitest'),
 	['run', ...process.argv.slice(2)],
 	{ cwd: ROOT, stdio: 'inherit' }
 );
+
+// vitest did not start, which is not reported otherwise
+if (error) throw error;
 
 if ((get_impl() === 'lite' || get_browser() !== 'chromium') && fs.existsSync(last_run)) {
 	process.exit(run_passed(JSON.parse(fs.readFileSync(last_run, 'utf8'))) ? 0 : 1);

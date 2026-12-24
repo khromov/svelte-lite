@@ -95,14 +95,24 @@ execFileSync('npm', ['install'], { cwd: ROOT, stdio: 'pipe' });
 execFileSync('npm', ['dedupe'], { cwd: ROOT, stdio: 'pipe' });
 
 const mismatched: string[] = [];
+const locked = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+const places = Object.keys(locked.packages);
 
 for (const [name, version] of Object.entries(expected)) {
-	const file = path.join(ROOT, 'node_modules', name, 'package.json');
-	const installed = fs.existsSync(file)
-		? JSON.parse(fs.readFileSync(file, 'utf8')).version
-		: 'not installed';
+	// What others pull in can also be installed below the package that needs it, where npm puts it
+	// if its version went down. An override goes for every copy
+	const installed = places
+		.filter((place) =>
+			own[name] ? place === `node_modules/${name}` : place.endsWith(`node_modules/${name}`)
+		)
+		.map((place) => path.join(ROOT, place, 'package.json'))
+		.filter((file) => fs.existsSync(file))
+		.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')).version);
 
-	if (installed !== version) mismatched.push(`${name}: expected ${version}, found ${installed}`);
+	if (installed.length === 0 || installed.some((found) => found !== version)) {
+		const found = installed.join(', ') || 'not installed';
+		mismatched.push(`${name}: expected ${version}, found ${found}`);
+	}
 }
 
 const unpinned = Object.keys(own).filter((name) => !direct[name]);
