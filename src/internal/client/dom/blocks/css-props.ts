@@ -1,6 +1,7 @@
 import { render_effect } from '../../reactivity/effects.ts';
-import { hydrating, set_hydrate_node } from '../hydration.ts';
+import { set_hydrate_node } from '../hydration.ts';
 import { get_first_child } from '../operations.ts';
+import { hydrating } from '../../flags.ts';
 
 export function css_props(
 	element: HTMLDivElement | SVGGElement,

@@ -2,24 +2,14 @@ import type { Effect } from './types.ts';
 import { DEV } from 'esm-env';
 import { FILENAME, HYDRATION_ERROR } from '../../constants.ts';
 import { is_firefox } from './dom/operations.ts';
-import { hydrating } from './dom/hydration.ts';
 import { BOUNDARY_EFFECT, REACTION_RAN, EFFECT, DESTROYED, DESTROYING } from './constants.ts';
 import { define_property, get_descriptor } from '../shared/utils.ts';
 import { active_effect } from './runtime.ts';
+import { has_boundaries, hydrating } from './flags.ts';
 
 type Adjustments = { message: string; stack: string | undefined } | undefined;
 
 const adjustments = new WeakMap<Error, Adjustments>();
-
-/**
- * Whether the app has a `<svelte:boundary>`. Nothing but `boundary` sets this, so that a bundler
- * can tell that an app without one never looks for it when an error is thrown
- */
-export let has_boundaries = false;
-
-export function set_has_boundaries(): void {
-	has_boundaries = true;
-}
 
 export function handle_error(error: unknown): unknown {
 	var effect = active_effect;

@@ -6,6 +6,7 @@
 		"dev-misuse": "expects misuse to be refused, which a production build of svelte-lite does not check for (see \"Production builds\" in README.md)",
 		"error-name": "expects an error by its name, where a production build of svelte-lite has a number (`error-codes` in scope.json)",
 		"node": "uses a module of Node, which is not there in a bundle",
+		"oxc-unused-call": "expects a `ReferenceError` from a call whose result is not used, which oxc drops, with Svelte as well",
 		"terser-unused-read": "reads state in a statement of its own to depend on it, which terser takes for unused and drops, with Svelte as well",
 		"vitest": "uses `vi` or `expect` of vitest, which is not there in a bundle"
 	},
@@ -26,5 +27,8 @@
 	},
 	"minified": {
 		"each-updates-9": "terser-unused-read"
+	},
+	"rolldown": {
+		"class-computed-predeclaration-order": "oxc-unused-call"
 	}
 }

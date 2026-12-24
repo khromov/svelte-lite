@@ -14,9 +14,10 @@ import { set_dev_metadata } from '../../dev/elements.ts';
 import { remove_effect_dom, template_effect } from '../../reactivity/effects.ts';
 import { active_effect } from '../../runtime.ts';
 import * as w from '../../warnings.ts';
-import { hydrate_next, hydrate_node, hydrating, set_hydrate_node } from '../hydration.ts';
+import { hydrate_next, hydrate_node, set_hydrate_node } from '../hydration.ts';
 import { create_element, get_first_child, get_next_sibling } from '../operations.ts';
 import { assign_nodes } from '../template.ts';
+import { hydrating } from '../../flags.ts';
 
 /** The filename, line and column of a tag */
 type Location = [string, number, number];
@@ -61,10 +62,13 @@ function assign_locations(effect: Effect, parent: DevStackEntry | null, loc: Loc
 export function html(
 	node: Element | Text | Comment,
 	get_value: () => string | TrustedHTML,
-	is_controlled = false,
-	svg = false,
-	mathml = false,
-	skip_warning = false,
+	// (No default values for these: a bundler works out that no `{@html}` of an app passes one only
+	// for a parameter without, and then leaves out what it is for. That is the wrapper in the
+	// namespace of an `<svg>` or `<math>` for most apps. Rollup does this, rolldown does not)
+	is_controlled?: boolean,
+	svg?: boolean,
+	mathml?: boolean,
+	skip_warning?: boolean,
 	location?: Location
 ): void {
 	var anchor = node;

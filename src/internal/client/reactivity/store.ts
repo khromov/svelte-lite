@@ -8,6 +8,7 @@ import { get } from '../runtime.ts';
 import { teardown } from './effects.ts';
 import { safe_equals } from './equality.ts';
 import { set, source } from './sources.ts';
+import { set_has_stores } from '../flags.ts';
 
 /**
  * Whether or not the prop currently being read is a store binding, as in
@@ -16,7 +17,7 @@ import { set, source } from './sources.ts';
  */
 let is_store_binding = false;
 
-let IS_UNMOUNTED = Symbol('unmounted');
+let IS_UNMOUNTED = Symbol(DEV ? 'unmounted' : '');
 
 /**
  * The signal that holds the value of a store. Like the store itself, it notifies when it is
@@ -120,18 +121,10 @@ export function invalidate_store(stores: StoreReferencesContainer, store_name: s
 }
 
 /**
- * Whether a component that subscribes to a store with `$store` has been created. Nothing but
- * `setup_stores` sets this, so that a bundler can tell that an app without such a component
- * never has a prop that is bound to a store. (A component that binds a prop to `$store` calls
- * `setup_stores` before it renders the child, so this is set by the time `prop` looks)
- */
-export let has_stores = false;
-
-/**
  * Unsubscribes from all auto-subscribed stores on destroy
  */
 export function setup_stores(): [StoreReferencesContainer, () => void] {
-	has_stores = true;
+	set_has_stores();
 
 	const stores: StoreReferencesContainer = {};
 

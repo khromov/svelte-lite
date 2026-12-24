@@ -1,16 +1,9 @@
 import type { TemplateNode } from '../../types.ts';
 import { EFFECT_TRANSPARENT } from '../../constants.ts';
 import { block } from '../../reactivity/effects.ts';
-import {
-	hydrate_next,
-	hydrate_node,
-	hydrating,
-	read_hydration_instruction,
-	set_hydrate_node,
-	set_hydrating,
-	skip_nodes
-} from '../hydration.ts';
-import { BranchManager } from './branches.ts';
+import { hydrate_next, hydrate_node, read_hydration_instruction } from '../hydration.ts';
+import { branch_manager } from './branches.ts';
+import { hydrating } from '../../flags.ts';
 
 /**
  * @param elseif True if this is an `{:else if ...}` block rather than an `{#if ...}`, as that affects which transitions are considered 'local'
@@ -27,43 +20,30 @@ export function if_block(
 		hydrate_next();
 	}
 
-	var branches = new BranchManager<number | false>(node);
-	var flags = elseif ? EFFECT_TRANSPARENT : 0;
+	var ensure = branch_manager<number | false>(node);
 
-	function update_branch(key: number | false, fn: null | ((anchor: Node) => void)) {
-		if (hydrating) {
-			var data = read_hydration_instruction(marker as TemplateNode);
+	block(
+		() => {
+			var key: number | false = -1;
+			var render: null | ((anchor: Node) => void) = null;
 
-			// "[n" = branch n, "[-1" = else
-			if (key !== parseInt(data.substring(1))) {
-				// Hydration mismatch: remove everything inside the anchor and start fresh.
-				// This could happen with `{#if browser}...{/if}`, for example
-				var anchor = skip_nodes();
+			// (the function is called with the branch to show, or not at all if there is none)
+			fn((fn, k = 0) => {
+				key = k;
+				render = fn;
+			});
 
-				set_hydrate_node(anchor);
-				branches.anchor = anchor;
-
-				set_hydrating(false);
-				branches.ensure(key, fn);
-				set_hydrating(true);
-
-				return;
-			}
-		}
-
-		branches.ensure(key, fn);
-	}
-
-	block(() => {
-		var has_branch = false;
-
-		fn((fn, key = 0) => {
-			has_branch = true;
-			update_branch(key, fn);
-		});
-
-		if (!has_branch) {
-			update_branch(-1, null);
-		}
-	}, flags);
+			ensure(
+				key,
+				render,
+				// "[n" = branch n, "[-1" = else. If the server rendered another one, everything inside
+				// the anchor is removed and rendered again. This could happen with
+				// `{#if browser}...{/if}`, for example
+				hydrating
+					? key !== parseInt(read_hydration_instruction(marker as TemplateNode).substring(1))
+					: false
+			);
+		},
+		elseif ? EFFECT_TRANSPARENT : 0
+	);
 }

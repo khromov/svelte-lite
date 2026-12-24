@@ -12,7 +12,7 @@ import {
 	HYDRATION_START_FAILED
 } from '../../../../constants.ts';
 import { component_context, set_component_context } from '../../context.ts';
-import { invoke_error_boundary, set_has_boundaries } from '../../error-handling.ts';
+import { invoke_error_boundary } from '../../error-handling.ts';
 import { block, branch, destroy_effect, pause_effect } from '../../reactivity/effects.ts';
 import {
 	active_effect,
@@ -23,16 +23,15 @@ import {
 import {
 	hydrate_next,
 	hydrate_node,
-	hydrating,
 	next,
 	read_hydration_instruction,
 	skip_nodes,
-	set_hydrate_node,
-	set_hydrating
+	set_hydrate_node
 } from '../hydration.ts';
 import { queue_micro_task } from '../task.ts';
 import * as e from '../../errors.ts';
 import * as w from '../../warnings.ts';
+import { hydrating, set_has_boundaries, set_hydrating } from '../../flags.ts';
 
 type BoundaryProps = {
 	onerror?: ((error: unknown, reset: () => void) => void) | null;
@@ -47,14 +46,14 @@ type BoundaryProps = {
 /**
  * `<svelte:boundary>`: renders `children`, and when an error is thrown while they render or update,
  * removes them, calls `onerror` and renders the `failed` snippet in their place
- * @param transform_error the `transformError` option of `mount` and `hydrate`. A boundary
+ * @param transformError the `transformError` option of `mount` and `hydrate`. A boundary
  * inherits it from the one around it
  */
 export function boundary(
 	node: TemplateNode,
 	props: BoundaryProps,
 	children: (anchor: Node) => void,
-	transform_error?: (error: unknown) => unknown
+	transformError?: (error: unknown) => unknown
 ): void {
 	set_has_boundaries();
 
@@ -64,14 +63,14 @@ export function boundary(
 	var main_effect: Effect | null = null;
 	var failed_effect: Effect | null = null;
 
-	if (!transform_error) {
+	if (!transformError) {
 		// take it from the boundary around this one, or else from `mount`
-		for (var above = active_effect; above !== null && !transform_error; above = above.parent) {
-			transform_error = above.b?.transform_error;
+		for (var above = active_effect; above !== null && !transformError; above = above.parent) {
+			transformError = above.b?.transformError;
 		}
 	}
 
-	var self: Boundary = { error: fail, transform_error };
+	var self: Boundary = { error: fail, transformError };
 
 	/** Makes the effect that is running one whose errors this boundary handles */
 	function own(): void {
@@ -86,7 +85,7 @@ export function boundary(
 	}
 
 	function render(): void {
-		var was_hydrating = hydrating;
+		var was_hydrating = !!hydrating;
 
 		try {
 			main_effect = branch(() => {
@@ -233,7 +232,7 @@ export function boundary(
 			var result: unknown = error;
 
 			try {
-				if (self.transform_error) result = self.transform_error(error);
+				if (self.transformError) result = self.transformError(error);
 			} catch (e) {
 				invoke_error_boundary(e, effect.parent);
 				return;

@@ -1,6 +1,6 @@
 import { to_class } from '../../../shared/attributes.ts';
 import { CLASS_CACHE } from '../../constants.ts';
-import { hydrating } from '../hydration.ts';
+import { hydrating } from '../../flags.ts';
 
 export function set_class(
 	dom: Element,

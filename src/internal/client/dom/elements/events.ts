@@ -1,8 +1,8 @@
 import { teardown } from '../../reactivity/effects.ts';
-import { hydrating } from '../hydration.ts';
 import { FILENAME } from '../../../../constants.ts';
 import * as w from '../../warnings.ts';
 import { without_reactive_context } from './bindings/shared.ts';
+import { hydrating } from '../../flags.ts';
 
 // svelte-lite does not delegate events. Every handler is a listener on the element it was
 // written on, so the order in which handlers run, `currentTarget` and `stopPropagation()`

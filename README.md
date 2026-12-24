@@ -30,13 +30,13 @@ for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engin
 | --- | --- |
 | `npm run test` | The Svelte suite against svelte-lite |
 | `npm run test:upstream` | The same suite against Svelte itself, as a control and baseline |
-| `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --minify` adds terser) |
+| `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --rolldown` builds them as Vite 8 does, `-- --minify` adds terser) |
 | `npm run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
-| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
+| `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/`. The sites and one of the regression cases run in the browser that `npm run setup` installs |
 | `npm run check` | Type-checks this repo's own code |
 | `npm run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `node check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
-| `npm run size` | Bundle size of small apps, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
+| `npm run size` | Bundle size of small apps, as Vite 8 and as rollup build them, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
 | `npm run borrowed` | Lists the client modules that are still Svelte's |
 | `npm run scope` | Counts the tests that are out of scope, by the feature left out |
 
@@ -56,37 +56,54 @@ tests fail with Svelte too, which `harness/browsers.ts` lists. A full run prints
 suite, and lists the failing tests that are in scope in `.results/lite-failing.txt`.
 
 On `main` and on pull requests, GitHub Actions runs the browser suite in all three engines, the
-whole suite, the production samples, the unit, regression and type tests, and the SvelteKit sites
+whole suite, the production samples with both bundlers, the unit, regression and type tests, and
+the SvelteKit sites
 (`.github/workflows/ci.yml`).
 
 ## Size
 
-`npm run size` compiles a set of small apps, bundles each the way a production build would
-(rollup with tree-shaking, `DEV` off, terser) and reports minified and gzipped bytes. Run it
-with `SVELTE_IMPL=upstream` once to measure Svelte itself; after that, measuring svelte-lite
-shows the difference per app. `npm run size -- --all` covers about 140 apps that each add one feature to a
-counter, which shows what that feature costs when it is used.
+`npm run size` compiles a set of small apps, builds each for production with `DEV` off and
+reports minified and gzipped bytes. It builds each app twice, because what ships is decided by
+what the bundler can prove unused, and bundlers differ in that:
+
+- **Vite 8**: rolldown, which minifies with oxc, with the options that Vite 8 passes to it.
+  This is what an app ships: Vite 8 is the setup that svelte-lite supports.
+  `vite/size.test.ts` holds it against a build by Vite itself.
+- **rollup + terser**, which drops more than rolldown and oxc do.
+
+Run it with `SVELTE_IMPL=upstream` once to measure Svelte itself; after that, measuring
+svelte-lite shows the difference per app. `npm run size -- --all` covers about 140 apps that
+each add one feature to a counter, which shows what that feature costs when it is used.
 
 Gzipped, against Svelte 5.63.0:
 
-| App | svelte-lite | Svelte | |
-| --- | ---: | ---: | ---: |
-| A static page | 1,846 B | 8,907 B | −79% |
-| A counter | 3,005 B | 9,954 B | −70% |
-| The same, hydrated | 3,508 B | 10,530 B | −67% |
-| A keyed list | 5,683 B | 12,975 B | −56% |
-| An element with spread attributes | 6,411 B | 14,889 B | −57% |
-| A TodoMVC-style app, three components | 8,633 B | 16,810 B | −49% |
-| The same with a transition and an animation | 11,044 B | 18,720 B | −41% |
+| App | Vite 8 | Svelte | | rollup + terser | Svelte | |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A static page | 1,839 B | 10,534 B | −83% | 1,594 B | 8,907 B | −82% |
+| A counter | 4,532 B | 11,588 B | −61% | 2,718 B | 9,954 B | −73% |
+| The same, hydrated | 5,017 B | 11,800 B | −57% | 3,193 B | 10,530 B | −70% |
+| A keyed list | 5,320 B | 15,013 B | −65% | 5,087 B | 12,975 B | −61% |
+| An element with spread attributes | 6,459 B | 16,804 B | −62% | 5,437 B | 14,889 B | −63% |
+| A TodoMVC-style app, three components | 8,000 B | 19,356 B | −59% | 7,624 B | 16,810 B | −55% |
+| The same with a transition and an animation | 10,474 B | 21,353 B | −51% | 10,039 B | 18,720 B | −46% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
-`animation()` set, so an app without either carries none of it.
+`animation()` set, so an app without either carries none of it. Hydration is behind a flag in
+the same way. Both bundlers drop what such a flag guards, and `vite/size.test.ts` checks that
+they do.
+
+What rolldown does not do, and rollup does, is look at the arguments that a function is called
+with. A counter has no `$derived` and no object in `$state`, but on Vite 8 it carries the code
+for both, 1.8 kB, because the helpers that the compiler calls for a text and for an assignment
+can take an argument that needs it. An app of some size uses both anyway: for the
+TodoMVC-style app the two bundlers are 0.4 kB apart.
 
 The savings rely on the bundler dropping what an app does not use, which the test suite never
 exercises: it loads the modules one by one, with `DEV` on. `npm run test:prod` closes that gap.
 It builds each sample of the runtime-runes suite that can run that way as a production bundle
-and runs it in jsdom. `scripts/prod/skip.json` lists the samples that cannot, with the reason.
+and runs it in jsdom, with rollup and, with `-- --rolldown`, as Vite 8 builds it.
+`scripts/prod/skip.json` lists the samples that cannot, with the reason.
 
 ## What is supported
 
@@ -133,10 +150,11 @@ Compared with Svelte 5.63.0:
 | `{let ...}`, `{const ...}`, `{@const}`, `{@debug}` | ✅ | |
 | `{@attach}` | ✅ | |
 | `transition:`, `in:`, `out:`, `animate:` | ✅ | |
-| `class={...}` with objects and arrays, `class:`, `style:` | ✅ | |
-| `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus |
+| `class={...}` with objects and arrays, `class:` | ✅ | |
+| `style:` | ⚠️ | One case, where the `style` attribute sets the same property twice |
+| `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus. Some cases around `{:else}` and outros |
 | `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
-| `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
+| `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements, and a few cases with handlers and the names of properties |
 | `bind:` | ✅ | |
 | `use:` | ⚠️ | No `update` when the parameter is mutated in place |
 | `await` in markup, in `$derived` and at the top level of a component | ❌ | `{#await}` works |
@@ -329,8 +347,9 @@ that any one of them can be reverted.
 
 On an element with a spread (`{...attrs}`, `...rest` props), and on a `<svelte:element>` with
 dynamic attributes, `class`, `style`, attachments, the values of `<select>` and `<option>` and
-the names of attributes are handled as in Svelte. Inputs, `autofocus` and custom elements get
-no special treatment there. Elements without a spread are not affected by any of this.
+the names of attributes are handled as in Svelte, but for the last four points here. Inputs,
+`autofocus` and custom elements get no special treatment there. Elements without a spread are
+not affected by any of this.
 
 - `autofocus` does not focus the element.
 - On an `<input>`, `type` is not set before `value`: the order of the keys decides. A `value`
@@ -345,17 +364,60 @@ no special treatment there. Elements without a spread are not affected by any of
   `padding: 0` becomes `padding: 0px`. It means the same.
 - A custom element is treated like any other element: a string is set as an attribute, also
   when the element has a property of that name.
+- An event handler that becomes `undefined` leaves its listener on the element. It does nothing
+  until there is a handler again, which is then called in the place among the listeners of the
+  element that the first one had.
+- A boolean is assigned as a property whenever its key, in whatever case, is the name of a
+  property that this kind of element has of its own: `nowrap: false` on a `<td>` sets `noWrap`.
+  Svelte does that for twelve names, `readonly` among them, and makes an attribute of any
+  other, here `nowrap="false"`.
+- On a `<select>`, the key `multiple` has to be in lower case.
+- An attachment that goes away and comes back as the same function runs again. In Svelte it
+  does not. And a spread only looks for attachments in an app that calls `createAttachmentKey()`
+  or has an `{@attach}` on a component: a symbol that is made by hand with the same
+  description is not enough.
 
 **Actions**
 
 - `use:action={param}` calls the action's `update` when the expression gives a different
   value, not when the parameter is mutated in place.
 
+**Styles**
+
+- An element whose `style` attribute sets a property by its own name and after that through a
+  shorthand (`style="margin-top: 5px; margin: 2em"`), and that has a `style:` directive for that
+  property without a value (`style:margin-top={null}`), starts without the property. In Svelte
+  it has what the shorthand sets, until the directive has had a value.
+
+**Forms**
+
+- A `<form>` cannot have a control whose `name` or `id` is `firstChild` or `nextSibling`. The
+  browser gives that control when the property is read from the form, and svelte-lite reads the
+  two properties to find its way through a template, where Svelte calls the getters of
+  `Node.prototype`. A component with such a form fails when it is created.
+- The values of a `bind:group` of checkboxes are in the order of the inputs in the document.
+  In Svelte they are too, except after a keyed `{#each}` has moved the inputs: there they keep
+  the order from before the move, until an input is added to the group.
+- A `<selectedcontent>` has to be in the markup of a component. If `{@html}` or other code puts
+  one into a `<select>` with a `bind:value` or a spread, the select can go back to the option
+  it had when another one is picked.
+
 **Lists**
 
 - Reordering a keyed `{#each}` moves more elements than Svelte does. The resulting order is
   the same. Moving the first of n items to the end moves the other n−1, where Svelte moves one.
   An element that is moved loses focus, so an input can lose it here where it keeps it in Svelte.
+- The outro of an `{:else}` plays to its end if the list changes again before it is done. In
+  Svelte that second change removes the `{:else}` at once.
+- When an `{:else}` and items start their transitions in the same update, their `introstart`
+  and `outrostart` events can come in another order.
+- An item can change the list from the script of its component, while it is being created.
+  Adding another item works, where Svelte fails with an error. An item that takes itself out
+  is created and removed right after, and its effects run once in between. In Svelte they do
+  not run, unless it is the first time that the list is rendered.
+- A keyed `{#each}` that is the only child of its element does not go blank when its last
+  items are removed while another one, or its `{:else}`, is still playing an outro. In Svelte
+  5.63.0 it does, and stays blank when items are added again.
 
 **Production builds**
 
@@ -363,7 +425,8 @@ no special treatment there. Elements without a spread are not affected by any of
   `src/internal/client/errors.ts` gives the name for each number. Dev builds have the full
   messages.
 - Misuse (`state_unsafe_mutation`, `effect_orphan` and the like) is only reported in dev. So is
-  a bundler that dropped the import which initializes the runtime (`invalid_bundler_config`).
+  a bundler that dropped the import which initializes the runtime (`invalid_bundler_config`):
+  a production build has nothing to initialize, and works without that import.
 - There is no Trusted Types policy. A page whose CSP has `require-trusted-types-for 'script'`
   needs a `default` policy of its own.
 - `hydratable()` and `fork()` fail with svelte-lite's own error instead of Svelte's. Both need
@@ -438,7 +501,7 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `compat/` | Shims for the Svelte internals that tests import |
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
-| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
+| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for, in jsdom or in the headless browser. And hydration of production builds, by both bundlers. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
 | `realworld/` | Four SvelteKit sites that `npm run test:unit` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |

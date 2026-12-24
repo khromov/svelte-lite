@@ -1,13 +1,18 @@
 /**
  * Bugs of the client runtime that Svelte's suite does not have a test for. Each case is a
- * component that is compiled and bundled for production, like an app, and then runs in jsdom.
+ * component that is compiled and bundled for production, like an app, and then runs in jsdom,
+ * or in a browser if it is about something that jsdom does not do the way browsers do.
  * What it logs is compared with what Svelte logs: `SVELTE_IMPL=upstream npm run test:unit tests` runs
  * the same cases against Svelte itself, and has to pass as well.
+ *
+ * The exception is a case with `fails_in_svelte`: a bug that Svelte has too, and that is fixed
+ * here. Against Svelte such a case has to fail.
  */
-import { beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { UPSTREAM_PKG, get_impl } from '../harness/paths.ts';
+import { chromium, type Browser } from '../harness/playwright.ts';
 import { bundle, production } from '../scripts/prod/bundle.ts';
 
 const impl = get_impl();
@@ -22,6 +27,17 @@ interface Case {
 	/** Elements to click, each followed by a flush, and `await` to wait for a tick */
 	steps: string[];
 	logs: unknown[];
+	/**
+	 * Run in the headless browser that the browser suite uses (the engine in `TEST_BROWSER`, or
+	 * else Chromium), not in jsdom
+	 */
+	browser?: true;
+	/**
+	 * For a bug that Svelte has as well, at the version in `vendor/`: what goes wrong there. Such a
+	 * case cannot pass against Svelte, which every other case has to. Against Svelte it is expected
+	 * to fail instead, so that the run says so once Svelte has fixed the bug and this can go
+	 */
+	fails_in_svelte?: string;
 }
 
 const cases: Record<string, Case> = {
@@ -501,6 +517,215 @@ const cases: Record<string, Case> = {
 		},
 		steps: ['button'],
 		logs: ['with outro']
+	},
+
+	'a flush from the teardown of a list item does not run the items that go with it': {
+		files: {
+			'App.svelte': `
+				<script>
+					import Item from './Item.svelte';
+					let items = $state([1, 2, 3]);
+					let gone = $state(0);
+				</script>
+				<button onclick={() => (items = [])}>clear</button>
+				{#each items as item (item)}<Item {item} {gone} ongone={() => gone++} />{/each}`,
+			'Item.svelte': `
+				<script>
+					import { flushSync } from 'svelte';
+					let { item, gone, ongone } = $props();
+					$effect(() => {
+						console.log('effect', item, gone);
+						return () => {
+							console.log('cleanup', item);
+							ongone();
+							flushSync();
+						};
+					});
+				</script>`
+		},
+		steps: ['button'],
+		logs: ['effect', 1, 0, 'effect', 2, 0, 'effect', 3, 0, 'cleanup', 1, 'cleanup', 2, 'cleanup', 3]
+	},
+
+	'a list that is the only child of its element is not emptied while an item is still on its way out': {
+		fails_in_svelte:
+			'When the rest of the list goes at once, `{#each}` empties the element, and the item that is ' +
+			'still playing its outro goes with it. What is added after that ends up next to the node ' +
+			'that was removed, and not in the document: the list stays blank',
+		files: {
+			'App.svelte': `
+				<script>
+					let items = $state.raw([1, 2]);
+					const steps = [[2], [], [3, 4]];
+					const slow = () => ({ duration: 100 });
+				</script>
+				<button onclick={() => (items = steps.shift())}>next</button>
+				<i onclick={() => console.log(document.querySelector('ul').textContent)}>read</i>
+				<ul>{#each items as item (item)}{#if item === 1}<li out:slow|global>{item}</li>{:else}<li>{item}</li>{/if}{/each}</ul>`
+		},
+		steps: ['button', 'i', 'button', 'i', 'button', 'i'],
+		logs: ['12', '1', '341']
+	},
+
+	'nor while its `{:else}` is on its way out': {
+		fails_in_svelte:
+			'The same, with the `{:else}` as what is still playing its outro when the list is emptied again',
+		files: {
+			'App.svelte': `
+				<script>
+					let items = $state.raw([]);
+					const steps = [[1], [], [2, 3]];
+					const slow = () => ({ duration: 100 });
+				</script>
+				<button onclick={() => (items = steps.shift())}>next</button>
+				<i onclick={() => console.log(document.querySelector('ul').textContent)}>read</i>
+				<ul>{#each items as item (item)}<li>{item}</li>{:else}<li out:slow>none</li>{/each}</ul>`
+		},
+		steps: ['button', 'i', 'button', 'i', 'button', 'i'],
+		logs: ['1none', 'none', '23none']
+	},
+
+	'what `in`, a read and a descriptor leave behind in a proxy': {
+		files: {
+			'App.svelte': `
+				<script>
+					const raw = {};
+					const object = $state({ n: 1 });
+					const order = $state({ a: 1 });
+					const fresh = $state({ nested: raw });
+
+					// a key that is not there, read outside of an effect: it comes first among the
+					// keys that are added later, whichever of them is written first
+					order.z;
+
+					// a name that is only inherited: the effect does not depend on it
+					$effect(() => {
+						console.log('in', 'toString' in object);
+					});
+				</script>
+				<button onclick={() => {
+					object.toString = () => 'x';
+					order.y = 1;
+					order.z = 1;
+					console.log(Object.keys(order).join());
+					// a property that was never read: the descriptor has the value itself
+					console.log(Object.getOwnPropertyDescriptor(fresh, 'nested').value === raw);
+				}}>go</button>`
+		},
+		steps: ['button'],
+		logs: ['in', true, 'a,z,y', true]
+	},
+
+	'a spread takes an attribute away that it has as `undefined`, whoever set it': {
+		files: {
+			'App.svelte': `
+				<script>
+					let n = $state(0);
+					const elsewhere = (node) => node.setAttribute('title', 'elsewhere');
+					const read = () => {
+						const p = document.querySelector('p');
+						console.log(p.getAttribute('title'), p.getAttribute('lang'), p.getAttribute('data-n'));
+					};
+				</script>
+				<button onclick={() => n++}>next</button>
+				<i onclick={read}>read</i>
+				<p {...{ title: undefined, lang: n ? undefined : 'en', 'data-n': n }} {@attach elsewhere}>x</p>`
+		},
+		steps: ['i', 'button', 'i'],
+		logs: ['elsewhere', 'en', '0', null, null, '1']
+	},
+
+	'a spread finds the property of a boolean in whatever case its key is written': {
+		files: {
+			'App.svelte': `
+				<script>
+					let on = $state(true);
+					const read = () => {
+						const input = document.querySelector('input');
+						const form = document.querySelector('form');
+						console.log(input.readOnly, input.hasAttribute('readonly'), form.noValidate, input.required);
+					};
+				</script>
+				<button onclick={() => (on = !on)}>toggle</button>
+				<i onclick={read}>read</i>
+				<form {...{ NOVALIDATE: on }}><input {...{ readonly: on, REQUIRED: !on }} /></form>`
+		},
+		steps: ['i', 'button', 'i'],
+		logs: [true, true, true, false, false, false, false, true]
+	},
+
+	'the values of a checkbox group are in the order of the document, also for an input that is added later': {
+		files: {
+			'App.svelte': `
+				<script>
+					let picked = $state([]);
+					let more = $state(false);
+				</script>
+				<button onclick={() => (more = true)}>more</button>
+				<i onclick={() => console.log(picked.join())}>read</i>
+				{#if more}<input type="checkbox" id="first" bind:group={picked} value="first" />{/if}
+				{#each ['a', 'b', 'c'] as item}<input type="checkbox" id={item} bind:group={picked} value={item} />{/each}`
+		},
+		steps: ['#c', '#a', 'i', 'button', '#first', 'i', '#b', 'i'],
+		logs: ['a,c', 'first,a,c', 'first,a,b,c']
+	},
+
+	'an `xlink:` attribute is in its namespace, also when its name comes from a spread': {
+		files: {
+			'App.svelte': `
+				<script>
+					let href = $state('#a');
+					let rest = $derived({ 'xlink:href': href === '#c' ? null : href, x: 1 });
+					const ns = 'http://www.w3.org/1999/xlink';
+					const read = (id) => {
+						const node = document.getElementById(id);
+						console.log(node.getAttributeNS(ns, 'href'), node.getAttribute('xlink:href'));
+					};
+				</script>
+				<button onclick={() => (href = href === '#a' ? '#b' : '#c')}>change</button>
+				<i onclick={() => { read('static'); read('dynamic'); read('spread'); }}>read</i>
+				<svg>
+					<use id="static" xlink:href="#a" />
+					<use id="dynamic" xlink:href={href} />
+					<use id="spread" {...rest} />
+				</svg>`
+		},
+		steps: ['i', 'button', 'i', 'button', 'i'],
+		logs: [
+			...['#a', '#a', '#a', '#a', '#a', '#a'],
+			...['#a', '#a', '#b', '#b', '#b', '#b'],
+			...['#a', '#a', '#c', '#c', null, null]
+		]
+	},
+
+	// (jsdom does not take `margin-top` out of `margin: 1em` when the property is removed, which is
+	// what a browser does, and does not let `!important` win)
+	'a `style:` directive takes out the declaration of its property in the attribute, and no more': {
+		browser: true,
+		files: {
+			'App.svelte': `
+				<script>
+					let top = $state(null);
+					const read = (id) => document.getElementById(id).style;
+				</script>
+				<button onclick={() => (top = top ? null : '2px')}>toggle</button>
+				<i onclick={() => console.log(
+					read('a').marginTop, read('a').marginLeft,
+					read('b').marginTop,
+					read('c').marginTop, read('c').marginBottom, read('c').color,
+					read('d').marginTop
+				)}>read</i>
+				<p id="a" style="margin: 1em" style:margin-top={top}></p>
+				<p id="b" style="margin: 1em !important" style:margin-top={top}></p>
+				<p id="c" style="COLOR: green; margin: 1em" style:color={top && 'red'} style:margin-top="4px" style:margin-bottom={top}></p>
+				<p id="d" style="margin: 1em !important" style:margin-top="4px" style:color={top && 'red'}></p>`
+		},
+		steps: ['i', 'button', 'i', 'button', 'i'],
+		logs: [
+			...['1em', '1em', '1em', '4px', '1em', '', '1em'],
+			...['2px', '1em', '2px', '4px', '2px', 'red', '1em'],
+			...['', '1em', '', '4px', '', '', '1em']
+		]
 	}
 };
 
@@ -546,8 +771,40 @@ beforeAll(async () => {
 	code = `(() => {${chunk.code}})()`;
 });
 
-test.each(names)('%s', async (name) => {
-	const { steps, logs: expected } = cases[name];
+/** Mounts a case and goes through its steps. Runs in the page, so it can only use what it is given */
+async function run({ index, steps }: { index: number; steps: string[] }) {
+	const { flushSync, mount, tick, apps } = (window as any).__app;
+
+	mount(apps[index], { target: document.body });
+	flushSync();
+
+	for (const step of steps) {
+		if (step === 'await') await tick();
+		else flushSync(() => document.querySelector<HTMLElement>(step)!.click());
+	}
+}
+
+let browser: Browser | undefined;
+
+afterAll(() => browser?.close());
+
+async function run_in_browser(index: number, steps: string[]) {
+	browser ??= await chromium.launch();
+	const page = await browser.newPage();
+
+	try {
+		await page.addScriptTag({
+			content: `window.__logs = []; console.log = (...args) => void window.__logs.push(...args); ${code}`
+		});
+		await page.evaluate(run, { index, steps });
+
+		return await page.evaluate(() => (window as any).__logs as unknown[]);
+	} finally {
+		await page.close();
+	}
+}
+
+async function run_in_jsdom(index: number, steps: string[]) {
 	const { window } = new JSDOM('', { runScripts: 'outside-only', pretendToBeVisual: true });
 	const logs: unknown[] = [];
 
@@ -556,16 +813,19 @@ test.each(names)('%s', async (name) => {
 	window.Element.prototype.animate = () => ({ cancel() {}, currentTime: 0 }) as unknown as Animation;
 	window.eval(code);
 
-	const { flushSync, mount, tick, apps } = (window as any).__app;
-
-	mount(apps[names.indexOf(name)], { target: window.document.body });
-	flushSync();
-
-	for (const step of steps) {
-		if (step === 'await') await tick();
-		else flushSync(() => window.document.querySelector<HTMLElement>(step)!.click());
-	}
-
-	expect(logs).toEqual(expected);
+	await window.eval(`(${run})(${JSON.stringify({ index, steps })})`);
 	window.close();
-});
+
+	return logs;
+}
+
+for (const [index, name] of names.entries()) {
+	const { steps, logs: expected, browser, fails_in_svelte } = cases[name];
+
+	// (`test.fails` passes if the test fails, and fails if it passes)
+	const run_test = fails_in_svelte && impl === 'upstream' ? test.fails : test;
+
+	run_test(name, async () => {
+		expect(await (browser ? run_in_browser : run_in_jsdom)(index, steps)).toEqual(expected);
+	});
+}

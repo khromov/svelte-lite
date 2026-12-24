@@ -3,18 +3,13 @@ import { is_selected, listen_to_event_and_reset_event } from './shared.ts';
 import { is } from '../../../proxy.ts';
 import { is_array } from '../../../../shared/utils.ts';
 import * as w from '../../../warnings.ts';
+import { has_default_values, has_selectedcontent, set_has_default_values } from '../../../flags.ts';
 
 /**
  * `__value` is the value that was last set or bound, which compiled code and attribute
  * spreading write too. `__defaultValue` is the one a form reset restores
  */
 type Select = HTMLSelectElement & { __value?: unknown; __defaultValue?: unknown };
-
-/**
- * Whether any `<select>` was given a `defaultValue`. Only `set_default_select_value` does that,
- * so in an app that never calls it, a bundler drops what `init_select` does for defaults
- */
-let has_default_values = false;
 
 /**
  * Sets the `selected` attribute on an option so form reset can restore it.
@@ -38,7 +33,7 @@ export function set_selected(option: HTMLOptionElement, selected: boolean): void
 export function set_default_select_value(select: Select, value: any): void {
 	var mounting = !('__defaultValue' in select);
 	if (!mounting && select.__defaultValue === value) return;
-	has_default_values = true;
+	set_has_default_values();
 	select.__defaultValue = value;
 	apply_default_select_value(select, !mounting || '__value' in select);
 }
@@ -135,7 +130,7 @@ export function init_select(select: Select): void {
 		// Reacting to them could revert a user-initiated selection change, because the
 		// records are delivered as soon as any listener returns (e.g. a delegated `input`
 		// handler), which can happen before the `change` handler has updated `__value`
-		if (entries.every(is_selectedcontent_mutation)) return;
+		if (has_selectedcontent && entries.every(is_selectedcontent_mutation)) return;
 
 		if (has_default_values && '__defaultValue' in select) {
 			apply_default_select_value(select, false);

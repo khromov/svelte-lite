@@ -1,14 +1,15 @@
 import type { TemplateNode } from '../../types.ts';
 import { COMMENT_NODE } from '../../constants.ts';
 import { block, branch, remove_effect_dom, teardown } from '../../reactivity/effects.ts';
-import { hydrate_node, hydrating, set_hydrate_node, set_hydrating } from '../hydration.ts';
+import { hydrate_node, set_hydrate_node } from '../hydration.ts';
 import { create_text, get_first_child, get_next_sibling } from '../operations.ts';
+import { hydrating, set_hydrating } from '../../flags.ts';
 
 export function head(hash: string, render_fn: (anchor: Node) => void): void {
 	// The head function may be called after the first hydration pass and ssr comment nodes may still be present,
 	// therefore we need to skip that when we detect that we're not in hydration mode.
 	let previous_hydrate_node = null;
-	let was_hydrating = hydrating;
+	let was_hydrating = !!hydrating;
 
 	var anchor: Comment | Text;
 
@@ -60,7 +61,7 @@ export function head(hash: string, render_fn: (anchor: Node) => void): void {
 
 			if (!hydrating) {
 				if (e.nodes === null) {
-					e.nodes = { start: anchor, end: anchor, a: null, t: null };
+					e.nodes = { start: anchor, end: anchor };
 				} else {
 					e.nodes.end = anchor;
 				}

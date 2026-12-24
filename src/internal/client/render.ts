@@ -4,13 +4,7 @@ import { DEV } from 'esm-env';
 import { HYDRATION_END, HYDRATION_ERROR, HYDRATION_START } from '../../constants.ts';
 import { COMMENT_NODE, TEXT_CACHE } from './constants.ts';
 import { component_context, mark_as_component, pop, push } from './context.ts';
-import {
-	hydrate_next,
-	hydrate_node,
-	hydrating,
-	set_hydrate_node,
-	set_hydrating
-} from './dom/hydration.ts';
+import { hydrate_next, hydrate_node, set_hydrate_node } from './dom/hydration.ts';
 import { clear_text_content, create_text, get_first_child, get_next_sibling } from './dom/operations.ts';
 import { assign_nodes } from './dom/template.ts';
 import * as e from './errors.ts';
@@ -18,6 +12,7 @@ import { branch, component_root, destroy_effect, pause_effect } from './reactivi
 import { active_effect } from './runtime.ts';
 import * as w from './warnings.ts';
 import { unsupported } from '../../unsupported.ts';
+import { enable_hydration, hydrating, set_hydrating } from './flags.ts';
 
 /**
  * This is normally true — block effects should run their intro transitions —
@@ -105,6 +100,9 @@ export function hydrate<
 	// before anything is hydrated: an error from inside would count as a failed hydration
 	if (DEV) reject_events(options);
 
+	// from here on `set_hydrating` does something, see flags.ts
+	enable_hydration();
+
 	options.intro = options.intro ?? false;
 	const target = options.target;
 	const was_hydrating = hydrating;
@@ -159,18 +157,20 @@ export function hydrate<
 
 function _mount<Exports extends Record<string, any>>(
 	Component: ComponentType<SvelteComponent<any>> | Component<any, any, any>,
-	{ target, anchor, props = {}, context, intro = true, transformError }: Options
+	options: Options
 ): Exports {
+	var { target, anchor, props = {}, context, intro = true } = options;
+
 	// will be defined because the render effect runs synchronously
 	var component = undefined as unknown as Exports;
 
 	var root = component_root(() => {
 		var anchor_node = anchor ?? target.appendChild(create_text());
 
-		if (transformError) {
-			// a `<svelte:boundary>` takes this from the effect it is created in (see `boundary`)
-			(active_effect as Effect).b = { transform_error: transformError };
-		}
+		// A `<svelte:boundary>` takes `transformError` from the effect it is created in (see
+		// `boundary`). The options are what it finds here, whether they have one or not, so that
+		// an app without boundaries carries no more for this than the assignment
+		(active_effect as Effect).b = options;
 
 		// Svelte has a transparent block between the root and this branch, which is why the elements
 		// at the top of a component play their transitions when it is mounted and unmounted. Here

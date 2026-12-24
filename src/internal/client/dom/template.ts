@@ -9,7 +9,7 @@ import {
 } from '../../../constants.ts';
 import { COMMENT_NODE, DOCUMENT_FRAGMENT_NODE, IS_XHTML, TEXT_NODE } from '../constants.ts';
 import { active_effect } from '../runtime.ts';
-import { hydrate_next, hydrate_node, hydrating, set_hydrate_node } from './hydration.ts';
+import { hydrate_next, hydrate_node, set_hydrate_node } from './hydration.ts';
 import {
 	create_comment,
 	create_element,
@@ -20,6 +20,7 @@ import {
 	set_attribute
 } from './operations.ts';
 import { create_fragment_from_html } from './reconciler.ts';
+import { hydrating } from '../flags.ts';
 
 const TEMPLATE_TAG = IS_XHTML ? 'template' : 'TEMPLATE';
 const SCRIPT_TAG = IS_XHTML ? 'script' : 'SCRIPT';
@@ -27,7 +28,7 @@ const SCRIPT_TAG = IS_XHTML ? 'script' : 'SCRIPT';
 export function assign_nodes(start: TemplateNode, end: TemplateNode | null): void {
 	var effect = active_effect as Effect;
 	if (effect.nodes === null) {
-		effect.nodes = { start, end, a: null, t: null };
+		effect.nodes = { start, end };
 	}
 }
 

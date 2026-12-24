@@ -7,6 +7,8 @@
  *
  *   npm run test:prod                  every sample that can be run this way
  *   npm run test:prod each-keyed bind  the sample of that name, or else all with it in their name
+ *   npm run test:prod -- --rolldown    bundled and minified by rolldown, as Vite 8 does. It folds
+ *                                      and drops other code than rollup, so both have to pass
  *   npm run test:prod -- --minify      minified with terser as well, as an app would be (slower)
  *   npm run test:prod -- --jobs=2      in this many processes
  *   npm run test:prod -- --dev         with `DEV` left on, to tell whether a sample fails because
@@ -17,8 +19,9 @@
  *
  * A sample is run if it is in scope (its client-side test passes against Svelte according to
  * `.results/upstream.json`, and scope.json does not exclude it) and is not compiled with
- * `dev: true`. prod/skip.json lists the ones that cannot pass this way, with the reason, and
- * under `minified` the ones that cannot once they are minified. All others have to pass.
+ * `dev: true`. prod/skip.json lists the ones that cannot pass this way, with the reason, under
+ * `minified` the ones that cannot once terser has minified them, and under `rolldown` the ones
+ * that cannot as rolldown builds them. All others have to pass.
  * A sample that is named in full is run in any case.
  */
 import { fork } from 'node:child_process';
@@ -49,7 +52,7 @@ for (const arg of args) {
 	const [, flag, value] = /^--([^=]+)(?:=(.*))?$/.exec(arg) ?? [];
 	if (!flag) continue;
 
-	if (!['minify', 'dev', 'no-cache', 'jobs'].includes(flag)) {
+	if (!['rolldown', 'minify', 'dev', 'no-cache', 'jobs'].includes(flag)) {
 		console.error(`Unknown option --${flag}. The top of scripts/test-prod.ts has the ones there are`);
 		process.exit(2);
 	}
@@ -57,7 +60,13 @@ for (const arg of args) {
 	flags.set(flag, value);
 }
 
+if (flags.has('rolldown') && flags.has('minify')) {
+	console.error('--minify is for the bundles of rollup. What rolldown builds is minified already, by oxc');
+	process.exit(2);
+}
+
 const options: WorkerOptions = {
+	bundler: flags.has('rolldown') ? 'rolldown' : 'rollup',
 	minify: flags.has('minify'),
 	dev: flags.has('dev'),
 	cache: !flags.has('no-cache'),
@@ -75,9 +84,13 @@ const impl = get_impl();
 const scope = impl === 'lite' ? read_scope() : null;
 
 /** Samples not to run, by name, with the key of the reason. Some only fail when minified */
-const listed: Record<string, string> = { ...skip.samples, ...(options.minify ? skip.minified : {}) };
+const listed: Record<string, string> = {
+	...skip.samples,
+	...(options.minify ? skip.minified : {}),
+	...(options.bundler === 'rolldown' ? skip.rolldown : {})
+};
 
-for (const [name, key] of Object.entries({ ...skip.samples, ...skip.minified })) {
+for (const [name, key] of Object.entries({ ...skip.samples, ...skip.minified, ...skip.rolldown })) {
 	if (!(key in skip.reasons)) {
 		console.error(`${LIST} gives "${key}" as the reason for ${name}, which is not one of its reasons`);
 		process.exit(2);
@@ -133,7 +146,7 @@ const jobs = Math.min(
 
 console.log(
 	`${SUITE} as production bundles of ${impl === 'lite' ? 'svelte-lite' : 'Svelte'} ` +
-		`(rollup${options.dev ? ', `DEV` on' : ''}${options.minify ? ', terser' : ''}): ` +
+		`(${options.bundler === 'rolldown' ? 'rolldown, oxc' : 'rollup'}${options.dev ? ', `DEV` on' : ''}${options.minify ? ', terser' : ''}): ` +
 		`${selected.length} ${selected.length === 1 ? 'sample' : 'samples'} ` +
 		`in ${jobs} ${jobs === 1 ? 'process' : 'processes'}\n`
 );
@@ -175,7 +188,7 @@ if (wanted.length === 0) {
 
 	// Entries that have had their day: the sample is gone, or would not be run anyway. One
 	// that is out of scope stays, for when Svelte is the one that is bundled
-	const stale = Object.keys({ ...skip.samples, ...skip.minified }).filter(
+	const stale = Object.keys({ ...skip.samples, ...skip.minified, ...skip.rolldown }).filter(
 		(name) => !samples.has(name) || ['no-test', 'dev'].includes(samples.get(name)?.why as string)
 	);
 

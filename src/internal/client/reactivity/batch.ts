@@ -14,7 +14,6 @@ import { define_property } from '../../shared/utils.ts';
 import {
 	active_effect,
 	active_reaction,
-	has_abort_signals,
 	is_destroying_effect,
 	is_dirty,
 	old_values,
@@ -27,9 +26,17 @@ import * as w from '../warnings.ts';
 import { flush_tasks, queue_micro_task } from '../dom/task.ts';
 import { DEV } from 'esm-env';
 import { invoke_error_boundary } from '../error-handling.ts';
-import { has_action_effects, has_effects, unlink_effect } from './effects.ts';
+import { unlink_effect } from './effects.ts';
 import { set_signal_status } from './status.ts';
 import { unsupported } from '../../../unsupported.ts';
+import {
+	has_abort_signals,
+	has_action_effects,
+	has_effects,
+	has_transitions,
+	is_flushing_sync,
+	set_is_flushing_sync
+} from '../flags.ts';
 
 // The scheduler. It is synchronous: a write changes the value there and then, marks what depends
 // on it and schedules the effects among that. Nothing else happens until the flush, in a microtask
@@ -44,9 +51,6 @@ import { unsupported } from '../../../unsupported.ts';
 // Svelte has a batch object per flush that holds the values of that flush, so that several can be
 // in flight at once. That serves `experimental.async`, which svelte-lite leaves out, so there is
 // no such object here, only the module's own state.
-
-/** Whether `flushSync` is running */
-export let is_flushing_sync = false;
 
 /** Whether a flush is queued or running */
 let is_scheduled = false;
@@ -212,7 +216,7 @@ function traverse(root: Effect, effects: Effect[]): void {
 		var is_branch = (flags & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
 
 		// a clean branch has nothing scheduled inside, and what is paused does not update
-		if (!(is_branch && (flags & CLEAN) !== 0) && (flags & INERT) === 0) {
+		if (!(is_branch && (flags & CLEAN) !== 0) && !(has_transitions && (flags & INERT) !== 0)) {
 			if (is_branch) {
 				effect.f |= CLEAN;
 			} else if ((flags & (EFFECT | EFFECT_POST_COMMIT)) !== 0) {
@@ -367,7 +371,7 @@ export function flushSync<T = void>(fn?: (() => T) | undefined): T {
 
 function flush_sync<T = void>(fn?: (() => T) | undefined): T {
 	var was_flushing_sync = is_flushing_sync;
-	is_flushing_sync = true;
+	set_is_flushing_sync(true);
 
 	try {
 		var result;
@@ -388,7 +392,7 @@ function flush_sync<T = void>(fn?: (() => T) | undefined): T {
 			flush();
 		}
 	} finally {
-		is_flushing_sync = was_flushing_sync;
+		set_is_flushing_sync(was_flushing_sync);
 	}
 }
 

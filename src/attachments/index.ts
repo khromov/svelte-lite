@@ -4,6 +4,7 @@ import { ATTACHMENT_KEY } from '../constants.ts';
 import { noop } from '../internal/shared/utils.ts';
 import { action_effect, teardown } from '../internal/client/reactivity/effects.ts';
 import { untrack } from '../internal/client/runtime.ts';
+import { set_has_attachment_keys } from '../internal/client/flags.ts';
 
 // `svelte/attachments` is this module, so the type has to be importable from here
 export type { Attachment };
@@ -31,6 +32,9 @@ export type { Attachment };
  * @since 5.29
  */
 export function createAttachmentKey(): symbol {
+	// (a spread only looks for attachments once there is a key for one)
+	set_has_attachment_keys();
+
 	return Symbol(ATTACHMENT_KEY);
 }
 

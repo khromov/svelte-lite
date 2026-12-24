@@ -11,16 +11,11 @@ import { set_should_intro } from '../../render.ts';
 import { active_effect } from '../../runtime.ts';
 import * as w from '../../warnings.ts';
 import { set_animation_effect_override } from '../elements/transitions.ts';
-import {
-	hydrate_next,
-	hydrate_node,
-	hydrating,
-	set_hydrate_node,
-	set_hydrating
-} from '../hydration.ts';
+import { hydrate_next, hydrate_node, set_hydrate_node } from '../hydration.ts';
 import { create_comment, create_element, create_text, get_first_child } from '../operations.ts';
 import { assign_nodes } from '../template.ts';
-import { BranchManager } from './branches.ts';
+import { branch_manager } from './branches.ts';
+import { hydrating, set_hydrating } from '../../flags.ts';
 
 /**
  * @param location the line and column of the element
@@ -33,7 +28,7 @@ export function element(
 	get_namespace?: () => string,
 	location?: [number, number]
 ): void {
-	let was_hydrating = hydrating;
+	let was_hydrating = !!hydrating;
 
 	if (hydrating) {
 		hydrate_next();
@@ -56,7 +51,7 @@ export function element(
 	 */
 	var parent_effect = active_effect as Effect;
 
-	var branches = new BranchManager<string | null>(anchor, false);
+	var ensure = branch_manager<string | null>(anchor, false);
 
 	block(() => {
 		const next_tag = get_tag() || null;
@@ -67,14 +62,14 @@ export function element(
 				: undefined;
 
 		if (next_tag === null) {
-			branches.ensure(null, null);
+			ensure(null, null);
 			set_should_intro(true);
 			return;
 		}
 
-		branches.ensure(next_tag, (anchor) => {
+		ensure(next_tag, (anchor) => {
 			if (next_tag) {
-				var is_hydrating = hydrating;
+				var is_hydrating = !!hydrating;
 				element = hydrating ? (element as Element) : create_element(next_tag, ns);
 
 				if (DEV && location) {

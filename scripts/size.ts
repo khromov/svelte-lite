@@ -1,7 +1,9 @@
 /**
  * Measures what the client runtime costs an app. Each scenario is a small app that is
- * compiled, bundled and minified the way a production build would (rollup with
- * tree-shaking, `DEV` off, terser), then gzipped.
+ * compiled, built for production with `DEV` off and gzipped. It is built twice, see
+ * prod/bundle.ts: by rollup and terser, and by rolldown and oxc, which is what Vite 8 ships.
+ * A flag that folds in one does not have to fold in the other, so a change that is meant to
+ * save bytes has to show in both.
  *
  *   npm run size                       the headline scenarios
  *   npm run size -- --all              all of them (about 140)
@@ -14,19 +16,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import type { Plugin } from 'rollup';
 import { RESULTS, UPSTREAM_PKG, get_impl } from '../harness/paths.ts';
-import { bundle, minify, production } from './prod/bundle.ts';
-// plain data modules, taken over from the size study of Svelte
-import features from './size/features.mjs';
-import realistic from './size/realistic.mjs';
-
-interface Scenario {
-	name: string;
-	files: Record<string, string>;
-	entry?: string;
-	compilerOptions?: Record<string, unknown>;
-}
+import { BUNDLERS, build, production, type Bundler } from './prod/bundle.ts';
+import { ENTRY, app, scenarios as all, type Scenario } from './size/app.ts';
 
 interface Size {
 	min: number;
@@ -42,58 +34,19 @@ const HEADLINE = [
 	'boundary-failed',
 	'realistic-app',
 	'realistic-app+transitions',
-	'realistic-app+hydrate'
+	'realistic-app+hydrate',
+	'kitchen-sink'
 ];
-
-const DEFAULT_ENTRY = `import { mount } from 'svelte'; import App from './App.svelte'; mount(App, { target: document.body });`;
 
 const impl = get_impl();
 const runtime = production(impl);
 
-const { compile, compileModule } = await import(
+const compiler = await import(
 	impl === 'lite' ? '../src/compiler/index.ts' : path.join(UPSTREAM_PKG, 'src/compiler/index.js')
 );
 
-/** The app's own files live here, as far as the bundler is concerned */
-const APP = '/__app__/';
-
-/** Compiles the files of a scenario and serves them to the bundler */
-function app(scenario: Scenario): Plugin {
-	const files = new Map<string, string>([[`${APP}entry.js`, scenario.entry ?? DEFAULT_ENTRY]]);
-
-	for (const [name, source] of Object.entries(scenario.files)) {
-		const options = { filename: name, generate: 'client', dev: false, ...scenario.compilerOptions };
-
-		if (name.endsWith('.svelte')) {
-			const compiled = compile(source, { discloseVersion: false, css: 'external', ...options });
-			files.set(APP + name, compiled.js.code);
-		} else {
-			files.set(APP + name, name.endsWith('.svelte.js') ? compileModule(source, options).js.code : source);
-		}
-	}
-
-	return {
-		name: 'svelte-lite:size',
-
-		resolveId(id, importer) {
-			if (id === `${APP}entry.js`) return id;
-
-			if (importer?.startsWith(APP) && id.startsWith('.')) {
-				return path.resolve(path.dirname(importer), id);
-			}
-
-			return null;
-		},
-
-		load(id) {
-			return files.get(id) ?? null;
-		}
-	};
-}
-
-async function measure(scenario: Scenario): Promise<Size> {
-	const { chunk } = await bundle(`${APP}entry.js`, [app(scenario), runtime]);
-	const code = await minify(chunk.code);
+async function measure(scenario: Scenario, bundler: Bundler): Promise<Size> {
+	const code = await build(bundler, ENTRY, [app(scenario, compiler), runtime]);
 
 	return {
 		min: Buffer.byteLength(code),
@@ -101,15 +54,15 @@ async function measure(scenario: Scenario): Promise<Size> {
 	};
 }
 
+type Sizes = Partial<Record<Bundler, Size>>;
+
 const args = process.argv.slice(2);
 const named = args.filter((arg) => !arg.startsWith('--'));
 const wanted = named.length > 0 ? named : args.includes('--all') ? null : HEADLINE;
-const scenarios = ([...features, ...realistic] as Scenario[]).filter(
-	(scenario) => scenario.name !== 'empty-entry' && (!wanted || wanted.includes(scenario.name))
-);
+const scenarios = all.filter((scenario) => !wanted || wanted.includes(scenario.name));
 
 const file = (which: string) => path.join(RESULTS, `size-${which}.json`);
-const read = (which: string): Record<string, Size> => {
+const read = (which: string): Record<string, Sizes> => {
 	try {
 		return JSON.parse(fs.readFileSync(file(which), 'utf8'));
 	} catch {
@@ -121,26 +74,38 @@ const results = read(impl);
 const reference = impl === 'lite' ? read('upstream') : {};
 const format = (n: number) => n.toLocaleString('en-US');
 const width = Math.max(...scenarios.map((scenario) => scenario.name.length));
+const bundlers = Object.keys(BUNDLERS) as Bundler[];
 
-console.log(`${'scenario'.padEnd(width)}  ${'min'.padStart(7)}  ${'gzip'.padStart(7)}${impl === 'lite' ? '  vs Svelte (gzip)' : ''}`);
+/** The columns of one bundler: minified, gzipped, and for svelte-lite what Svelte has and the change */
+const COLUMNS = impl === 'lite' ? ['min', 'gzip', 'Svelte', 'change'] : ['min', 'gzip'];
+const cells = (values: string[]) => values.map((value) => `  ${value.padStart(7)}`).join('');
+const group = cells(COLUMNS).length;
+
+console.log(' '.repeat(width) + bundlers.map((bundler) => `  ${BUNDLERS[bundler].padStart(group - 2)}`).join(''));
+console.log('scenario'.padEnd(width) + bundlers.map(() => cells(COLUMNS)).join(''));
 
 for (const scenario of scenarios) {
 	let line = scenario.name.padEnd(width);
+	const sizes: Sizes = (results[scenario.name] = {});
 
-	try {
-		const size = (results[scenario.name] = await measure(scenario));
-		const svelte = reference[scenario.name];
+	for (const bundler of bundlers) {
+		try {
+			const size = (sizes[bundler] = await measure(scenario, bundler));
+			const svelte = reference[scenario.name]?.[bundler];
+			const values = [format(size.min), format(size.gzip)];
 
-		line += `  ${format(size.min).padStart(7)}  ${format(size.gzip).padStart(7)}`;
+			if (impl === 'lite') {
+				const change = svelte && ((size.gzip - svelte.gzip) / svelte.gzip) * 100;
+				values.push(svelte ? format(svelte.gzip) : '', change ? `${change > 0 ? '+' : ''}${change.toFixed(1)}%` : '');
+			}
 
-		if (svelte) {
-			const change = ((size.gzip - svelte.gzip) / svelte.gzip) * 100;
-			line += `  ${format(svelte.gzip).padStart(7)}  ${change > 0 ? '+' : ''}${change.toFixed(1)}%`;
+			line += cells(values);
+		} catch (error) {
+			line += `  ${String((error as Error).message).split('\n')[0].slice(0, group - 2).padEnd(group - 2)}`;
 		}
-	} catch (error) {
-		delete results[scenario.name];
-		line += `  ${String((error as Error).message).split('\n')[0].slice(0, 90)}`;
 	}
+
+	if (Object.keys(sizes).length === 0) delete results[scenario.name];
 
 	console.log(line);
 }

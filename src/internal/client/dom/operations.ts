@@ -1,69 +1,43 @@
 import type { TemplateNode } from '../types.ts';
 import { DEV } from 'esm-env';
 import { NAMESPACE_HTML } from '../../../constants.ts';
-import { define_property, get_descriptor, is_extensible } from '../../shared/utils.ts';
-import {
-	ATTRIBUTES_CACHE,
-	CLASS_CACHE,
-	STYLE_CACHE,
-	TEXT_CACHE,
-	TEXT_NODE
-} from '../constants.ts';
+import { define_property } from '../../shared/utils.ts';
+import { TEXT_NODE } from '../constants.ts';
 import { init_array_prototype_warnings } from '../dev/equality.ts';
 import * as e from '../errors.ts';
-import { hydrate_node, hydrating, reset, set_hydrate_node } from './hydration.ts';
+import { hydrate_node, reset, set_hydrate_node } from './hydration.ts';
+import { hydrating } from '../flags.ts';
 
 // export these for reference in the compiled code, making global name deduplication unnecessary
-export var $window: Window;
+// (Through `globalThis`, as this module is also loaded where there is no window. And as calls
+// that are marked as pure: oxc keeps a property that is read from a global, used or not)
+export var $window = /* @__PURE__ */ (() => globalThis.window)();
 
-export var $document: Document;
+export var $document = /* @__PURE__ */ (() => globalThis.document)();
 
 /** Only set in dev mode */
 export var is_firefox: boolean;
 
-// If a bundler removed the side-effect import that initializes these, say so in dev mode
-var first_child_getter: (this: Node) => Node | null = DEV
-	? e.invalid_bundler_config
-	: (undefined as any);
-var next_sibling_getter: (this: Node) => Node | null = DEV
-	? e.invalid_bundler_config
-	: (undefined as any);
+/** Whether `init_operations` has run. Only dev mode has something for it to do */
+var initialized = false;
 
 /**
- * Initialize these lazily to avoid issues when using the runtime in a server context
- * where these globals are not available while avoiding a separate server entry point
+ * What a compiled component runs before anything else, by importing
+ * `svelte/internal/init-operations`.
+ *
+ * In Svelte this takes the getters of `firstChild` and `nextSibling` from `Node.prototype`, to
+ * call them on each node, and sets the fields that the runtime caches values in on the
+ * prototypes of elements and text nodes, so that reading one that is not set yet is faster. Here
+ * the two properties are read from the node, and a field that is not set is `undefined` without
+ * that. So a production build has nothing to initialize, and does not carry any of it.
  */
 export function init_operations(): void {
-	if ($window !== undefined) {
-		return;
-	}
+	if (DEV && !initialized) {
+		initialized = true;
 
-	$window = window;
-	$document = document;
-
-	var element_prototype: any = Element.prototype;
-	var node_prototype = Node.prototype;
-	var text_prototype: any = Text.prototype;
-
-	first_child_getter = get_descriptor(node_prototype, 'firstChild')!.get!;
-	next_sibling_getter = get_descriptor(node_prototype, 'nextSibling')!.get!;
-
-	if (is_extensible(element_prototype)) {
-		// the following assignments improve perf of lookups on DOM nodes
-		element_prototype[CLASS_CACHE] = undefined;
-		element_prototype[ATTRIBUTES_CACHE] = null;
-		element_prototype[STYLE_CACHE] = undefined;
-		element_prototype.__e = undefined;
-	}
-
-	if (is_extensible(text_prototype)) {
-		text_prototype[TEXT_CACHE] = undefined;
-	}
-
-	if (DEV) {
 		is_firefox = /Firefox/.test(navigator.userAgent);
 
-		define_property(element_prototype, '__svelte_meta', {
+		define_property(Element.prototype, '__svelte_meta', {
 			value: null,
 			enumerable: false,
 			writable: true,
@@ -84,12 +58,17 @@ export function create_text(value: string = ''): Text {
 
 /*@__NO_SIDE_EFFECTS__*/
 export function get_first_child(node: Node): TemplateNode | null {
-	return first_child_getter.call(node) as TemplateNode | null;
+	// If a bundler removed the side-effect import that initializes dev mode, say so
+	if (DEV && !initialized) e.invalid_bundler_config();
+
+	return node.firstChild as TemplateNode | null;
 }
 
 /*@__NO_SIDE_EFFECTS__*/
 export function get_next_sibling(node: Node): TemplateNode | null {
-	return next_sibling_getter.call(node) as TemplateNode | null;
+	if (DEV && !initialized) e.invalid_bundler_config();
+
+	return node.nextSibling as TemplateNode | null;
 }
 
 /**

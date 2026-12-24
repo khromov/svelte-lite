@@ -8,8 +8,9 @@ import { active_effect, get } from '../runtime.ts';
 import * as e from '../errors.ts';
 import { DESTROYED, LEGACY_PROPS, STATE_SYMBOL } from '../constants.ts';
 import { proxy } from '../proxy.ts';
-import { capture_store_binding, has_stores } from './store.ts';
+import { capture_store_binding } from './store.ts';
 import { unsupported } from '../../../unsupported.ts';
+import { has_stores } from '../flags.ts';
 
 export function update_prop(fn: (value?: number) => number, d: 1 | -1 = 1): number {
 	const value = fn();

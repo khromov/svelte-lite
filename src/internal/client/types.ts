@@ -78,7 +78,7 @@ export interface TransitionManager {
 	/** Called inside `resume_effect` */
 	in: () => void;
 	/** Called inside `pause_effect` */
-	out: (callback?: () => void) => void;
+	out: (callback: () => void) => void;
 	/** Called inside `destroy_effect` */
 	stop: () => void;
 }

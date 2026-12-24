@@ -1,11 +1,12 @@
 import type { Effect, Source, TemplateNode } from '../types.ts';
 import { FILENAME, HMR } from '../../../constants.ts';
 import { EFFECT_TRANSPARENT, HMR_ANCHOR } from '../constants.ts';
-import { hydrate_node, hydrating } from '../dom/hydration.ts';
+import { hydrate_node } from '../dom/hydration.ts';
 import { block, branch, destroy_effect } from '../reactivity/effects.ts';
 import { set, source } from '../reactivity/sources.ts';
 import { set_should_intro } from '../render.ts';
 import { active_effect, get } from '../runtime.ts';
+import { hydrating } from '../flags.ts';
 
 /** A component as `hmr` returns it, which is what the `accept` handler in compiled output works with */
 type Wrapped<T = Function> = T & {
@@ -68,7 +69,7 @@ export function hmr<Component extends (anchor: Comment, props: any) => any>(fn: 
 					ae.nodes.start = inner_nodes.start;
 					ae.nodes.end = inner_nodes.end;
 				} else {
-					ae.nodes = { start: inner_nodes.start, end: inner_nodes.end, a: null, t: null };
+					ae.nodes = { start: inner_nodes.start, end: inner_nodes.end };
 				}
 			}
 		}, EFFECT_TRANSPARENT);

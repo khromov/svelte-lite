@@ -4,8 +4,8 @@ import { is_selected, listen_to_event_and_reset_event } from './shared.ts';
 import * as e from '../../../errors.ts';
 import { is } from '../../../proxy.ts';
 import { queue_micro_task } from '../../task.ts';
-import { hydrating } from '../../hydration.ts';
 import { untrack } from '../../../runtime.ts';
+import { hydrating } from '../../../flags.ts';
 
 /** `__value` is where compiled code and attribute spreading keep the `value` of an input, as it was given */
 type Input = HTMLInputElement & { __value?: unknown };
@@ -18,14 +18,17 @@ export function bind_value(
 	/** Whether an `input` event is being handled, and the effect below has not run since */
 	var is_typing = false;
 
+	/** What the binding is given for a value of the input: a number, or `null`, if that is its type */
+	var parse = (value: string) =>
+		input.type === 'number' || input.type === 'range' ? (value === '' ? null : +value) : value;
+
 	listen_to_event_and_reset_event(input, 'input', async (is_reset) => {
 		if (DEV && input.type === 'checkbox') {
 			// TODO should this happen in prod too?
 			e.bind_invalid_checkbox_value();
 		}
 
-		var value: any = is_reset ? input.defaultValue : input.value;
-		value = is_numberlike_input(input) ? to_number(value) : value;
+		var value: any = parse(is_reset ? input.defaultValue : input.value);
 		is_typing = true;
 
 		try {
@@ -69,7 +72,7 @@ export function bind_value(
 		// TODO Svelte 6: remove input.value check and set to empty string?
 		(untrack(get) == null && input.value)
 	) {
-		set(is_numberlike_input(input) ? to_number(input.value) : input.value);
+		set(parse(input.value));
 	}
 
 	render_effect(() => {
@@ -88,27 +91,21 @@ export function bind_value(
 			if (input === document.activeElement) return;
 		}
 
-		if (is_numberlike_input(input) && value === to_number(input.value)) {
+		if (
 			// handles 0 vs 00 case (see https://github.com/sveltejs/svelte/issues/9959)
-			return;
-		}
-
-		if (input.type === 'date' && !value && !input.value) {
+			value !== parse(input.value) &&
+			// don't set the value of the input if it's the same to allow
+			// minlength to work properly
+			value !== input.value &&
 			// Handles the case where a temporarily invalid date is set (while typing, for example with a leading 0 for the day)
 			// and prevents this state from clearing the other parts of the date input (see https://github.com/sveltejs/svelte/issues/7897)
-			return;
-		}
-
-		// don't set the value of the input if it's the same to allow
-		// minlength to work properly
-		if (value !== input.value) {
+			!(input.type === 'date' && !value && !input.value)
+		) {
 			// the value is coerced on assignment
 			input.value = (value ?? '') as string;
 		}
 	});
 }
-
-const pending = new Set<HTMLInputElement[]>();
 
 export function bind_group(
 	inputs: HTMLInputElement[],
@@ -171,30 +168,17 @@ export function bind_group(
 		}
 	});
 
-	if (!pending.has(binding_group)) {
-		pending.add(binding_group);
-
+	// (the effect above has run by now, so this is known)
+	if (hydration_mismatch) {
+		// when the other inputs of the group are there
 		queue_micro_task(() => {
-			// necessary to maintain binding group order in all insertion scenarios
-			binding_group.sort((a, b) => (a.compareDocumentPosition(b) === 4 ? -1 : 1));
-			pending.delete(binding_group);
+			set(
+				is_checkbox
+					? get_binding_group_value(binding_group, undefined, input.checked)
+					: binding_group.find((input) => input.checked)?.__value
+			);
 		});
 	}
-
-	queue_micro_task(() => {
-		if (hydration_mismatch) {
-			var value;
-
-			if (is_checkbox) {
-				value = get_binding_group_value(binding_group, value, input.checked);
-			} else {
-				var hydration_input = binding_group.find((input) => input.checked);
-				value = hydration_input?.__value;
-			}
-
-			set(value);
-		}
-	});
 }
 
 export function bind_checked(
@@ -222,29 +206,24 @@ export function bind_checked(
 	});
 }
 
-function get_binding_group_value<V>(group: Input[], __value: V, checked: boolean): V[] {
-	var value = new Set<V>();
-
-	for (var i = 0; i < group.length; i += 1) {
-		if (group[i].checked) {
-			value.add(group[i].__value as V);
-		}
-	}
+/**
+ * The values of the inputs that are checked, in the order of the document. Svelte sorts the group
+ * itself, a tick after an input was added to it, as one that is added later can come before
+ * others. Here the inputs are put in order when their values are read
+ */
+function get_binding_group_value(group: Input[], __value: unknown, checked: boolean): unknown[] {
+	var value = new Set(
+		group
+			.filter((input) => input.checked)
+			.sort((a, b) => (a.compareDocumentPosition(b) === 4 ? -1 : 1))
+			.map((input) => input.__value)
+	);
 
 	if (!checked) {
 		value.delete(__value);
 	}
 
-	return Array.from(value);
-}
-
-function is_numberlike_input(input: HTMLInputElement): boolean {
-	var type = input.type;
-	return type === 'number' || type === 'range';
-}
-
-function to_number(value: string): number | null {
-	return value === '' ? null : +value;
+	return [...value];
 }
 
 export function bind_files(
