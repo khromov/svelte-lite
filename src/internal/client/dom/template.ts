@@ -28,7 +28,7 @@ const SCRIPT_TAG = IS_XHTML ? 'script' : 'SCRIPT';
 export function assign_nodes(start: TemplateNode, end: TemplateNode | null): void {
 	var effect = active_effect as Effect;
 	if (effect.nodes === null) {
-		effect.nodes = { start, end, a: null, t: null };
+		effect.nodes = { start, end };
 	}
 }
 

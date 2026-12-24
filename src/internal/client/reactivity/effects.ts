@@ -153,9 +153,9 @@ function create_effect(type: number, fn: null | (() => void | (() => void))): Ef
 			(e.f & EFFECT_PRESERVED) === 0
 		) {
 			e = e.first;
-			if ((type & BLOCK_EFFECT) !== 0 && (type & EFFECT_TRANSPARENT) !== 0 && e !== null) {
-				e.f |= EFFECT_TRANSPARENT;
-			}
+			// The effect was pruned, and what it has of transparency goes to its child. (Svelte
+			// also asks whether this is a block. Nothing else is created as transparent)
+			if (e !== null) e.f |= type & EFFECT_TRANSPARENT;
 		}
 	}
 
@@ -456,9 +456,9 @@ export function destroy_effect(effect: Effect, remove_dom = true): void {
 	remove_reactions(effect, 0);
 
 	if (has_transitions) {
-		var transitions = effect.nodes && effect.nodes.t;
+		var transitions = effect.nodes?.t;
 
-		if (transitions !== null) {
+		if (transitions) {
 			for (const transition of transitions) {
 				transition.stop();
 			}
@@ -571,9 +571,9 @@ function pause_children(effect: Effect, transitions: TransitionManager[], local:
 	if ((effect.f & INERT) !== 0) return;
 	effect.f ^= INERT;
 
-	var t = effect.nodes && effect.nodes.t;
+	var t = effect.nodes?.t;
 
-	if (t !== null) {
+	if (t) {
 		for (const transition of t) {
 			if (transition.is_global || local) {
 				transitions.push(transition);
@@ -650,9 +650,9 @@ function resume_children(effect: Effect, local: boolean): void {
 		child = sibling;
 	}
 
-	var t = effect.nodes && effect.nodes.t;
+	var t = effect.nodes?.t;
 
-	if (t !== null) {
+	if (t) {
 		for (const transition of t) {
 			if (transition.is_global || local) {
 				transition.in();

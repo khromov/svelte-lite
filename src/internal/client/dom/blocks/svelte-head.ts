@@ -61,7 +61,7 @@ export function head(hash: string, render_fn: (anchor: Node) => void): void {
 
 			if (!hydrating) {
 				if (e.nodes === null) {
-					e.nodes = { start: anchor, end: anchor, a: null, t: null };
+					e.nodes = { start: anchor, end: anchor };
 				} else {
 					e.nodes.end = anchor;
 				}

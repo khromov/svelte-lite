@@ -71,10 +71,10 @@ export interface Derived<V = unknown> extends Value<V>, Reaction {
 export interface EffectNodes {
 	start: TemplateNode;
 	end: TemplateNode | null;
-	/** $.animation */
-	a: AnimationManager | null;
-	/** $.transition */
-	t: TransitionManager[] | null;
+	/** $.animation. (Not there until the element has one, and so not in an app without `animate:`) */
+	a?: AnimationManager;
+	/** $.transition. (Not there until an element has one, as `a`) */
+	t?: TransitionManager[];
 }
 
 /**
@@ -83,11 +83,12 @@ export interface EffectNodes {
 export interface Boundary {
 	/**
 	 * Hands the boundary an error from inside it, which it throws if it has nothing to handle it with.
-	 * Missing on what `mount` puts at the root of an app, which only carries `transform_error`
+	 * Not looked for on what `mount` puts at the root of an app, which is its options, for their
+	 * `transformError`: that effect is not a `BOUNDARY_EFFECT`
 	 */
 	error?: (error: unknown) => void;
 	/** The `transformError` option of `mount` and `hydrate`, which applies to every boundary of the app */
-	transform_error?: (error: unknown) => unknown;
+	transformError?: (error: unknown) => unknown;
 }
 
 export interface Effect extends Reaction {

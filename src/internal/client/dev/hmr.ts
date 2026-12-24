@@ -69,7 +69,7 @@ export function hmr<Component extends (anchor: Comment, props: any) => any>(fn: 
 					ae.nodes.start = inner_nodes.start;
 					ae.nodes.end = inner_nodes.end;
 				} else {
-					ae.nodes = { start: inner_nodes.start, end: inner_nodes.end, a: null, t: null };
+					ae.nodes = { start: inner_nodes.start, end: inner_nodes.end };
 				}
 			}
 		}, EFFECT_TRANSPARENT);

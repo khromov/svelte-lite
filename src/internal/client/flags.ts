@@ -51,7 +51,7 @@ export function set_has_deriveds(): void {
  * Whether an element with a `transition:`, `in:` or `out:` directive has been created. Nothing but
  * `transition` sets this, before it gives an effect its first transition, so that a bundler can
  * tell that an app without those directives never has a transition to play, to stop or to wait
- * for. Until it is set, `nodes.t` is `null` on every effect. (`animate:` has a flag of its own)
+ * for. Until it is set, no effect has a `nodes.t`. (`animate:` has a flag of its own)
  */
 export let has_transitions = false;
 
@@ -63,7 +63,7 @@ export function set_has_transitions(): void {
  * Whether an element with an `animate:` directive has been created. Nothing but `animation` sets
  * this, before it gives an item its animation, so that a bundler can tell that an app without the
  * directive never has an item to animate, whatever the flags of its each blocks. Until it is set,
- * `nodes.a` is `null` on every effect. (It is not `has_transitions`: an app with one of the two
+ * no effect has a `nodes.a`. (It is not `has_transitions`: an app with one of the two
  * does not pay for the other)
  */
 export let has_animations = false;

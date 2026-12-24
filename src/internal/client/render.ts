@@ -157,18 +157,20 @@ export function hydrate<
 
 function _mount<Exports extends Record<string, any>>(
 	Component: ComponentType<SvelteComponent<any>> | Component<any, any, any>,
-	{ target, anchor, props = {}, context, intro = true, transformError }: Options
+	options: Options
 ): Exports {
+	var { target, anchor, props = {}, context, intro = true } = options;
+
 	// will be defined because the render effect runs synchronously
 	var component = undefined as unknown as Exports;
 
 	var root = component_root(() => {
 		var anchor_node = anchor ?? target.appendChild(create_text());
 
-		if (transformError) {
-			// a `<svelte:boundary>` takes this from the effect it is created in (see `boundary`)
-			(active_effect as Effect).b = { transform_error: transformError };
-		}
+		// A `<svelte:boundary>` takes `transformError` from the effect it is created in (see
+		// `boundary`). The options are what it finds here, whether they have one or not, so that
+		// an app without boundaries carries no more for this than the assignment
+		(active_effect as Effect).b = options;
 
 		// Svelte has a transparent block between the root and this branch, which is why the elements
 		// at the top of a component play their transitions when it is mounted and unmounted. Here
