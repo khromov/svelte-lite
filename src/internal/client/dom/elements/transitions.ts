@@ -10,7 +10,7 @@ import type {
 import { noop, is_function } from '../../../shared/utils.ts';
 import { effect } from '../../reactivity/effects.ts';
 import { active_effect, untrack } from '../../runtime.ts';
-import { loop } from '../../loop.ts';
+import { raf } from '../../timing.ts';
 import { should_intro } from '../../render.ts';
 import { TRANSITION_GLOBAL, TRANSITION_IN, TRANSITION_OUT } from '../../../../constants.ts';
 import { BLOCK_EFFECT, REACTION_RAN, EFFECT_TRANSPARENT, ROOT_EFFECT } from '../../constants.ts';
@@ -30,38 +30,27 @@ function dispatch_event(
 	});
 }
 
-/**
- * Converts a property to the camel-case format expected by Element.animate(), KeyframeEffect(), and KeyframeEffect.setKeyframes().
- */
-function css_property_to_camelcase(style: string): string {
-	// in compliance with spec
-	if (style === 'float') return 'cssFloat';
-	if (style === 'offset') return 'cssOffset';
-
-	// do not rename custom @properties
-	if (style.startsWith('--')) return style;
-
-	const parts = style.split('-');
-	if (parts.length === 1) return parts[0];
-	return (
-		parts[0] +
-		parts
-			.slice(1)
-			.map((word) => word[0].toUpperCase() + word.slice(1))
-			.join('')
-	);
-}
-
+/** Makes a keyframe for `Element.animate()`, which takes properties in camel case, of the CSS of a transition */
 function css_to_keyframe(css: string): Keyframe {
 	const keyframe: Keyframe = {};
-	const parts = css.split(';');
-	for (const part of parts) {
-		const [property, value] = part.split(':');
-		if (!property || value === undefined) break;
 
-		const formatted_property = css_property_to_camelcase(property.trim());
-		keyframe[formatted_property] = value.trim();
+	for (const part of css.split(';')) {
+		const [name, value] = part.split(':');
+		if (!name || value === undefined) break;
+
+		const property = name.trim();
+
+		keyframe[
+			// do not rename custom @properties
+			property.startsWith('--')
+				? property
+				: property
+						// in compliance with spec
+						.replace(/^(float|offset)$/, 'css-$1')
+						.replace(/-(.)/g, (_, letter) => letter.toUpperCase())
+		] = value.trim();
 	}
+
 	return keyframe;
 }
 
@@ -127,7 +116,7 @@ export function animation<P>(
 					options,
 					undefined,
 					1,
-					() => {},
+					noop,
 					() => {
 						animation?.abort();
 						animation = undefined;
@@ -217,12 +206,9 @@ export function transition<P>(
 
 	var is_intro = (flags & TRANSITION_IN) !== 0;
 	var is_outro = (flags & TRANSITION_OUT) !== 0;
-	var is_both = is_intro && is_outro;
 	var is_global = (flags & TRANSITION_GLOBAL) !== 0;
 
 	var intro_pending = is_intro && should_intro;
-
-	var direction: 'in' | 'out' | 'both' = is_both ? 'both' : is_intro ? 'in' : 'out';
 
 	var current_options: AnimationOptions | undefined;
 
@@ -245,7 +231,7 @@ export function transition<P>(
 			// new ones. This ensures that reversible transitions reverse smoothly, rather than
 			// jumping to a new spot because (for example) a different `duration` was used
 			return (current_options ??= get_fn()(element, get_params?.() ?? ({} as P), {
-				direction
+				direction: is_intro ? (is_outro ? 'both' : 'in') : 'out'
 			}));
 		});
 	}
@@ -258,7 +244,7 @@ export function transition<P>(
 
 			if (!is_intro) {
 				outro?.abort();
-				outro?.reset?.();
+				outro?.reset();
 				return;
 			}
 
@@ -289,7 +275,7 @@ export function transition<P>(
 		},
 		out(fn) {
 			if (!is_outro) {
-				fn?.();
+				fn();
 				current_options = undefined;
 				return;
 			}
@@ -306,7 +292,7 @@ export function transition<P>(
 				},
 				() => {
 					dispatch_event(element, 'outroend');
-					fn?.();
+					fn();
 				}
 			);
 		},
@@ -364,152 +350,128 @@ function animate(
 	var is_intro = t2 === 1;
 	var aborted = false;
 
-	if (is_function(options)) {
-		// In the case of a deferred transition (such as `crossfade`), `option` will be
-		// a function rather than an `AnimationConfig`. We need to call this function
-		// once the DOM has been updated...
-		var a: Animation;
-
-		queue_micro_task(() => {
-			if (aborted) return;
-			var o = options({ direction: is_intro ? 'in' : 'out' });
-			a = animate(element, o, counterpart, t2, on_begin, on_finish);
-		});
-
-		// ...but we want to do so without using `async`/`await` everywhere, so
-		// we return a facade that allows everything to remain synchronous
-		return {
-			abort: () => {
-				aborted = true;
-				a?.abort();
-			},
-			deactivate: () => a?.deactivate(),
-			reset: () => a?.reset(),
-			t: () => a?.t() ?? 1 - t2
-		};
-	}
-
-	counterpart?.deactivate();
-
-	const {
-		delay = 0,
-		duration = 0,
-		css,
-		tick,
-		easing = linear
-	}: Exclude<AnimationOptions, Function> = options ?? {};
-
-	var animation: globalThis.Animation;
+	var animation: globalThis.Animation | undefined;
+	var tick: AnimationConfig['tick'];
 
 	var get_t = () => 1 - t2;
 
-	function finish() {
-		get_t = () => t2;
-		tick?.(t2, 1 - t2);
-		on_finish();
+	function play(keyframes: Keyframe[], duration: number, on_done: () => void): void {
+		// fill forwards to prevent the element from rendering without styles applied
+		// see https://github.com/sveltejs/svelte/issues/14732
+		animation = element.animate(keyframes, { duration, fill: 'forwards' });
+		animation.onfinish = on_done;
 	}
 
-	function start() {
-		on_begin();
+	function run(config: AnimationConfig | undefined): void {
+		counterpart?.deactivate();
 
-		// for bidirectional transitions, we start from the current position,
-		// rather than doing a full intro/outro
-		var t1 = counterpart?.t() ?? 1 - t2;
-		counterpart?.abort();
+		const { delay = 0, duration = 0, css, easing = linear } = config ?? ({} as AnimationConfig);
+		tick = config?.tick;
 
-		var delta = t2 - t1;
-		var d = (duration as number) * Math.abs(delta);
+		function finish() {
+			get_t = () => t2;
+			tick?.(t2, 1 - t2);
+			on_finish();
+		}
 
-		// Treat NaN (e.g. from a zero-size FLIP rect) like a zero-duration animation.
-		if (!d) {
-			if (css && !is_intro) {
-				var keyframe = css_to_keyframe(css(t2, 1 - t2));
-				animation = element.animate([keyframe, keyframe], { duration: 0, fill: 'forwards' });
+		function start() {
+			on_begin();
+
+			// for bidirectional transitions, we start from the current position,
+			// rather than doing a full intro/outro
+			var t1 = counterpart?.t() ?? 1 - t2;
+			counterpart?.abort();
+
+			var delta = t2 - t1;
+			var d = (duration as number) * Math.abs(delta);
+
+			// Treat NaN (e.g. from a zero-size FLIP rect) like a zero-duration animation.
+			if (!d) {
+				if (css && !is_intro) {
+					var keyframe = css_to_keyframe(css(t2, 1 - t2));
+					play([keyframe, keyframe], 0, noop);
+				}
+
+				finish();
+				return;
 			}
-
-			finish();
-			return;
-		}
-
-		var keyframes: Keyframe[] = [];
-
-		/**
-		 * Whether or not the CSS includes `overflow: hidden`, in which case we need to
-		 * add it as an inline style to work around a Safari <18 bug
-		 * TODO 6.0 remove this, if possible
-		 */
-		var needs_overflow_hidden = false;
-
-		if (css) {
-			var n = Math.ceil(d / (1000 / 60)); // `n` must be an integer, or we risk missing the `t2` value
-
-			for (var i = 0; i <= n; i += 1) {
-				var t = t1 + delta * easing(i / n);
-				var styles = css_to_keyframe(css(t, 1 - t));
-				keyframes.push(styles);
-
-				needs_overflow_hidden ||= styles.overflow === 'hidden';
-			}
-		}
-
-		if (needs_overflow_hidden) {
-			(element as HTMLElement).style.overflow = 'hidden';
-		}
-
-		get_t = () => t1 + delta * easing((animation.currentTime as number) / d);
-
-		if (tick) {
-			loop(() => {
-				if (animation.playState !== 'running') return false;
-
-				var t = get_t();
-				tick(t, 1 - t);
-
-				return true;
-			});
-		}
-
-		animation = element.animate(keyframes, { duration: d, fill: 'forwards' });
-		animation.onfinish = finish;
-	}
-
-	if (!duration && !delay) {
-		start();
-	} else {
-		// wait a microtask before applying the initial styles and creating the dummy animation,
-		// so that transitions created in the same batch (e.g. on nested elements) all measure
-		// the DOM first (#18421). this still happens before the next paint, so the element
-		// won't be rendered without styles applied (#14732)
-		queue_micro_task(() => {
-			if (aborted) return;
 
 			var keyframes: Keyframe[] = [];
 
-			if (is_intro && counterpart === undefined) {
-				if (tick) {
-					tick(0, 1); // TODO put in nested effect, to avoid interleaved reads/writes?
-				}
+			if (css) {
+				var n = Math.ceil(d / (1000 / 60)); // `n` must be an integer, or we risk missing the `t2` value
 
-				if (css) {
-					var styles = css_to_keyframe(css(0, 1));
-					keyframes.push(styles, styles);
+				for (var i = 0; i <= n; i += 1) {
+					var t = t1 + delta * easing(i / n);
+					var styles = css_to_keyframe(css(t, 1 - t));
+					keyframes.push(styles);
+
+					// The CSS includes `overflow: hidden`, in which case we need to
+					// add it as an inline style to work around a Safari <18 bug
+					// TODO 6.0 remove this, if possible
+					if (styles.overflow === 'hidden') (element as HTMLElement).style.overflow = 'hidden';
 				}
 			}
 
-			// create a dummy animation that lasts as long as the delay (but with whatever devtools
-			// multiplier is in effect). in the common case that it is `0`, we keep it anyway so that
-			// the CSS keyframes aren't created until the DOM is updated
-			//
-			// fill forwards to prevent the element from rendering without styles applied
-			// see https://github.com/sveltejs/svelte/issues/14732
-			animation = element.animate(keyframes, { duration: delay, fill: 'forwards' });
+			play(keyframes, d, finish);
 
-			animation.onfinish = () => {
-				// remove dummy animation from the stack to prevent conflict with main animation
-				animation.cancel();
-				start();
-			};
+			get_t = () => t1 + delta * easing((animation!.currentTime as number) / d);
+
+			if (tick) {
+				var frame = () => {
+					if (animation!.playState === 'running') {
+						var t = get_t();
+						tick!(t, 1 - t);
+						raf.tick(frame);
+					}
+				};
+
+				raf.tick(frame);
+			}
+		}
+
+		if (!duration && !delay) {
+			start();
+		} else {
+			// wait a microtask before applying the initial styles and creating the dummy animation,
+			// so that transitions created in the same batch (e.g. on nested elements) all measure
+			// the DOM first (#18421). this still happens before the next paint, so the element
+			// won't be rendered without styles applied (#14732)
+			queue_micro_task(() => {
+				if (aborted) return;
+
+				var keyframes: Keyframe[] = [];
+
+				if (is_intro && counterpart === undefined) {
+					tick?.(0, 1); // TODO put in nested effect, to avoid interleaved reads/writes?
+
+					if (css) {
+						var styles = css_to_keyframe(css(0, 1));
+						keyframes.push(styles, styles);
+					}
+				}
+
+				// create a dummy animation that lasts as long as the delay (but with whatever devtools
+				// multiplier is in effect). in the common case that it is `0`, we keep it anyway so that
+				// the CSS keyframes aren't created until the DOM is updated
+				play(keyframes, delay as number, () => {
+					// remove dummy animation from the stack to prevent conflict with main animation
+					animation!.cancel();
+					start();
+				});
+			});
+		}
+	}
+
+	if (is_function(options)) {
+		// In the case of a deferred transition (such as `crossfade`), `option` will be
+		// a function rather than an `AnimationConfig`. We need to call this function
+		// once the DOM has been updated
+		queue_micro_task(() => {
+			if (!aborted) run(options({ direction: is_intro ? 'in' : 'out' }));
 		});
+	} else {
+		run(options);
 	}
 
 	return {
