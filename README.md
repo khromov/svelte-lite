@@ -150,7 +150,8 @@ Compared with Svelte 5.63.0:
 | `{let ...}`, `{const ...}`, `{@const}`, `{@debug}` | ✅ | |
 | `{@attach}` | ✅ | |
 | `transition:`, `in:`, `out:`, `animate:` | ✅ | |
-| `class={...}` with objects and arrays, `class:`, `style:` | ✅ | |
+| `class={...}` with objects and arrays, `class:` | ✅ | |
+| `style:` | ⚠️ | One case, where the `style` attribute sets the same property twice |
 | `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus |
 | `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
 | `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
@@ -368,6 +369,13 @@ no special treatment there. Elements without a spread are not affected by any of
 - `use:action={param}` calls the action's `update` when the expression gives a different
   value, not when the parameter is mutated in place.
 
+**Styles**
+
+- An element whose `style` attribute sets a property by its own name and after that through a
+  shorthand (`style="margin-top: 5px; margin: 2em"`), and that has a `style:` directive for that
+  property without a value (`style:margin-top={null}`), starts without the property. In Svelte
+  it has what the shorthand sets, until the directive has had a value.
+
 **Forms**
 
 - A `<form>` cannot have a control whose `name` or `id` is `firstChild` or `nextSibling`. The
@@ -463,7 +471,7 @@ If `vitest.config.js` changed upstream, a warning says so until the change is ca
 | `compat/` | Shims for the Svelte internals that tests import |
 | `scope.json` | The features left out, and the tests that fail because of them |
 | `harness/` | Import resolution, the scoreboard, the list of removed API with the stand-ins the suite's drivers get for it, and their tests |
-| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
+| `tests/` | Regression tests: bugs of the runtime that Svelte's suite has no test for, in jsdom or in the headless browser. `SVELTE_IMPL=upstream npm run test:unit tests` runs them against Svelte |
 | `realworld/` | Four SvelteKit sites that `npm run test:unit` builds and uses in a browser, and what svelte-lite saves on their pages, see its [README](realworld/README.md) |
 | `scripts/` | Setup, test runner, type tests, and the tools for updating Svelte |
 | `vendor/svelte/` | The pinned Svelte checkout (submodule) |

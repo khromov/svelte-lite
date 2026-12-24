@@ -177,7 +177,9 @@ is decided by what a bundler can prove unused, so:
   a case in `tests/regressions.test.ts`, and do not change the site. Two runs at the same time get in
   each other's way, also in different checkouts, as the ports are fixed. `measure.ts` is one too.
 - A bug that Svelte's suite has no test for gets a case in `tests/regressions.test.ts`. It has to
-  pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
+  pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour. The cases
+  run in jsdom. One with `browser: true` runs in the headless browser instead (`TEST_BROWSER`
+  picks the engine): for what jsdom does not do as a browser does, such as parsing styles.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
   tree-shaking. After touching a flag or anything behind `DEV`, run `npm run test:prod` too, and
   `npm run test:prod -- --rolldown`: Vite 8 does not fold and drop the same code as rollup.

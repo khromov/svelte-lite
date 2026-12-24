@@ -1,13 +1,15 @@
 /**
  * Bugs of the client runtime that Svelte's suite does not have a test for. Each case is a
- * component that is compiled and bundled for production, like an app, and then runs in jsdom.
+ * component that is compiled and bundled for production, like an app, and then runs in jsdom,
+ * or in a browser if it is about something that jsdom does not do the way browsers do.
  * What it logs is compared with what Svelte logs: `SVELTE_IMPL=upstream npm run test:unit tests` runs
  * the same cases against Svelte itself, and has to pass as well.
  */
-import { beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { UPSTREAM_PKG, get_impl } from '../harness/paths.ts';
+import { chromium, type Browser } from '../harness/playwright.ts';
 import { bundle, production } from '../scripts/prod/bundle.ts';
 
 const impl = get_impl();
@@ -22,6 +24,11 @@ interface Case {
 	/** Elements to click, each followed by a flush, and `await` to wait for a tick */
 	steps: string[];
 	logs: unknown[];
+	/**
+	 * Run in the headless browser that the browser suite uses (the engine in `TEST_BROWSER`, or
+	 * else Chromium), not in jsdom
+	 */
+	browser?: true;
 }
 
 const cases: Record<string, Case> = {
@@ -529,6 +536,36 @@ const cases: Record<string, Case> = {
 		},
 		steps: ['button'],
 		logs: ['effect', 1, 0, 'effect', 2, 0, 'effect', 3, 0, 'cleanup', 1, 'cleanup', 2, 'cleanup', 3]
+	},
+
+	// (jsdom does not take `margin-top` out of `margin: 1em` when the property is removed, which is
+	// what a browser does, and does not let `!important` win)
+	'a `style:` directive takes out the declaration of its property in the attribute, and no more': {
+		browser: true,
+		files: {
+			'App.svelte': `
+				<script>
+					let top = $state(null);
+					const read = (id) => document.getElementById(id).style;
+				</script>
+				<button onclick={() => (top = top ? null : '2px')}>toggle</button>
+				<i onclick={() => console.log(
+					read('a').marginTop, read('a').marginLeft,
+					read('b').marginTop,
+					read('c').marginTop, read('c').marginBottom, read('c').color,
+					read('d').marginTop
+				)}>read</i>
+				<p id="a" style="margin: 1em" style:margin-top={top}></p>
+				<p id="b" style="margin: 1em !important" style:margin-top={top}></p>
+				<p id="c" style="COLOR: green; margin: 1em" style:color={top && 'red'} style:margin-top="4px" style:margin-bottom={top}></p>
+				<p id="d" style="margin: 1em !important" style:margin-top="4px" style:color={top && 'red'}></p>`
+		},
+		steps: ['i', 'button', 'i', 'button', 'i'],
+		logs: [
+			...['1em', '1em', '1em', '4px', '1em', '', '1em'],
+			...['2px', '1em', '2px', '4px', '2px', 'red', '1em'],
+			...['', '1em', '', '4px', '', '', '1em']
+		]
 	}
 };
 
@@ -574,8 +611,40 @@ beforeAll(async () => {
 	code = `(() => {${chunk.code}})()`;
 });
 
-test.each(names)('%s', async (name) => {
-	const { steps, logs: expected } = cases[name];
+/** Mounts a case and goes through its steps. Runs in the page, so it can only use what it is given */
+async function run({ index, steps }: { index: number; steps: string[] }) {
+	const { flushSync, mount, tick, apps } = (window as any).__app;
+
+	mount(apps[index], { target: document.body });
+	flushSync();
+
+	for (const step of steps) {
+		if (step === 'await') await tick();
+		else flushSync(() => document.querySelector<HTMLElement>(step)!.click());
+	}
+}
+
+let browser: Browser | undefined;
+
+afterAll(() => browser?.close());
+
+async function run_in_browser(index: number, steps: string[]) {
+	browser ??= await chromium.launch();
+	const page = await browser.newPage();
+
+	try {
+		await page.addScriptTag({
+			content: `window.__logs = []; console.log = (...args) => void window.__logs.push(...args); ${code}`
+		});
+		await page.evaluate(run, { index, steps });
+
+		return await page.evaluate(() => (window as any).__logs as unknown[]);
+	} finally {
+		await page.close();
+	}
+}
+
+async function run_in_jsdom(index: number, steps: string[]) {
 	const { window } = new JSDOM('', { runScripts: 'outside-only', pretendToBeVisual: true });
 	const logs: unknown[] = [];
 
@@ -584,16 +653,15 @@ test.each(names)('%s', async (name) => {
 	window.Element.prototype.animate = () => ({ cancel() {}, currentTime: 0 }) as unknown as Animation;
 	window.eval(code);
 
-	const { flushSync, mount, tick, apps } = (window as any).__app;
-
-	mount(apps[names.indexOf(name)], { target: window.document.body });
-	flushSync();
-
-	for (const step of steps) {
-		if (step === 'await') await tick();
-		else flushSync(() => window.document.querySelector<HTMLElement>(step)!.click());
-	}
-
-	expect(logs).toEqual(expected);
+	await window.eval(`(${run})(${JSON.stringify({ index, steps })})`);
 	window.close();
+
+	return logs;
+}
+
+test.each(names)('%s', async (name) => {
+	const { steps, logs: expected, browser } = cases[name];
+	const index = names.indexOf(name);
+
+	expect(await (browser ? run_in_browser : run_in_jsdom)(index, steps)).toEqual(expected);
 });

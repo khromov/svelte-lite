@@ -40,6 +40,9 @@ jobs:
         run: npm run test:upstream runtime-browser
       - name: svelte-lite
         run: npm run test runtime-browser
+      # the cases with `browser: true` run in the engine of this job
+      - name: Regression tests
+        run: npm run test:unit tests/regressions
 
   suite:
     name: Whole suite
