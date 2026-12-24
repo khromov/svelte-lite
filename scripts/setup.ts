@@ -1,27 +1,28 @@
 /**
  * Gets a fresh clone ready to run the suite. Uses nothing that has to be installed first.
  *
- *   bun run setup
- *   TEST_BROWSER=firefox bun run setup    with that engine for the browser suite, not Chromium
+ *   npm run setup
+ *   TEST_BROWSER=firefox npm run setup    with that engine for the browser suite, not Chromium
  */
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { $ } from 'bun';
 import { get_browser } from '../harness/browsers.ts';
 
-const root = path.resolve(import.meta.dir, '..');
+const root = path.resolve(import.meta.dirname, '..');
 
-$.cwd(root);
+const run = (command: string, args: string[], cwd = root) =>
+	execFileSync(command, args, { cwd, stdio: 'inherit' });
 
 // the Svelte checkout whose tests are run, at the commit this repo pins
-await $`git submodule update --init --depth 1`;
+run('git', ['submodule', 'update', '--init', '--depth', '1']);
 
-await $`bun install --frozen-lockfile`;
+run('npm', ['ci']);
 
 // the app that the Vite plugin is tested in, which has a newer Vite than Svelte's suite
-await $`bun install --frozen-lockfile`.cwd(path.join(root, 'vite/app'));
+run('npm', ['ci'], path.join(root, 'vite/app'));
 
 // the runtime-browser suite runs in a headless browser
 const browser = get_browser();
 const flags = browser === 'chromium' ? ['--only-shell'] : [];
 
-await $`bunx playwright install ${browser} ${flags}`;
+run('npx', ['playwright', 'install', browser, ...flags]);

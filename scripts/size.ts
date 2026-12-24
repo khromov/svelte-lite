@@ -3,10 +3,10 @@
  * compiled, bundled and minified the way a production build would (rollup with
  * tree-shaking, `DEV` off, terser), then gzipped.
  *
- *   bun run size                       the headline scenarios
- *   bun run size --all                 all of them (about 140)
- *   bun run size counter each-keyed    the ones named
- *   SVELTE_IMPL=upstream bun run size  the same for Svelte itself, as the reference
+ *   npm run size                       the headline scenarios
+ *   npm run size -- --all              all of them (about 140)
+ *   npm run size counter each-keyed    the ones named
+ *   SVELTE_IMPL=upstream npm run size  the same for Svelte itself, as the reference
  *
  * Results go to `.results/size-<impl>.json`. Measuring svelte-lite shows the difference to
  * Svelte for every scenario that has been measured for both.

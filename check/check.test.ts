@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -314,7 +314,7 @@ describe('the compiler entry point', () => {
 });
 
 describe('the command line', () => {
-	const cli = path.join(import.meta.dir, 'cli.ts');
+	const cli = path.join(import.meta.dirname, 'cli.ts');
 	const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'svelte-lite-check-'));

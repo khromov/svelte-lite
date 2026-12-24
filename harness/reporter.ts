@@ -126,7 +126,11 @@ export function never_ran(
 export default class SummaryReporter implements Reporter {
 	private vitest!: Vitest;
 
-	constructor(private impl: Impl) {}
+	private impl: Impl;
+
+	constructor(impl: Impl) {
+		this.impl = impl;
+	}
 
 	onInit(vitest: Vitest) {
 		this.vitest = vitest;
@@ -374,7 +378,7 @@ export default class SummaryReporter implements Reporter {
 		if (filtered) {
 			log('Not a run of the whole suite in Chromium, so the results are not recorded');
 		} else if (lite && !has_baseline) {
-			log('No upstream baseline, so tests that never ran go unnoticed. Run `bun run test:upstream`');
+			log('No upstream baseline, so tests that never ran go unnoticed. Run `npm run test:upstream`');
 		} else if (lite && failures.size > 0) {
 			log(`The failing tests are listed in ${path.relative(ROOT, RESULTS)}/lite-failing.txt`);
 		}

@@ -104,7 +104,7 @@ export function require_compat(upstream_file: string, importer?: string) {
 		throw new HarnessError(
 			`Missing compat shim ${path.relative(ROOT, shim)} ` +
 				`(stands in for upstream src/${path.relative(UPSTREAM_SRC, upstream_file)}${from}). ` +
-				`Run \`bun run compat:audit --scaffold\` to create it.`
+				`Run \`npm run compat:audit -- --scaffold\` to create it.`
 		);
 	}
 

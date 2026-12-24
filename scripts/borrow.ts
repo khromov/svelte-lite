@@ -3,11 +3,12 @@
  * written yet is a one-line stub that re-exports Svelte's, marked `// @borrowed`.
  * Replacing the stub with real code is how a module becomes svelte-lite's own.
  *
- *   bun run borrowed            list what is still borrowed
- *   bun run borrowed --create   create stubs for upstream modules that have no file in src/
+ *   npm run borrowed               list what is still borrowed
+ *   npm run borrowed -- --create   create stubs for upstream modules that have no file in src/
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { globSync } from 'tinyglobby';
 import { ROOT, UPSTREAM_SRC } from '../harness/paths.ts';
 import { is_borrowed, is_reused, to_own } from '../harness/resolve.ts';
 
@@ -15,7 +16,7 @@ const relative = (file: string) => path.relative(ROOT, file);
 const lines = (file: string) => fs.readFileSync(file, 'utf8').split('\n').length;
 
 /** Every upstream module that could ship to a browser, plus the type declarations next to them */
-const upstream = [...new Bun.Glob('**/*.{js,d.ts}').scanSync({ cwd: UPSTREAM_SRC, absolute: true })]
+const upstream = [...globSync('**/*.{js,d.ts}', { cwd: UPSTREAM_SRC, absolute: true })]
 	.filter((file) => !is_reused(file) && !file.endsWith('ambient.d.ts'))
 	.sort();
 

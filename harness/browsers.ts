@@ -1,6 +1,6 @@
 /**
  * The engines that the browser suite can run in. Svelte runs it in Chromium only, and so does
- * `bun run test`. `TEST_BROWSER=firefox bun run test runtime-browser` runs it in another one.
+ * `npm run test`. `TEST_BROWSER=firefox npm run test runtime-browser` runs it in another one.
  */
 import { without_variant } from './scope.ts';
 

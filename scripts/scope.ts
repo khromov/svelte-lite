@@ -2,8 +2,8 @@
  * scope.json lists the tests of the Svelte suite that svelte-lite does not aim to
  * pass, each with the feature it leaves out.
  *
- *   bun run scope                  how many tests each reason accounts for
- *   bun run scope record <reason> [text]
+ *   npm run scope                  how many tests each reason accounts for
+ *   npm run scope record <reason> [text]
  *                                  put every test that fails in the last full run out of scope
  *                                  for <reason> (a key of `reasons` in scope.json). With [text],
  *                                  only the tests whose error contains it
@@ -15,7 +15,7 @@ const [command, reason, matching] = process.argv.slice(2);
 const scope = read_scope();
 const baseline = read_results('upstream');
 
-if (!baseline) throw new Error('No upstream baseline, run `bun run test:upstream` first');
+if (!baseline) throw new Error('No upstream baseline, run `npm run test:upstream` first');
 
 if (command === 'record') {
 	if (!scope.reasons[reason]) {

@@ -1,10 +1,10 @@
 /**
  * Bugs of the client runtime that Svelte's suite does not have a test for. Each case is a
  * component that is compiled and bundled for production, like an app, and then runs in jsdom.
- * What it logs is compared with what Svelte logs: `SVELTE_IMPL=upstream bun test tests` runs
+ * What it logs is compared with what Svelte logs: `SVELTE_IMPL=upstream npm run test:unit tests` runs
  * the same cases against Svelte itself, and has to pass as well.
  */
-import { beforeAll, expect, test } from 'bun:test';
+import { beforeAll, expect, test } from 'vitest';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { UPSTREAM_PKG, get_impl } from '../harness/paths.ts';

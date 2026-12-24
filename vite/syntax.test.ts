@@ -2,9 +2,10 @@
  * The syntax check in apps on the versions of Vite, vite-plugin-svelte and Svelte that are
  * installed in `vite/app`, in dev and as a build.
  */
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'vitest';
 import MagicString from 'magic-string';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import type * as Vite from 'vite';
@@ -16,10 +17,11 @@ const APP = path.join(ROOT, 'vite/app');
 const MODULES = path.join(APP, 'node_modules');
 
 if (!fs.existsSync(MODULES)) {
-	throw new Error('The test app has no dependencies. Run `bun run setup`, or `bun install` in vite/app');
+	throw new Error('The test app has no dependencies. Run `npm run setup`, or `npm ci` in vite/app');
 }
 
-const from_app = (name: string) => import(Bun.resolveSync(name, APP));
+const app_require = createRequire(path.join(APP, 'package.json'));
+const from_app = (name: string) => import(app_require.resolve(name));
 
 const { build, createLogger, createServer }: typeof Vite = await from_app('vite');
 const { svelte } = await from_app('@sveltejs/vite-plugin-svelte');

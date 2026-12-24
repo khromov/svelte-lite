@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -113,7 +113,7 @@ describe('resolving', () => {
 
 		expect(config.server.fs.allow).toContain(own('src'));
 		expect(config.optimizeDeps.exclude).toContain('svelte');
-		expect(path.basename(config.cacheDir)).toStartWith('.vite-svelte-lite-');
+		expect(path.basename(config.cacheDir)).toMatch(/^\.vite-svelte-lite-/);
 	});
 });
 
