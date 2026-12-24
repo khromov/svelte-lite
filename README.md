@@ -152,7 +152,7 @@ Compared with Svelte 5.63.0:
 | `transition:`, `in:`, `out:`, `animate:` | ✅ | |
 | `class={...}` with objects and arrays, `class:` | ✅ | |
 | `style:` | ⚠️ | One case, where the `style` attribute sets the same property twice |
-| `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus |
+| `{#each}` | ⚠️ | Reordering a keyed list moves more elements, and an input in a moved row can lose focus. Some cases around `{:else}` and outros |
 | `onclick={...}` and other event attributes | ⚠️ | Not delegated, so the order can differ from native listeners further up |
 | `{...spread}` | ⚠️ | No special treatment of inputs, `autofocus` and custom elements |
 | `bind:` | ✅ | |
@@ -388,6 +388,17 @@ no special treatment there. Elements without a spread are not affected by any of
 - Reordering a keyed `{#each}` moves more elements than Svelte does. The resulting order is
   the same. Moving the first of n items to the end moves the other n−1, where Svelte moves one.
   An element that is moved loses focus, so an input can lose it here where it keeps it in Svelte.
+- The outro of an `{:else}` plays to its end if the list changes again before it is done. In
+  Svelte that second change removes the `{:else}` at once.
+- When an `{:else}` and items start their transitions in the same update, their `introstart`
+  and `outrostart` events can come in another order.
+- An item can change the list from the script of its component, while it is being created.
+  Adding another item works, where Svelte fails with an error. An item that takes itself out
+  is created and removed right after, and its effects run once in between. In Svelte they do
+  not run, unless it is the first time that the list is rendered.
+- A keyed `{#each}` that is the only child of its element does not go blank when its last
+  items are removed while another one, or its `{:else}`, is still playing an outro. In Svelte
+  5.63.0 it does, and stays blank when items are added again.
 
 **Production builds**
 

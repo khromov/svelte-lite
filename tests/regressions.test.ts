@@ -4,6 +4,9 @@
  * or in a browser if it is about something that jsdom does not do the way browsers do.
  * What it logs is compared with what Svelte logs: `SVELTE_IMPL=upstream npm run test:unit tests` runs
  * the same cases against Svelte itself, and has to pass as well.
+ *
+ * The exception is a case with `fails_in_svelte`: a bug that Svelte has too, and that is fixed
+ * here. Against Svelte such a case has to fail.
  */
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import path from 'node:path';
@@ -29,6 +32,12 @@ interface Case {
 	 * else Chromium), not in jsdom
 	 */
 	browser?: true;
+	/**
+	 * For a bug that Svelte has as well, at the version in `vendor/`: what goes wrong there. Such a
+	 * case cannot pass against Svelte, which every other case has to. Against Svelte it is expected
+	 * to fail instead, so that the run says so once Svelte has fixed the bug and this can go
+	 */
+	fails_in_svelte?: string;
 }
 
 const cases: Record<string, Case> = {
@@ -538,6 +547,44 @@ const cases: Record<string, Case> = {
 		logs: ['effect', 1, 0, 'effect', 2, 0, 'effect', 3, 0, 'cleanup', 1, 'cleanup', 2, 'cleanup', 3]
 	},
 
+	'a list that is the only child of its element is not emptied while an item is still on its way out': {
+		fails_in_svelte:
+			'When the rest of the list goes at once, `{#each}` empties the element, and the item that is ' +
+			'still playing its outro goes with it. What is added after that ends up next to the node ' +
+			'that was removed, and not in the document: the list stays blank',
+		files: {
+			'App.svelte': `
+				<script>
+					let items = $state.raw([1, 2]);
+					const steps = [[2], [], [3, 4]];
+					const slow = () => ({ duration: 100 });
+				</script>
+				<button onclick={() => (items = steps.shift())}>next</button>
+				<i onclick={() => console.log(document.querySelector('ul').textContent)}>read</i>
+				<ul>{#each items as item (item)}{#if item === 1}<li out:slow|global>{item}</li>{:else}<li>{item}</li>{/if}{/each}</ul>`
+		},
+		steps: ['button', 'i', 'button', 'i', 'button', 'i'],
+		logs: ['12', '1', '341']
+	},
+
+	'nor while its `{:else}` is on its way out': {
+		fails_in_svelte:
+			'The same, with the `{:else}` as what is still playing its outro when the list is emptied again',
+		files: {
+			'App.svelte': `
+				<script>
+					let items = $state.raw([]);
+					const steps = [[1], [], [2, 3]];
+					const slow = () => ({ duration: 100 });
+				</script>
+				<button onclick={() => (items = steps.shift())}>next</button>
+				<i onclick={() => console.log(document.querySelector('ul').textContent)}>read</i>
+				<ul>{#each items as item (item)}<li>{item}</li>{:else}<li out:slow>none</li>{/each}</ul>`
+		},
+		steps: ['button', 'i', 'button', 'i', 'button', 'i'],
+		logs: ['1none', 'none', '23none']
+	},
+
 	'what `in`, a read and a descriptor leave behind in a proxy': {
 		files: {
 			'App.svelte': `
@@ -718,9 +765,13 @@ async function run_in_jsdom(index: number, steps: string[]) {
 	return logs;
 }
 
-test.each(names)('%s', async (name) => {
-	const { steps, logs: expected, browser } = cases[name];
-	const index = names.indexOf(name);
+for (const [index, name] of names.entries()) {
+	const { steps, logs: expected, browser, fails_in_svelte } = cases[name];
 
-	expect(await (browser ? run_in_browser : run_in_jsdom)(index, steps)).toEqual(expected);
-});
+	// (`test.fails` passes if the test fails, and fails if it passes)
+	const run_test = fails_in_svelte && impl === 'upstream' ? test.fails : test;
+
+	run_test(name, async () => {
+		expect(await (browser ? run_in_browser : run_in_jsdom)(index, steps)).toEqual(expected);
+	});
+}

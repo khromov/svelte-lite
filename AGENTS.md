@@ -180,6 +180,8 @@ is decided by what a bundler can prove unused, so:
   pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour. The cases
   run in jsdom. One with `browser: true` runs in the headless browser instead (`TEST_BROWSER`
   picks the engine): for what jsdom does not do as a browser does, such as parsing styles.
+  A bug that Svelte has too cannot pass there. Its case says what goes wrong in Svelte, with
+  `fails_in_svelte`, and then has to fail against Svelte, until Svelte fixes it.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
   tree-shaking. After touching a flag or anything behind `DEV`, run `npm run test:prod` too, and
   `npm run test:prod -- --rolldown`: Vite 8 does not fold and drop the same code as rollup.
