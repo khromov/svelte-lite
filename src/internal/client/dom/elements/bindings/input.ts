@@ -15,30 +15,36 @@ export function bind_value(
 	get: () => unknown,
 	set: (value: unknown) => void = get
 ): void {
+	/** Whether an `input` event is being handled, and the effect below has not run since */
+	var is_typing = false;
+
 	listen_to_event_and_reset_event(input, 'input', async (is_reset) => {
 		if (DEV && input.type === 'checkbox') {
 			// TODO should this happen in prod too?
 			e.bind_invalid_checkbox_value();
 		}
 
-		// Up here because the effect below writes to the input during the flush, if the setter
-		// came up with a new value, and that moves the caret to the end
-		var start = input.selectionStart;
-		var end = input.selectionEnd;
-		var length = input.value.length;
-
 		var value: any = is_reset ? input.defaultValue : input.value;
 		value = is_numberlike_input(input) ? to_number(value) : value;
-		set(value);
+		is_typing = true;
 
-		// Because `{#each ...}` blocks work by updating sources inside the flush, we need to wait
-		// for it before checking to see if we should forcibly update the input. Svelte does that
-		// with `tick`, which brings `flushSync` with it. A microtask is enough here: if `set`
-		// scheduled a flush, that is in the queue already
-		await null;
+		try {
+			set(value);
+		} finally {
+			// Because `{#each ...}` blocks work by updating sources inside the flush, we need to
+			// wait for it before checking to see if we should forcibly update the input and reset
+			// the selection state. Svelte does that with `tick`, which brings `flushSync` with it.
+			// A microtask is enough here: if `set` scheduled a flush, that is in the queue already
+			await null;
+			is_typing = false;
+		}
 
 		// Respect any validation in accessors
 		if (value !== (value = get())) {
+			var start = input.selectionStart;
+			var end = input.selectionEnd;
+			var length = input.value.length;
+
 			// the value is coerced on assignment
 			input.value = value ?? '';
 
@@ -74,10 +80,13 @@ export function bind_value(
 
 		var value = get();
 
-		// Svelte returns here for a focused input while the batch that its own `input` event
-		// started is flushed, so that a pending async batch cannot overwrite what is being
-		// typed. That is left out with async: a value that the setter coerced is written below,
-		// and the handler above puts the caret back
+		// The handler above writes what the setter made of it, and keeps the caret where it is, or
+		// where the app has put it in the meantime. Writing it here would move that to the end.
+		// Only once: if this runs again in the same flush, an `$effect` has changed the value
+		if (is_typing) {
+			is_typing = false;
+			if (input === document.activeElement) return;
+		}
 
 		if (is_numberlike_input(input) && value === to_number(input.value)) {
 			// handles 0 vs 00 case (see https://github.com/sveltejs/svelte/issues/9959)

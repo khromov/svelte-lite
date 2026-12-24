@@ -439,7 +439,7 @@ function set_attributes(
 			if (name === 'defaultValue' || name === 'defaultChecked') {
 				// Properties whatever the value is: there are no attributes of these names. (Svelte
 				// assigns `null` and `undefined` too, which an input shows as text)
-				(element as any)[name] = value ?? '';
+				(element as any)[name] = attributes[name] = value ?? '';
 			} else if (value == null) {
 				// (the cache of `set_attribute` is by the name it was given, which is `name`)
 				attributes[name] = null;
@@ -447,8 +447,8 @@ function set_attributes(
 				// The attributes `value` and `checked` are what `defaultValue` and `defaultChecked`
 				// set, so they stay if the spread has those
 				if (
-					!(key === 'value' && 'defaultValue' in next) &&
-					!(key === 'checked' && 'defaultChecked' in next)
+					!(name === 'value' && attributes.defaultValue) &&
+					!(name === 'checked' && attributes.defaultChecked)
 				) {
 					element.removeAttribute(key);
 				}
@@ -460,8 +460,14 @@ function set_attributes(
 				setters.has(name)
 			) {
 				// a string that the element has as its `value` already is not assigned again:
-				// `1e` typed into a number input reads as '', and assigning '' would clear it
-				if (key !== 'value' || (element as any).value !== value || typeof value !== 'string') {
+				// `1e` typed into a number input reads as '', and assigning '' would clear it. The
+				// first one is, for a `defaultValue` that comes later not to take its place
+				if (
+					prev_value == null ||
+					key !== 'value' ||
+					(element as any).value !== value ||
+					typeof value !== 'string'
+				) {
 					(element as any)[name] = value;
 					// remove it from attributes's cache
 					if (name in attributes) attributes[name] = UNINITIALIZED;

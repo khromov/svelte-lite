@@ -21,7 +21,7 @@ bun run setup
 ```
 
 `bun run setup` initialises the submodule, installs dependencies and downloads headless Chromium
-for the browser tests. `TEST_BROWSER=firefox bun run setup` downloads that engine instead (or
+for the browser tests. `TEST_BROWSER=firefox bun run setup` downloads that engine as well (or
 `webkit`, the one of Safari).
 
 ## Commands
@@ -75,9 +75,9 @@ Gzipped, against Svelte 5.63.0:
 | A counter | 3,011 B | 9,896 B | −70% |
 | The same, hydrated | 3,506 B | 10,468 B | −67% |
 | A keyed list | 5,664 B | 12,886 B | −56% |
-| An element with spread attributes | 6,390 B | 14,812 B | −57% |
-| A TodoMVC-style app, three components | 8,562 B | 16,715 B | −49% |
-| The same with a transition and an animation | 10,955 B | 18,583 B | −41% |
+| An element with spread attributes | 6,397 B | 14,812 B | −57% |
+| A TodoMVC-style app, three components | 8,592 B | 16,715 B | −49% |
+| The same with a transition and an animation | 10,981 B | 18,583 B | −41% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and

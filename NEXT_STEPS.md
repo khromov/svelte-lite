@@ -8,7 +8,7 @@ what they don't.
 
 The client runtime is finished and works. The compiler and the server runtime are Svelte's.
 `vite/index.ts` puts it under an app, and rejects syntax that it does not support.
-All 3,729 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
+All 3,731 tests in scope pass, and a SvelteKit demo app runs on it, in dev and as a production
 build. It can't be installed as a package yet. It is pinned to the release of Svelte 5.63.0, and
 an app has to pin `svelte` to exactly that version: the runtime only fits the compiler it was
 written for.
@@ -18,7 +18,7 @@ Before you start:
 ```sh
 bun run setup            # also installs the browser for the browser tests
 bun run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
-bun run test             # client 2,035, compiler 1,099, server 595
+bun run test             # client 2,037, compiler 1,099, server 595
 bun run test:prod        # 620 pass
 ```
 

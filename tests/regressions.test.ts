@@ -101,6 +101,73 @@ const cases: Record<string, Case> = {
 		logs: ['12', 2, 'AXB', 2, 'ab', 2, '50', null, '12', 'AXB', 'ab', 50]
 	},
 
+	'the caret stays where an app puts it when the setter of its `bind:value` changes what was typed': {
+		files: {
+			'App.svelte': `
+				<script>
+					import { flushSync } from 'svelte';
+					const group = (s) => s.replace(/\\D/g, '').replace(/(\\d{4})(?=\\d)/g, '$1 ');
+					let fields = $state(['1234 5678', '1234 5678', '1234 5678', '12']);
+					let nodes = [];
+					let caret = null;
+
+					function type(i, value, at) {
+						nodes[i].focus();
+						nodes[i].value = value;
+						nodes[i].setSelectionRange(at, at);
+						nodes[i].dispatchEvent(new Event('input', { bubbles: true }));
+					}
+					$effect(() => {
+						fields[0];
+						if (caret !== null) nodes[0].setSelectionRange(caret, caret);
+					});
+					const log = () => {
+						const node = document.activeElement;
+						console.log(node.value, node.selectionStart);
+					};
+				</script>
+				<button id="effect" onclick={() => { caret = 6; type(0, '12349 5678', 5); }}>type</button>
+				<input bind:this={nodes[0]} bind:value={() => fields[0], (v) => (fields[0] = group(v))}>
+				<button id="setter" onclick={() => type(1, '12349 5678', 5)}>type</button>
+				<input bind:this={nodes[1]} bind:value={() => fields[1], (v) => {
+					fields[1] = nodes[1].value = group(v);
+					nodes[1].setSelectionRange(6, 6);
+				}}>
+				<button id="later" onclick={() => { type(2, '12349 5678', 5); queueMicrotask(() => nodes[2].setSelectionRange(6, 6)); }}>type</button>
+				<input bind:this={nodes[2]} bind:value={() => fields[2], (v) => (fields[2] = group(v))}>
+				<button id="twice" onclick={() => { type(3, '1x2', 2); type(3, '12345', 5); }}>type</button>
+				<input bind:this={nodes[3]} bind:value={() => fields[3], (v) => (fields[3] = v.replace(/\\D/g, ''))}>
+				<i onclick={log}>log</i>`
+		},
+		steps: [
+			...['#effect', 'await', 'i', '#setter', 'await', 'i'],
+			...['#later', 'await', 'i', '#twice', 'await', 'i']
+		],
+		logs: ['1234 9567 8', 6, '1234 9567 8', 6, '1234 9567 8', 6, '12345', 5]
+	},
+
+	'an input with a spread has its `value`, and not its `defaultValue`, whatever comes first': {
+		files: {
+			'App.svelte': `
+				<script>
+					let empty = $state.raw({ value: '', defaultValue: 'd' });
+					const fields = () => [...document.querySelectorAll('input, textarea')];
+					const log = () => console.log(fields().map((f) => (f.type === 'checkbox' ? f.checked : f.value)).join());
+				</script>
+				<button onclick={log}>log</button>
+				<i onclick={() => (empty = { value: '', defaultValue: 'e' })}>change</i>
+				<input {...empty}><textarea {...empty}></textarea>
+				<input {...{ defaultValue: 'd', value: '' }}>
+				<input {...{ value: 'a', defaultValue: 'a' }}>
+				<input {...{ defaultvalue: 'd', value: undefined }}>
+				<input {...{ defaultValue: 'd', VALUE: undefined }}>
+				<input type="checkbox" {...{ defaultchecked: true, checked: undefined }}>
+				<input type="checkbox" {...{ checked: false, defaultChecked: true }}>`
+		},
+		steps: ['button', 'i', 'button'],
+		logs: [',,,a,d,d,true,false', ',,,a,d,d,true,false']
+	},
+
 	'`defaultValue` and `defaultChecked` in a spread are what an input starts with and resets to': {
 		files: {
 			'App.svelte': `
