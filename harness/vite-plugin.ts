@@ -4,6 +4,7 @@ import { ROOT, UPSTREAM_TESTS, is_inside, type Impl } from './paths.ts';
 import { clean_id, create_resolver } from './resolve.ts';
 
 const esbuild_wrapper = path.join(ROOT, 'harness/esbuild.ts');
+const playwright_wrapper = path.join(ROOT, 'harness/playwright.ts');
 
 /**
  * Points the upstream suite at the implementation under test. This takes the place
@@ -17,6 +18,11 @@ export function svelte_impl(impl: Impl, options: { force_server?: boolean } = {}
 		enforce: 'pre',
 
 		resolveId(id, importer) {
+			// the browser suite launches Chromium, whatever is being tested
+			if (id === '@playwright/test' && importer) {
+				if (is_inside(clean_id(importer), UPSTREAM_TESTS)) return playwright_wrapper;
+			}
+
 			// the browser suite bundles with esbuild, which resolves imports on its own
 			if (impl === 'lite' && id === 'esbuild' && importer) {
 				if (is_inside(clean_id(importer), UPSTREAM_TESTS)) return esbuild_wrapper;

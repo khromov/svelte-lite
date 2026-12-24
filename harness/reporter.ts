@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Reporter, SerializedError, TestModule, Vitest } from 'vitest/node';
+import { engine_reason, get_browser } from './browsers.ts';
 import { RESULTS, ROOT, UPSTREAM_PKG, UPSTREAM_ROOT, type Impl } from './paths.ts';
 import { read_package } from './resolve.ts';
 import { area_of, read_scope, split_key, unsupported_reason, type Area, type Scope } from './scope.ts';
@@ -12,7 +13,7 @@ interface Suite {
 	passed: number;
 	/** Tests that should pass and do not */
 	failed: number;
-	/** Tests that fail and are out of scope, see scope.json */
+	/** Tests that fail and are out of scope, see scope.json, or cannot pass in the engine */
 	unsupported: number;
 	skipped: number;
 	/** Errors outside of any test, e.g. a test file that could not be loaded */
@@ -154,6 +155,7 @@ export default class SummaryReporter implements Reporter {
 		};
 
 		const scope: Scope | null = this.impl === 'lite' ? read_scope() : null;
+		const browser = get_browser();
 		const suite = (name: string) =>
 			(results.suites[name] ??= { passed: 0, failed: 0, unsupported: 0, skipped: 0, errors: [] });
 
@@ -179,7 +181,8 @@ export default class SummaryReporter implements Reporter {
 			for (const test of module.children.allTests()) {
 				const result = test.result();
 				const state: State = result.state === 'pending' ? 'skipped' : result.state;
-				const reason = scope && unsupported_reason(scope, name, test.fullName);
+				const out_of_scope = scope && unsupported_reason(scope, name, test.fullName);
+				const reason = out_of_scope ?? engine_reason(browser, name, test.fullName);
 
 				// a few tests share a name with another one in the same file
 				let key = `${name} > ${test.fullName}`;
@@ -197,13 +200,15 @@ export default class SummaryReporter implements Reporter {
 					failures.set(key, result.errors[0] ? headline(result.errors[0]) : '(no error)');
 				}
 
-				if (result.state === 'passed' && reason) surprises.push(key);
+				if (result.state === 'passed' && out_of_scope) surprises.push(key);
 			}
 		}
 
 		// a filtered run says nothing about the suite as a whole, so it is not recorded
 		const filtered =
 			!!process.env.FILTER ||
+			// (nor does one in another engine than the baseline's)
+			browser !== 'chromium' ||
 			!!this.vitest.getGlobalTestNamePattern() ||
 			!!this.vitest.config.project?.length ||
 			// positional CLI filters, which vitest does not expose publicly
@@ -260,7 +265,7 @@ export default class SummaryReporter implements Reporter {
 		const log = (line = '') => this.vitest.logger.log(line);
 		const lite = results.impl === 'lite';
 		const names = Object.keys(results.suites).sort();
-		const columns = lite
+		const columns = lite || get_browser() !== 'chromium'
 			? (['passed', 'failed', 'unsupported', 'skipped'] as const)
 			: (['passed', 'failed', 'skipped'] as const);
 
@@ -367,7 +372,7 @@ export default class SummaryReporter implements Reporter {
 		}
 
 		if (filtered) {
-			log('Filtered run, results not recorded');
+			log('Not a run of the whole suite in Chromium, so the results are not recorded');
 		} else if (lite && !has_baseline) {
 			log('No upstream baseline, so tests that never ran go unnoticed. Run `bun run test:upstream`');
 		} else if (lite && failures.size > 0) {

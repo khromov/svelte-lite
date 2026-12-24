@@ -3,10 +3,12 @@
  *
  * vitest fails when any test fails. Against svelte-lite, tests that scope.json puts
  * out of scope are expected to, so this goes by what the reporter counted instead. That
- * includes tests that should have run and did not.
+ * includes tests that should have run and did not. In another engine than Chromium, some tests
+ * fail against Svelte too, see harness/browsers.ts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { get_browser } from '../harness/browsers.ts';
 import { RESULTS, ROOT, get_impl } from '../harness/paths.ts';
 import { run_passed } from '../harness/reporter.ts';
 
@@ -18,7 +20,7 @@ const { exitCode } = Bun.spawnSync(
 	{ cwd: ROOT, stdio: ['inherit', 'inherit', 'inherit'] }
 );
 
-if (get_impl() === 'lite' && fs.existsSync(last_run)) {
+if ((get_impl() === 'lite' || get_browser() !== 'chromium') && fs.existsSync(last_run)) {
 	process.exit(run_passed(JSON.parse(fs.readFileSync(last_run, 'utf8'))) ? 0 : 1);
 }
 

@@ -85,7 +85,7 @@ about them. `check/cross-check.ts` lists them in `STILL_SUPPORTED`.
 A library whose components need preprocessing, in dev. The optimizer hands them to the syntax
 check as they are published. What does not parse is skipped there, and a build does check it.
 
-Browsers other than Chromium, pages with a strict CSP or Trusted Types, SvelteKit's remote
+Safari itself (only Playwright's WebKit), pages with a strict CSP or Trusted Types, SvelteKit's remote
 `query()` and `command()`, its service worker, shallow routing and streamed data.
 
 ## Practical notes
@@ -94,8 +94,11 @@ Browsers other than Chromium, pages with a strict CSP or Trusted Types, SvelteKi
   Ask whether that still holds.
 - `scope.json` is the owner's call (see `AGENTS.md`). Propose entries, with the reason.
 - The browser scenarios for the SvelteKit demo app are in `playground/sveltekit/e2e`
-  (`sh e2e/run-all.sh`), and compare it with Svelte in dev and as a build. They pass on 5.63.0,
-  apart from the differences that README.md lists.
+  (`sh e2e/run-all.sh`), and compare it with Svelte in dev and as a build. They pass on 5.63.0 in
+  all three engines (`TEST_BROWSER`), apart from the differences that README.md lists. CI cannot
+  run them, as `playground/` is not in git.
+- Playwright 1.62.1's build of Firefox hangs when it starts on macOS 27. It works on Linux, and so
+  in CI. On a Mac, `TEST_BROWSER_PATH` can name the executable of a newer build.
 - Only on the owner's machine: `playground/`, the size study in `../svelte/LOC_REPORT.md`, and
   three unmerged branches that can be ignored. `lite/scheduler-strip-down` is the scheduler we
   didn't pick, `lite/each` is outdated, and `lite/transitions-flag-branches` saves 20 bytes but

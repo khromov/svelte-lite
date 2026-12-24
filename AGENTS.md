@@ -17,6 +17,7 @@ bun run test                                   # the whole Svelte suite against 
 bun run test runtime-runes                     # one suite
 FILTER=each-updates bun run test runtime-runes # one sample, with full errors
 FILTER=/each/ bun run test                     # every sample matching a pattern
+TEST_BROWSER=webkit bun run test runtime-browser # the browser suite in another engine, or firefox
 
 bun test                                       # unit tests of harness/, check/ and vite/, and tests/
 bun test harness -t 'svelte/legacy'            # some of them, by name
@@ -86,6 +87,10 @@ test svelte-lite is import resolution, all of it in `harness/resolve.ts`:
 - Svelte's own source may only be loaded if it is the compiler, the server runtime or borrowed.
   Anything else throws `HarnessError`, so no test passes against the wrong implementation.
 
+The browser suite launches Chromium. `harness/playwright.ts` makes that the engine in
+`TEST_BROWSER`, and `harness/browsers.ts` lists the tests that fail in an engine with Svelte too.
+A test only goes on that list if it fails with `SVELTE_IMPL=upstream` as well.
+
 `harness/reporter.ts` compares each run with `scope.json` and the upstream baseline. API that is
 removed on purpose is listed in `harness/removed.ts`, which the harness tests and the type tests
 read. Syntax that is rejected is one table, `RULES` in `check/index.ts`, used by
@@ -145,6 +150,8 @@ is decided by what a bundler can prove unused, so:
   pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
   tree-shaking. After touching a flag or anything behind `DEV`, run `bun run test:prod` too.
+- CI (`.github/workflows/ci.yml`) runs all of this on pull requests and on `main`, and the browser
+  suite in Chromium, Firefox and WebKit.
 - The suite writes compiled samples into `vendor/svelte/.../_output`. Those are ignored by
   git, and two runs at the same time in the same checkout overwrite each other's.
 - With `FILTER`, vitest prints a stack trace for out-of-scope tests as well. Go by the exit code

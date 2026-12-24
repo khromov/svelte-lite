@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import { build } from './esbuild.ts';
+import { engine_reason, get_browser } from './browsers.ts';
 import { COMPAT, ROOT, UPSTREAM_PKG, UPSTREAM_SRC, UPSTREAM_TESTS, get_impl } from './paths.ts';
 import { never_ran, run_passed, suite_name } from './reporter.ts';
 import { removed_from } from './removed.ts';
@@ -228,6 +229,17 @@ describe('guarding against real Svelte', () => {
 		expect(resolve_id(svelte_impl('lite'))('esbuild', own('harness/esbuild.ts'))).toBeNull();
 		expect(resolve_id(svelte_impl('upstream'))('esbuild', importer)).toBeNull();
 	});
+
+	test('the vite plugin swaps Playwright for the suite, for both implementations', () => {
+		const importer = upstream_test('runtime-browser/test.ts');
+
+		for (const impl of ['lite', 'upstream'] as const) {
+			const resolve_id = svelte_impl(impl).resolveId as (id: string, importer: string) => string | null;
+
+			expect(resolve_id('@playwright/test', importer)).toBe(own('harness/playwright.ts'));
+			expect(resolve_id('@playwright/test', own('harness/playwright.ts'))).toBeNull();
+		}
+	});
 });
 
 describe('bundling with esbuild for svelte-lite', () => {
@@ -427,6 +439,23 @@ test('SVELTE_IMPL selects the implementation', () => {
 	expect(get_impl({})).toBe('lite');
 	expect(get_impl({ SVELTE_IMPL: 'upstream' })).toBe('upstream');
 	expect(() => get_impl({ SVELTE_IMPL: 'svelte' })).toThrow();
+});
+
+test('TEST_BROWSER selects the engine of the browser suite', () => {
+	expect(get_browser({})).toBe('chromium');
+	expect(get_browser({ TEST_BROWSER: '' })).toBe('chromium');
+	expect(get_browser({ TEST_BROWSER: 'webkit' })).toBe('webkit');
+	expect(() => get_browser({ TEST_BROWSER: 'safari' })).toThrow('chromium, firefox, webkit');
+});
+
+test('what fails in an engine with Svelte as well is expected to fail there, and nowhere else', () => {
+	const sample = 'runtime-browser > bind-focused-global (dom)';
+
+	expect(engine_reason('firefox', 'runtime-browser', sample)).toContain('Firefox');
+	expect(engine_reason('webkit', 'runtime-browser', 'custom-elements > extended-builtin')).toContain('WebKit');
+	expect(engine_reason('chromium', 'runtime-browser', sample)).toBeNull();
+	expect(engine_reason('firefox', 'runtime-browser', 'runtime-browser > bind-focused (dom)')).toBeNull();
+	expect(engine_reason('firefox', 'runtime-runes', sample)).toBeNull();
 });
 
 test('names the version of Svelte whose compiler output it runs', async () => {

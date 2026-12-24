@@ -21,7 +21,8 @@ bun run setup
 ```
 
 `bun run setup` initialises the submodule, installs dependencies and downloads headless Chromium
-for the browser tests.
+for the browser tests. `TEST_BROWSER=firefox bun run setup` downloads that engine instead (or
+`webkit`, the one of Safari).
 
 ## Commands
 
@@ -45,11 +46,17 @@ To work on something specific:
 bun run test runtime-runes                           # one suite
 FILTER=each-dynamic-html bun run test runtime-runes  # one sample, as in the Svelte repo
 FILTER=/each/ bun run test                           # every sample matching a pattern
+TEST_BROWSER=webkit bun run test runtime-browser     # the browser suite in Firefox or WebKit
 ```
 
-Setting `FILTER` also turns on vitest's default reporter, with the full error and stack trace
-of every failure. A full run prints a table per suite, and lists the failing tests that are in
-scope in `.results/lite-failing.txt`.
+Setting `FILTER` also turns on vitest's default reporter, with the full error and stack trace of
+every failure. Svelte runs its browser suite in Chromium only. In the other engines a few of its
+tests fail with Svelte too, which `harness/browsers.ts` lists. A full run prints a table per
+suite, and lists the failing tests that are in scope in `.results/lite-failing.txt`.
+
+On `main` and on pull requests, GitHub Actions runs the browser suite in all three engines, the
+whole suite, the production samples, and the unit, regression and type tests
+(`.github/workflows/ci.yml`).
 
 ## Size
 
@@ -172,8 +179,8 @@ Compared with Svelte 5.63.0:
 | SvelteKit 3 | ✅ | A demo app, in dev and as a build |
 | SvelteKit's remote `query` and `command`, service worker, shallow routing, streamed data | ❔ | |
 | Libraries of Svelte components | ✅ | If they use runes and none of the syntax above that is ❌ |
-| Chromium | ✅ | |
-| Firefox, Safari | ❔ | |
+| Chromium, Firefox | ✅ | |
+| Safari | ✅ | Tested in Playwright's WebKit, which is its engine, and not in Safari itself |
 | A strict CSP | ❔ | |
 | Trusted Types | ⚠️ | Needs a `default` policy of the page's own. Not tested |
 
