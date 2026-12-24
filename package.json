@@ -123,7 +123,8 @@
 		"upstream:update": "git submodule update --remote --depth 1 vendor/svelte && npm run upstream:sync-deps && npm run compat:audit -- --scaffold && npm run test:unit && npm run test:upstream",
 		"borrowed": "node scripts/borrow.ts",
 		"scope": "node scripts/scope.ts",
-		"size": "node scripts/size.ts"
+		"size": "node scripts/size.ts",
+		"size:features": "node scripts/feature-size.ts"
 	},
 	"devDependencies": {
 		"@jridgewell/remapping": "2.3.5",
