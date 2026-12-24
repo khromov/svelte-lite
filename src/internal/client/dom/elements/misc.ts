@@ -26,38 +26,27 @@ export function remove_textarea_child(dom: HTMLTextAreaElement): void {
 	}
 }
 
-let listening_to_form_reset = false;
-
 export function add_form_reset_listener(): void {
-	if (!listening_to_form_reset) {
-		listening_to_form_reset = true;
-		document.addEventListener(
-			'reset',
-			(evt) => {
-				const form = evt.target;
+	// (a second call does nothing: it is the same function, and so the same listener.)
+	// In the capture phase to guarantee we get noticed of it (no possibility of stopPropagation)
+	document.addEventListener('reset', on_form_reset, true);
+}
 
-				if (!(form instanceof HTMLFormElement)) return;
-
-				// Needs to happen one tick later or else the dom properties of the form
-				// elements have not updated to their reset values yet
-				Promise.resolve().then(function callback() {
-					// Native events can run microtasks between listeners, before a later
-					// listener cancels the reset. Wait until dispatch has finished.
-					if (evt.eventPhase !== Event.NONE) {
-						setTimeout(callback);
-						return;
-					}
-
-					if (!evt.defaultPrevented) {
-						// A control named `elements` can shadow the form's collection.
-						for (const e of Reflect.get(HTMLFormElement.prototype, 'elements', form)) {
-							(e as any)[FORM_RESET_HANDLER]?.();
-						}
-					}
-				});
-			},
-			// In the capture phase to guarantee we get noticed of it (no possibility of stopPropagation)
-			{ capture: true }
-		);
+function on_form_reset(event: Event): void {
+	if (event.target instanceof HTMLFormElement) {
+		// Needs to happen one tick later or else the dom properties of the form
+		// elements have not updated to their reset values yet
+		queueMicrotask(function callback() {
+			if (event.eventPhase) {
+				// Native events can run microtasks between listeners, before a later
+				// listener cancels the reset. Wait until dispatch has finished.
+				setTimeout(callback);
+			} else if (!event.defaultPrevented) {
+				// A control named `elements` can shadow the form's collection.
+				for (var element of Reflect.get(HTMLFormElement.prototype, 'elements', event.target)) {
+					(element as any)[FORM_RESET_HANDLER]?.();
+				}
+			}
+		});
 	}
 }

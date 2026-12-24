@@ -654,6 +654,22 @@ const cases: Record<string, Case> = {
 		logs: [true, true, true, false, false, false, false, true]
 	},
 
+	'the values of a checkbox group are in the order of the document, also for an input that is added later': {
+		files: {
+			'App.svelte': `
+				<script>
+					let picked = $state([]);
+					let more = $state(false);
+				</script>
+				<button onclick={() => (more = true)}>more</button>
+				<i onclick={() => console.log(picked.join())}>read</i>
+				{#if more}<input type="checkbox" id="first" bind:group={picked} value="first" />{/if}
+				{#each ['a', 'b', 'c'] as item}<input type="checkbox" id={item} bind:group={picked} value={item} />{/each}`
+		},
+		steps: ['#c', '#a', 'i', 'button', '#first', 'i', '#b', 'i'],
+		logs: ['a,c', 'first,a,c', 'first,a,b,c']
+	},
+
 	'an `xlink:` attribute is in its namespace, also when its name comes from a spread': {
 		files: {
 			'App.svelte': `

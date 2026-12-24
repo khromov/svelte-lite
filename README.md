@@ -395,6 +395,9 @@ not affected by any of this.
   browser gives that control when the property is read from the form, and svelte-lite reads the
   two properties to find its way through a template, where Svelte calls the getters of
   `Node.prototype`. A component with such a form fails when it is created.
+- The values of a `bind:group` of checkboxes are in the order of the inputs in the document.
+  In Svelte they are too, except after a keyed `{#each}` has moved the inputs: there they keep
+  the order from before the move, until an input is added to the group.
 - A `<selectedcontent>` has to be in the markup of a component. If `{@html}` or other code puts
   one into a `<select>` with a `bind:value` or a spread, the select can go back to the option
   it had when another one is picked.
