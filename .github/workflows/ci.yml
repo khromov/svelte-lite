@@ -53,13 +53,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # also what the next two go by: a test that Svelte passes has to run and pass here
+      # also what the next three go by: a test that Svelte passes has to run and pass here
       - name: Svelte, as the baseline
         run: npm run test:upstream
       - name: svelte-lite
         run: npm run test
       - name: Samples as production bundles
         run: npm run test:prod
+      - name: Samples as Vite 8 builds them
+        run: npm run test:prod -- --rolldown
 
   checks:
     name: Checks

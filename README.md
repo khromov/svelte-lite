@@ -30,13 +30,13 @@ for the browser tests. `TEST_BROWSER=firefox npm run setup` downloads that engin
 | --- | --- |
 | `npm run test` | The Svelte suite against svelte-lite |
 | `npm run test:upstream` | The same suite against Svelte itself, as a control and baseline |
-| `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --minify` adds terser) |
+| `npm run test:prod` | Runs the samples of the main runtime suite as production bundles (`-- --rolldown` builds them as Vite 8 does, `-- --minify` adds terser) |
 | `npm run test:types` | Svelte's type tests against svelte-lite, minus the parts that cover custom renderers and the removed API (`SVELTE_IMPL=upstream` for the control) |
 | `npm run test:unit` | Unit tests of the harness, the syntax check and the Vite plugin, the regression tests in `tests/`, and the SvelteKit sites in `realworld/` |
 | `npm run check` | Type-checks this repo's own code |
 | `npm run check:syntax <paths>` | Finds the syntax svelte-lite does not support in `.svelte` files, see [The syntax check](#the-syntax-check) |
 | `node check/cross-check.ts` | Compares the syntax check with Svelte's compiler over the components of the suite (`--files` lists them) |
-| `npm run size` | Bundle size of small apps, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
+| `npm run size` | Bundle size of small apps, as Vite 8 and as rollup build them, compared with Svelte (`SVELTE_IMPL=upstream` measures the reference) |
 | `npm run borrowed` | Lists the client modules that are still Svelte's |
 | `npm run scope` | Counts the tests that are out of scope, by the feature left out |
 
@@ -56,37 +56,48 @@ tests fail with Svelte too, which `harness/browsers.ts` lists. A full run prints
 suite, and lists the failing tests that are in scope in `.results/lite-failing.txt`.
 
 On `main` and on pull requests, GitHub Actions runs the browser suite in all three engines, the
-whole suite, the production samples, the unit, regression and type tests, and the SvelteKit sites
+whole suite, the production samples with both bundlers, the unit, regression and type tests, and
+the SvelteKit sites
 (`.github/workflows/ci.yml`).
 
 ## Size
 
-`npm run size` compiles a set of small apps, bundles each the way a production build would
-(rollup with tree-shaking, `DEV` off, terser) and reports minified and gzipped bytes. Run it
-with `SVELTE_IMPL=upstream` once to measure Svelte itself; after that, measuring svelte-lite
-shows the difference per app. `npm run size -- --all` covers about 140 apps that each add one feature to a
-counter, which shows what that feature costs when it is used.
+`npm run size` compiles a set of small apps, builds each for production with `DEV` off and
+reports minified and gzipped bytes. It builds each app twice, because what ships is decided by
+what the bundler can prove unused, and bundlers differ in that:
+
+- **Vite 8**: rolldown, which minifies with oxc, with the options that Vite 8 passes to it.
+  This is what an app ships: Vite 8 is the setup that svelte-lite supports.
+  `vite/size.test.ts` holds it against a build by Vite itself.
+- **rollup + terser**, which drops more than rolldown and oxc do.
+
+Run it with `SVELTE_IMPL=upstream` once to measure Svelte itself; after that, measuring
+svelte-lite shows the difference per app. `npm run size -- --all` covers about 140 apps that
+each add one feature to a counter, which shows what that feature costs when it is used.
 
 Gzipped, against Svelte 5.63.0:
 
-| App | svelte-lite | Svelte | |
-| --- | ---: | ---: | ---: |
-| A static page | 1,846 B | 8,907 B | −79% |
-| A counter | 3,005 B | 9,954 B | −70% |
-| The same, hydrated | 3,508 B | 10,530 B | −67% |
-| A keyed list | 5,683 B | 12,975 B | −56% |
-| An element with spread attributes | 6,411 B | 14,889 B | −57% |
-| A TodoMVC-style app, three components | 8,633 B | 16,810 B | −49% |
-| The same with a transition and an animation | 11,044 B | 18,720 B | −41% |
+| App | Vite 8 | Svelte | | rollup + terser | Svelte | |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A static page | 2,568 B | 10,534 B | −76% | 1,846 B | 8,907 B | −79% |
+| A counter | 5,511 B | 11,588 B | −52% | 3,005 B | 9,954 B | −70% |
+| The same, hydrated | 5,975 B | 11,800 B | −49% | 3,508 B | 10,530 B | −67% |
+| A keyed list | 7,366 B | 15,013 B | −51% | 5,683 B | 12,975 B | −56% |
+| An element with spread attributes | 7,793 B | 16,804 B | −54% | 6,411 B | 14,889 B | −57% |
+| A TodoMVC-style app, three components | 10,738 B | 19,356 B | −45% | 8,633 B | 16,810 B | −49% |
+| The same with a transition and an animation | 12,969 B | 21,353 B | −39% | 11,044 B | 18,720 B | −41% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
-`animation()` set, so an app without either carries none of it.
+`animation()` set, so an app without either carries none of it. That holds with rollup. With
+rolldown most of these flags do not fold at present, and an app that only mounts carries the
+code for hydration: this is why a counter is 2.5 kB bigger there.
 
 The savings rely on the bundler dropping what an app does not use, which the test suite never
 exercises: it loads the modules one by one, with `DEV` on. `npm run test:prod` closes that gap.
 It builds each sample of the runtime-runes suite that can run that way as a production bundle
-and runs it in jsdom. `scripts/prod/skip.json` lists the samples that cannot, with the reason.
+and runs it in jsdom, with rollup and, with `-- --rolldown`, as Vite 8 builds it.
+`scripts/prod/skip.json` lists the samples that cannot, with the reason.
 
 ## What is supported
 

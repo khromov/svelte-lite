@@ -26,8 +26,9 @@ npm run check                                  # tsc
 npm run test:types                             # Svelte's type tests
 
 npm run test:prod                              # samples as tree-shaken production bundles
+npm run test:prod -- --rolldown                # the same, built as Vite 8 builds them
 npm run test:prod each-updates -- --minify     # one sample, through terser as well
-npm run size                                   # headline apps, compared with Svelte
+npm run size                                   # headline apps, by both bundlers, compared with Svelte
 npm run size counter each-keyed                # the ones named (-- --all for about 140)
 ```
 
@@ -142,8 +143,8 @@ is decided by what a bundler can prove unused, so:
   `try` around a call instead of inside the function (`flush_effects`) are deliberate. The
   comment next to each says why.
 - Code behind `DEV` (from `esm-env`) is free in production builds.
-- `npm run size` measures the result. A change that is meant to save bytes is not done until
-  it shows there.
+- `npm run size` measures the result, as rollup and as Vite 8 build it. A change that is meant
+  to save bytes is not done until it shows there, in both.
 
 ## Testing
 
@@ -158,7 +159,8 @@ is decided by what a bundler can prove unused, so:
 - A bug that Svelte's suite has no test for gets a case in `tests/regressions.test.ts`. It has to
   pass with `SVELTE_IMPL=upstream` as well, which shows that it is Svelte's behaviour.
 - The suite loads modules one by one with `DEV` on, so it never exercises a folded flag or
-  tree-shaking. After touching a flag or anything behind `DEV`, run `npm run test:prod` too.
+  tree-shaking. After touching a flag or anything behind `DEV`, run `npm run test:prod` too, and
+  `npm run test:prod -- --rolldown`: Vite 8 does not fold and drop the same code as rollup.
 - CI (`.github/workflows/ci.yml`) runs all of this on pull requests and on `main`, and the browser
   suite in Chromium, Firefox and WebKit.
 - The suite writes compiled samples into `vendor/svelte/.../_output`. Those are ignored by

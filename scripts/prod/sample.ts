@@ -7,7 +7,7 @@ import path from 'node:path';
 import { parse, type Node } from 'acorn';
 import type { OutputChunk, Plugin, RollupCache } from 'rollup';
 import { ROOT, UPSTREAM_SRC, UPSTREAM_TESTS, get_impl, is_inside } from '../../harness/paths.ts';
-import { bundle, minify, production } from './bundle.ts';
+import { bundle, bundle_as_vite, minify, production, type Bundler } from './bundle.ts';
 
 export const SUITE = 'runtime-runes';
 export const SAMPLES = path.join(UPSTREAM_TESTS, SUITE, 'samples');
@@ -226,7 +226,9 @@ type CachedModule = RollupCache['modules'][number];
 const is_own = (module: CachedModule) => module.id.startsWith('\0sample:') || is_inside(module.id, SAMPLES);
 
 export interface BuildOptions {
-	/** Also minify, with the options that `npm run size` measures with */
+	/** `rolldown` builds as Vite 8 does, which includes minifying */
+	bundler: Bundler;
+	/** Also minify what rollup bundled, with the options that `npm run size` measures with */
 	minify: boolean;
 	/** Leave `DEV` on */
 	dev: boolean;
@@ -254,6 +256,8 @@ export function sample_builder(options: BuildOptions) {
 		const plugins = [sample(dir, config, css, () => with_raf), runtime];
 
 		const build = async () => {
+			if (options.bundler === 'rolldown') return (await bundle_as_vite(ENTRY, plugins)).chunk;
+
 			const { chunk, cache } = await bundle(ENTRY, plugins, {
 				cache: options.cache && { modules: [...parsed.values(), ...own] }
 			});
@@ -278,7 +282,10 @@ export function sample_builder(options: BuildOptions) {
 		}
 
 		return {
-			code: wrap(options.minify ? await minify(chunk.code) : chunk.code, `${name}.js`),
+			code: wrap(
+				options.minify && options.bundler === 'rollup' ? await minify(chunk.code) : chunk.code,
+				`${name}.js`
+			),
 			// as the suite puts them in the document
 			styles: [...css.values()].join('\n').replace(/\/\*<\/?style>\*\//g, '')
 		};

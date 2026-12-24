@@ -1,15 +1,29 @@
 /**
- * What a production build does with an app: rollup with tree-shaking, `esm-env` resolved for
- * the browser with `DEV` off, then terser. `npm run size` measures the result, and
- * `npm run test:prod` runs it.
+ * What a production build does with an app, in two ways. `npm run size` measures the result of
+ * both, and `npm run test:prod` runs the result of either.
+ *
+ * - `rollup`: rollup with tree-shaking, then terser.
+ * - `rolldown`: rolldown, which minifies with oxc. That is what Vite 8 builds with, the setup
+ *   that svelte-lite is for, and the two do not drop the same code: see "Keeping the bundle
+ *   small" in AGENTS.md.
+ *
+ * In both, `esm-env` is resolved for the browser with `DEV` off.
  */
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { transform } from 'esbuild';
 import { rollup, type OutputChunk, type Plugin, type RollupCache } from 'rollup';
 import { minify as terser } from 'terser';
-import { UPSTREAM_PKG, type Impl } from '../../harness/paths.ts';
+import { ROOT, UPSTREAM_PKG, type Impl } from '../../harness/paths.ts';
 import { create_resolver } from '../../harness/resolve.ts';
+
+export type Bundler = 'rollup' | 'rolldown';
+
+export const BUNDLERS: Record<Bundler, string> = {
+	rollup: 'rollup + terser',
+	rolldown: 'rolldown + oxc (Vite 8)'
+};
 
 const ESM_ENV = '\0esm-env';
 
@@ -57,8 +71,9 @@ export function production(impl: Impl, { dev = false } = {}): Plugin {
 }
 
 /**
- * Bundles into one ES module. With the `cache` of an earlier build, modules that were parsed
- * for that one are not parsed again. What ends up in the bundle is still decided per build.
+ * Bundles into one ES module with rollup. With the `cache` of an earlier build, modules that
+ * were parsed for that one are not parsed again. What ends up in the bundle is still decided
+ * per build.
  */
 export async function bundle(
 	input: string,
@@ -81,4 +96,65 @@ export async function minify(code: string) {
 	});
 
 	return minified.code ?? '';
+}
+
+/** As much of rolldown as is used here. It takes rollup's plugins, and its chunks have what rollup's have */
+type Rolldown = (options: Record<string, unknown>) => Promise<{
+	generate(options: Record<string, unknown>): Promise<{ output: [OutputChunk] }>;
+	close(): Promise<void>;
+}>;
+
+let rolldown: Rolldown | undefined;
+
+/**
+ * The rolldown that Vite builds with: the one that the Vite of `vite/app` depends on. That app
+ * has what an app installs, at the versions that svelte-lite supports, and this repo itself is
+ * on the older Vite of Svelte's suite, which has no rolldown.
+ */
+async function load_rolldown(): Promise<Rolldown> {
+	try {
+		const vite = createRequire(path.join(ROOT, 'vite/app/package.json')).resolve('vite');
+		return (await import(createRequire(vite).resolve('rolldown'))).rolldown;
+	} catch (error) {
+		throw new Error('No rolldown, which comes with the Vite of the test app. Run `npm run setup`, or `npm ci` in vite/app', {
+			cause: error
+		});
+	}
+}
+
+/**
+ * Bundles into one ES module the way `vite build` does, minified. The options are the ones that
+ * Vite 8 gives rolldown for the browser (`resolveRolldownOptions` in its `build.ts`, and the
+ * browsers of its default `build.target`). vite/build.test.ts compares the result with what
+ * Vite itself builds.
+ */
+export async function bundle_as_vite(input: string, plugins: Plugin[]): Promise<{ chunk: OutputChunk }> {
+	rolldown ??= await load_rolldown();
+
+	const build = await rolldown({
+		input,
+		plugins,
+		platform: 'browser',
+		transform: { target: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'] },
+		onLog() {}
+	});
+
+	const { output } = await build.generate({
+		format: 'es',
+		minify: true,
+		topLevelVar: true,
+		generatedCode: { preset: 'es2015' },
+		comments: { annotation: false, jsdoc: false, legal: false }
+	});
+
+	await build.close();
+
+	return { chunk: output[0] };
+}
+
+/** A whole production build: what the browser gets */
+export async function build(bundler: Bundler, input: string, plugins: Plugin[]) {
+	if (bundler === 'rolldown') return (await bundle_as_vite(input, plugins)).chunk.code;
+
+	return minify((await bundle(input, plugins)).chunk.code);
 }
