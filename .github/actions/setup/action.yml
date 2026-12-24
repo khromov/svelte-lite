@@ -1,15 +1,13 @@
 name: Setup
-description: Bun, Node.js, the Svelte submodule, dependencies and the browser that TEST_BROWSER names
+description: Bun, the Svelte submodule and dependencies. For a job in Playwright's container
 
 runs:
   using: composite
   steps:
-    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-      with:
-        bun-version: 1.5.0
-    # vitest runs on Node.js, as it does for Svelte
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version: 24
+    # Not oven-sh/setup-bun, which needs `unzip`. The container does not have it
+    - run: |
+        npm install --global --prefix "$HOME/bun" bun@1.5.0
+        echo "$HOME/bun/bin" >> "$GITHUB_PATH"
+      shell: bash
     - run: bun run setup
       shell: bash

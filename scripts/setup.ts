@@ -20,12 +20,8 @@ await $`bun install --frozen-lockfile`;
 // the app that the Vite plugin is tested in, which has a newer Vite than Svelte's suite
 await $`bun install --frozen-lockfile`.cwd(path.join(root, 'vite/app'));
 
-// The runtime-browser suite runs in a headless browser. On a CI runner, what the browser itself
-// needs has to be installed as well
+// the runtime-browser suite runs in a headless browser
 const browser = get_browser();
-const flags = [
-	...(browser === 'chromium' ? ['--only-shell'] : []),
-	...(process.env.CI ? ['--with-deps'] : [])
-];
+const flags = browser === 'chromium' ? ['--only-shell'] : [];
 
 await $`bunx playwright install ${browser} ${flags}`;

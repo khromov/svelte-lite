@@ -452,6 +452,15 @@ test('TEST_BROWSER selects the engine of the browser suite', () => {
 	expect(() => get_browser({ TEST_BROWSER: 'safari' })).toThrow('chromium, firefox, webkit');
 });
 
+test("CI runs in the container of this repo's version of Playwright", () => {
+	const workflow = fs.readFileSync(own('.github/workflows/ci.yml'), 'utf8');
+	const versions = [...workflow.matchAll(/mcr\.microsoft\.com\/playwright:v([\d.]+)/g)].map((match) => match[1]);
+	const { devDependencies } = JSON.parse(fs.readFileSync(own('package.json'), 'utf8'));
+
+	expect(versions.length).toBeGreaterThan(0);
+	expect(new Set(versions)).toEqual(new Set([devDependencies['@playwright/test']]));
+});
+
 test('what fails in an engine with Svelte as well is expected to fail there, and nowhere else', () => {
 	const sample = 'runtime-browser > bind-focused-global (dom)';
 
