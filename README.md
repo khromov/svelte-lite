@@ -368,6 +368,13 @@ no special treatment there. Elements without a spread are not affected by any of
 - `use:action={param}` calls the action's `update` when the expression gives a different
   value, not when the parameter is mutated in place.
 
+**Forms**
+
+- A `<form>` cannot have a control whose `name` or `id` is `firstChild` or `nextSibling`. The
+  browser gives that control when the property is read from the form, and svelte-lite reads the
+  two properties to find its way through a template, where Svelte calls the getters of
+  `Node.prototype`. A component with such a form fails when it is created.
+
 **Lists**
 
 - Reordering a keyed `{#each}` moves more elements than Svelte does. The resulting order is
@@ -380,7 +387,8 @@ no special treatment there. Elements without a spread are not affected by any of
   `src/internal/client/errors.ts` gives the name for each number. Dev builds have the full
   messages.
 - Misuse (`state_unsafe_mutation`, `effect_orphan` and the like) is only reported in dev. So is
-  a bundler that dropped the import which initializes the runtime (`invalid_bundler_config`).
+  a bundler that dropped the import which initializes the runtime (`invalid_bundler_config`):
+  a production build has nothing to initialize, and works without that import.
 - There is no Trusted Types policy. A page whose CSP has `require-trusted-types-for 'script'`
   needs a `default` policy of its own.
 - `hydratable()` and `fork()` fail with svelte-lite's own error instead of Svelte's. Both need
