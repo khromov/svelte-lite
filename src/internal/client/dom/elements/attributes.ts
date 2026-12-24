@@ -47,7 +47,7 @@ type Attributes = Record<string | symbol, any>;
  * `CLASS`, once it exists. Compiled code is the only thing that refers to `CLASS`, and only for
  * an element that has both a spread and `class:` directives. In an app without one, a bundler
  * drops `CLASS`, which is marked as pure for that, so that this is never assigned and what
- * `set_attributes` does for the directives goes too
+ * `attribute_effect` does for the directives goes too
  */
 let class_key: symbol | undefined;
 

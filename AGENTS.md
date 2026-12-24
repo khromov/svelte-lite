@@ -63,10 +63,11 @@ All paths are under `src/internal/client/`.
   latter by comparing write versions (`wv`). State is in the bit flags of `f` (`constants.ts`).
 - **The effect tree** (`reactivity/effects.ts`): components and blocks are nested effects. A
   `block` effect decides what to show, and each thing it shows is a `branch` effect that owns
-  its DOM nodes and is paused, resumed or destroyed as a unit. `BranchManager`
+  its DOM nodes and is paused, resumed or destroyed as a unit. `branch_manager`
   (`dom/blocks/branches.ts`) does this for the blocks that switch between branches (`{#if}`,
   `{#key}`, `{#await}`, `{@render}`, dynamic components and elements). `{#each}` reconciles its
-  own items.
+  own items. A branch is only ever paused in an app with transitions: without one it is
+  destroyed right away (`pause_effect`).
 - **The scheduler** (`reactivity/batch.ts`): this is where svelte-lite departs most from
   Svelte. It is synchronous and has no batch objects. A flush walks the trees and runs what
   renders, then runs the `$effect`s, and repeats until nothing is scheduled. A block that an
@@ -139,8 +140,8 @@ is decided by what a bundler can prove unused, so:
 - A feature that needs a hook in a hot path gets a module-level flag that only the feature's
   own entry point sets. With nothing importing that entry point, the bundler folds the flag
   to a constant and drops what it guards. `has_deriveds`, `has_effects`, `has_transitions`,
-  `has_animations`, `has_boundaries`, `has_stores` and `has_abort_signals` work this way, and
-  so does `hydrating`.
+  `has_animations`, `has_boundaries`, `has_stores`, `has_abort_signals`, `has_attachment_keys`
+  and `has_selectedcontent` work this way, and so does `hydrating`.
 - Vite 8 builds with rolldown and minifies with oxc, and that pair folds a flag only if all of
   this holds. Rollup does not care, so only the Vite 8 column of `npm run size` shows a slip:
   - The flag is declared in `src/internal/client/flags.ts`, which imports nothing, and every

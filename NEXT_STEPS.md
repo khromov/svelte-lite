@@ -20,6 +20,7 @@ npm run setup            # also installs the browser for the browser tests
 npm run test:upstream    # on a fresh clone: records the baseline, 7,988 pass
 npm run test             # client 2,037, compiler 1,099, server 595
 npm run test:prod        # 622 pass
+npm run test:prod -- --rolldown   # 621 pass, as Vite 8 builds them
 ```
 
 A run fails if tests are missing from it, for example because the browser isn't installed.
@@ -69,6 +70,26 @@ A run fails if tests are missing from it, for example because the browser isn't 
 - Spread `autofocus`: only elements created after the first render are affected. The browser
   handles it for server-rendered ones.
 
+### 4. Sizes on Vite 8
+
+`npm run size` shows what Vite 8 ships next to what rollup and terser make of the same app, and
+the flags fold on both. What is left between the two:
+
+- rolldown does not look at the arguments that a function is called with. `template_effect`
+  can take expressions to memoize, and `set` a flag to make a proxy, so a counter carries the
+  deriveds and the proxy on Vite 8, 1.8 kB that rollup drops. The exploration found no shape
+  of the source that changes that. An idea that nobody tried: the Vite plugin sees the
+  compiled components, and could tell whether any of them passes those arguments.
+- A flag only folds inside one chunk. An app with lazy routes, as every SvelteKit app is, has
+  the runtime in a chunk of its own, and a route that brings the first transition is in
+  another, so there the flag stays a variable. The plugin could fold the flags once it knows
+  which setters ended up in the build, or put the runtime in one chunk. The exploration
+  measured an app of two lazy routes, before the other changes of that day: 12.7 kB with the
+  flags in `flags.ts`, 11.9 kB with the plugin folding them, 10.9 kB with the runtime in one
+  chunk, which then loads with the first route.
+- A read of a property of a built-in that nothing uses stays as a statement (`Array.from;`).
+  That is 22 B in a static page, 6 B in a counter and nothing in an app of some size.
+
 ## Decisions for the owner
 
 Don't settle these yourself.
@@ -91,8 +112,8 @@ Safari itself (only Playwright's WebKit), pages with a strict CSP or Trusted Typ
 
 ## Practical notes
 
-- Work has gone straight to `main` so far, at the owner's request. There are no pull requests.
-  Ask whether that still holds.
+- Work went straight to `main` at first, at the owner's request. Since then some of it has come
+  as pull requests, the size work of 24 December 2026 among them. Ask which it is to be.
 - `scope.json` is the owner's call (see `AGENTS.md`). Propose entries, with the reason.
 - The browser scenarios for the SvelteKit demo app are in `playground/sveltekit/e2e`
   (`sh e2e/run-all.sh`), and compare it with Svelte in dev and as a build. They pass on 5.63.0 in

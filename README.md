@@ -79,13 +79,13 @@ Gzipped, against Svelte 5.63.0:
 
 | App | Vite 8 | Svelte | | rollup + terser | Svelte | |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| A static page | 2,096 B | 10,534 B | −80% | 1,843 B | 8,907 B | −79% |
-| A counter | 4,935 B | 11,588 B | −57% | 2,983 B | 9,954 B | −70% |
-| The same, hydrated | 5,414 B | 11,800 B | −54% | 3,486 B | 10,530 B | −67% |
-| A keyed list | 6,034 B | 15,013 B | −60% | 5,683 B | 12,975 B | −56% |
-| An element with spread attributes | 7,403 B | 16,804 B | −56% | 6,387 B | 14,889 B | −57% |
-| A TodoMVC-style app, three components | 9,289 B | 19,356 B | −52% | 8,635 B | 16,810 B | −49% |
-| The same with a transition and an animation | 11,696 B | 21,353 B | −45% | 11,063 B | 18,720 B | −41% |
+| A static page | 1,839 B | 10,534 B | −83% | 1,594 B | 8,907 B | −82% |
+| A counter | 4,532 B | 11,588 B | −61% | 2,718 B | 9,954 B | −73% |
+| The same, hydrated | 5,017 B | 11,800 B | −57% | 3,193 B | 10,530 B | −70% |
+| A keyed list | 5,320 B | 15,013 B | −65% | 5,087 B | 12,975 B | −61% |
+| An element with spread attributes | 6,459 B | 16,804 B | −62% | 5,437 B | 14,889 B | −63% |
+| A TodoMVC-style app, three components | 8,000 B | 19,356 B | −59% | 7,624 B | 16,810 B | −55% |
+| The same with a transition and an animation | 10,474 B | 21,353 B | −51% | 10,039 B | 18,720 B | −46% |
 
 Transitions and animations are the clearest case of paying only for what is used: their
 plumbing in effects and `{#each}` is behind two flags that only `transition()` and
@@ -95,9 +95,9 @@ they do.
 
 What rolldown does not do, and rollup does, is look at the arguments that a function is called
 with. A counter has no `$derived` and no object in `$state`, but on Vite 8 it carries the code
-for both, 2 kB, because the helpers that the compiler calls for a text and for an assignment
+for both, 1.8 kB, because the helpers that the compiler calls for a text and for an assignment
 can take an argument that needs it. An app of some size uses both anyway: for the
-TodoMVC-style app the two bundlers are 0.7 kB apart.
+TodoMVC-style app the two bundlers are 0.4 kB apart.
 
 The savings rely on the bundler dropping what an app does not use, which the test suite never
 exercises: it loads the modules one by one, with `DEV` on. `npm run test:prod` closes that gap.

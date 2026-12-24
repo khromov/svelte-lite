@@ -56,7 +56,7 @@ export function index(_: any, i: number) {
 	return i;
 }
 
-/** Where items that are created after the first run render to, until `reconcile` moves them into place */
+/** Where items that are created after the first run render to, until the block moves them into place */
 var offscreen_anchor: Text | undefined;
 
 /**
