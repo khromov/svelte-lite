@@ -1,3 +1,5 @@
+import { DEV } from 'esm-env';
+
 // General flags
 export const DERIVED = 1 << 1;
 export const EFFECT = 1 << 2;
@@ -69,22 +71,22 @@ export const ASYNC = 1 << 22;
 /** The value of a derived is the error that its last run threw, which `get` throws again */
 export const ERROR_VALUE = 1 << 23;
 
-export const STATE_SYMBOL = Symbol('$state');
+export const STATE_SYMBOL = Symbol(DEV ? '$state' : '');
 /** Marks component export objects, so that `proxy(...)` leaves them untouched */
-export const COMPONENT_SYMBOL = Symbol('component');
+export const COMPONENT_SYMBOL = Symbol(DEV ? 'component' : '');
 /**
  * Marks the props of the component of a custom element as the props it was mounted with,
  * despite its name: in Svelte, it is also for legacy mode, which svelte-lite leaves out
  */
-export const LEGACY_PROPS = Symbol('legacy props');
-export const PROXY_PATH_SYMBOL = Symbol('proxy path');
-export const ATTRIBUTES_CACHE = Symbol('attributes');
-export const CLASS_CACHE = Symbol('class');
-export const STYLE_CACHE = Symbol('style');
-export const TEXT_CACHE = Symbol('text');
-export const FORM_RESET_HANDLER = Symbol('form reset');
+export const LEGACY_PROPS = Symbol(DEV ? 'legacy props' : '');
+export const PROXY_PATH_SYMBOL = Symbol(DEV ? 'proxy path' : '');
+export const ATTRIBUTES_CACHE = Symbol(DEV ? 'attributes' : '');
+export const CLASS_CACHE = Symbol(DEV ? 'class' : '');
+export const STYLE_CACHE = Symbol(DEV ? 'style' : '');
+export const TEXT_CACHE = Symbol(DEV ? 'text' : '');
+export const FORM_RESET_HANDLER = Symbol(DEV ? 'form reset' : '');
 /** An anchor might change, via this symbol on the original anchor we can tell HMR about the updated anchor */
-export const HMR_ANCHOR = Symbol('hmr anchor');
+export const HMR_ANCHOR = Symbol(DEV ? 'hmr anchor' : '');
 
 /**
  * allow users to ignore aborted signal errors if `reason.name === 'StaleReactionError`

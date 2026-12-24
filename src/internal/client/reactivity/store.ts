@@ -17,7 +17,7 @@ import { set_has_stores } from '../flags.ts';
  */
 let is_store_binding = false;
 
-let IS_UNMOUNTED = Symbol('unmounted');
+let IS_UNMOUNTED = Symbol(DEV ? 'unmounted' : '');
 
 /**
  * The signal that holds the value of a store. Like the store itself, it notifies when it is

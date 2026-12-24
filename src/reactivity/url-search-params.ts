@@ -8,7 +8,7 @@ import {
 import { get } from '../internal/client/runtime.ts';
 import { get_current_url } from './url.ts';
 
-export const REPLACE = Symbol('replace');
+export const REPLACE = Symbol(DEV ? 'replace' : '');
 
 /**
  * A reactive version of the built-in [`URLSearchParams`](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams) object.

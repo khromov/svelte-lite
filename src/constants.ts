@@ -1,3 +1,5 @@
+import { DEV } from 'esm-env';
+
 // The compiler writes these values into the code it generates, as numbers and strings, and the
 // server runtime writes the hydration markers into its HTML. They are Svelte's, unchanged.
 
@@ -34,11 +36,13 @@ export const ELEMENT_IS_NAMESPACED = 1;
 export const ELEMENT_PRESERVE_ATTRIBUTE_CASE = 1 << 1;
 export const ELEMENT_IS_INPUT = 1 << 2;
 
-export const UNINITIALIZED = Symbol('uninitialized');
+// (A symbol only has a description in dev mode, here and in the client runtime: nothing reads it
+// but a debugger, and a production build would carry the text)
+export const UNINITIALIZED = Symbol(DEV ? 'uninitialized' : '');
 
 // Dev-time component properties
-export const FILENAME = Symbol('filename');
-export const HMR = Symbol('hmr');
+export const FILENAME = Symbol(DEV ? 'filename' : '');
+export const HMR = Symbol(DEV ? 'hmr' : '');
 
 export const NAMESPACE_HTML = 'http://www.w3.org/1999/xhtml';
 export const NAMESPACE_SVG = 'http://www.w3.org/2000/svg';

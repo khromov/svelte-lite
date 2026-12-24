@@ -54,13 +54,13 @@ type Attributes = Record<string | symbol, any>;
 let class_key: symbol | undefined;
 
 /** The key the compiler puts the `class:` directives of an element with a spread under */
-export const CLASS = /* @__PURE__ */ (() => (class_key = Symbol('class')))();
+export const CLASS = /* @__PURE__ */ (() => (class_key = Symbol(DEV ? 'class' : '')))();
 
 /** `STYLE`, once it exists. As `class_key`, for an element with a spread and `style:` directives */
 let style_key: symbol | undefined;
 
 /** The key the compiler puts the `style:` directives of an element with a spread under */
-export const STYLE = /* @__PURE__ */ (() => (style_key = Symbol('style')))();
+export const STYLE = /* @__PURE__ */ (() => (style_key = Symbol(DEV ? 'style' : '')))();
 
 const LINK_TAG = IS_XHTML ? 'link' : 'LINK';
 
