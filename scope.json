@@ -266,7 +266,6 @@
 			"exports-3": "on-directive",
 			"exports-4": "on-directive",
 			"fine-grained-prop-reactive-statement": "legacy",
-			"form-default-value-spread (hydrate)": "spread",
 			"input-type-before-value-spread": "spread",
 			"inspect": "on-directive",
 			"inspect-console-trace": "on-directive",
@@ -340,8 +339,7 @@
 			"wrapped-$state-2": "on-directive"
 		},
 		"runtime-xhtml": {
-			"bind-value-input-type-dynamic (hydrate)": "spread",
-			"form-default-value-spread (hydrate)": "spread"
+			"bind-value-input-type-dynamic (hydrate)": "spread"
 		},
 		"server-side-rendering": {
 			"attribute-dynamic": "legacy",
